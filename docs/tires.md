@@ -29,3 +29,13 @@ and route also move efficiency, so a few percent either way is noise.
 **Tire swap reminder** (Notifications, off until you pick it) tells you once a year in autumn when the daily high has stayed under
 45 F for three days and winter tires are not logged as on, and once in spring when it has stayed over 50 F for five days with winter
 tires on. It uses the car's own outside temperature, and stays quiet unless you keep a tire log.
+
+## New tires against the old set
+When a second set is logged, **More, Tires** also shows **Did the new tires change your range?**: the set on the car now against the one it replaced, by the same method as the winter comparison. Trips are grouped by outside temperature and by city or highway driving, only groups both sets have driven enough in are compared, and wet roads are left out, so the weather and the season are not blamed on the tires. With too little matching driving it says so instead of giving a number. If the two sets are different kinds (winter against summer), it says part of the difference is the kind.
+
+For the first 60 days of a new set, a trip's page also notes that efficiency can differ a little from earlier trips because of the tires. Logging **New tires** in a service visit adds the set on the visit's date.
+
+## Which tire pressure is best
+**More, Tires** also answers "which tire pressure gives me the best range?" from your own trips, not a general rule. CarTrak reads the four tires just before each trip, averages them and scales the result to 20 C (68 F), so a summer fill and a winter fill can be compared. Each trip's energy per kilometre is set against the average of trips at the same outside temperature and the same kind of driving (city or highway), wet roads are left out, and only trips on the tires now on the car count once tires are logged. The pressures are then grouped in bands of 2 psi, and each band shows how much more or less energy it used than your average.
+
+It can only compare pressures you have actually driven at, so with one pressure it says what to try: a few weeks a few psi higher or lower, never above the maximum printed on the tire. If the best band is the highest or lowest you have tried, it says something beyond it may be better. A few percent is within the noise of load, wind and route.

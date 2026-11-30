@@ -79,3 +79,11 @@ func (s *Store) EachExtra(from, to int64, fn func(ts int64, extra []byte) error)
 	}
 	return rows.Err()
 }
+
+// TireBefore is the tire pressures (kilopascals) and outside temperature of the newest reading with tire pressures in the eight
+// hours up to ts: what the car read before a trip began, before driving warmed the tires. found is false when there is none.
+func (s *Store) TireBefore(ts int64) (p [4]*float64, outsideC *float64, found bool) {
+	err := s.DB.QueryRow(`SELECT tire_fl,tire_fr,tire_rl,tire_rr,outside_c FROM samples WHERE ts<=? AND ts>=? AND tire_fl IS NOT NULL ORDER BY ts DESC LIMIT 1`,
+		ts, ts-8*3600).Scan(&p[0], &p[1], &p[2], &p[3], &outsideC)
+	return p, outsideC, err == nil
+}

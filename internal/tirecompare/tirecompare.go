@@ -28,8 +28,9 @@ type Trip struct {
 	TempC  float64
 	HasT   bool
 	AvgKph float64
-	Wet    bool // rain or snow on the road (left out)
-	Winter bool // was on winter tires
+	Wet    bool  // rain or snow on the road (left out)
+	Winter bool  // was on winter tires
+	SetID  int64 // the tire set it was on, for comparing one set with another
 }
 
 // Side is one kind of tire's driving in a cell.

@@ -46,6 +46,7 @@ const EXTRA = [
   ['Setup checklist', 'More → Setup checklist', '#/setup', 'Suggested next steps, all optional: install, alerts, places, prices and more.', 'setup checklist getting started todo to do suggestions new'],
   ['Restore or download a backup', 'More → Backup', '#/backup', 'Save a copy of your data or put one back.', 'backup restore export download zip csv spreadsheet save copy'],
   ['Delete a bad trip', 'Trips → open the trip → Fix this trip', '#/trips', 'Delete a duplicate or close a trip that never ended.', 'delete remove bad trip duplicate close stuck'],
+  ['Best tire pressure for range', 'More → Tires', '#/tires', 'Which pressure your own trips used least energy at, compared at the same temperature and speed, and what to try next.', 'tire pressure psi best range efficiency optimal inflate higher lower new tires compare'],
   ['Tire pressure', 'Health', '#/health', 'Each tire against the placard and a slow-leak check.', 'tire tyre pressure psi leak flat placard'],
   ['12 V battery', 'Health', '#/health', 'The small battery that wakes the car.', '12v 12 volt battery small battery dead jump'],
   ['Battery health', 'Health', '#/health', 'Battery size over time and the true battery level.', 'battery health degradation capacity usable true level soc'],

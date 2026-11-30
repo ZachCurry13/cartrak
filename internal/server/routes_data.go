@@ -153,6 +153,8 @@ func (s *Server) dataRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/trips/{id}/calibrate", s.auth(true, s.calibrateOdometer))
 	m.HandleFunc("GET /api/tire-sets", s.auth(false, s.tireSetList))
 	m.HandleFunc("GET /api/tire-sets/compare", s.auth(false, s.tireSetCompare))
+	m.HandleFunc("GET /api/tire-sets/replacement", s.auth(false, s.tireSetReplacement))
+	m.HandleFunc("GET /api/tire-pressure/range", s.auth(false, s.tirePressureRange))
 	m.HandleFunc("POST /api/tire-sets", s.auth(true, s.tireSetAdd))
 	m.HandleFunc("PATCH /api/tire-sets/{id}", s.auth(true, s.tireSetChange))
 	m.HandleFunc("DELETE /api/tire-sets/{id}", s.auth(true, s.tireSetRemove))

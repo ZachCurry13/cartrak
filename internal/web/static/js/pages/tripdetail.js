@@ -1,4 +1,4 @@
-import { h, stat, catChip, dist, speed, when, duration, pct, num, isMetric } from '../ui.js';
+if (s) { tireLine.textContent = `Tires: ${s.name} (${(KIND_LABEL[s.kind] || s.kind).toLowerCase()})`; if (sets.some((x) => x.fromTs < s.fromTs) && t.startTs - s.fromTs < 60 * 86400) tireLine.textContent += ' · new tires: efficiency can differ a little from earlier trips because of them'; }import { h, stat, catChip, dist, speed, when, duration, pct, num, isMetric } from '../ui.js';
 import { tripPlaces } from '../tripplaces.js';
 import { api } from '../api.js';
 import { isSaver } from '../mode.js';

@@ -114,7 +114,7 @@ func (s *Server) tireTrips(sets []store.TireSet) ([]tirecompare.Trip, error) {
 		if set == nil {
 			continue // before the first set was logged: not known
 		}
-		x := tirecompare.Trip{ID: t.ID, Km: t.DistanceKm, Kwh: *t.StartKwh - *t.EndKwh, Winter: set.Kind == "winter",
+		x := tirecompare.Trip{ID: t.ID, Km: t.DistanceKm, Kwh: *t.StartKwh - *t.EndKwh, Winter: set.Kind == "winter", SetID: set.ID,
 			AvgKph: t.DistanceKm / (float64(*t.EndTS-t.StartTS) / 3600)}
 		if c, found := temps[t.ID]; found {
 			x.TempC, x.HasT = c, true

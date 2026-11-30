@@ -1,6 +1,7 @@
 import { h } from '../ui.js';
 import { api } from '../api.js';
-import { tireCompareCard } from '../tirecompare.js';
+import { tireCompareCard, tireReplaceCard } from '../tirecompare.js';
+import { tirePressureCard } from '../tirepressurecard.js';
 import { forgetTireSets, KIND_LABEL } from '../tiresets.js';
 
 const dateInput = (ts) => { const d = ts ? new Date(ts * 1000) : new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
@@ -15,7 +16,7 @@ export default async function tires(root, _a, session) {
     h('p', { class: 'muted' }, 'Log each set and the day it went on, and every trip is labelled with the tires it was on. The comparison separates the tires from the weather.'), box);
 
   async function load() {
-    const [d, cmp] = await Promise.all([api('/api/tire-sets'), tireCompareCard()]);
+    const [d, cmp, fresh, psi] = await Promise.all([api('/api/tire-sets'), tireCompareCard(), tireReplaceCard(), tirePressureCard()]);
     const sets = [...d.sets].reverse();
     let editing = null;
     const name = h('input', { id: 'tn', maxlength: 60, placeholder: 'For example Winter tires', autocomplete: 'off' });
@@ -46,7 +47,9 @@ export default async function tires(root, _a, session) {
       h('section', { class: 'card' }, h('h2', {}, 'On the car now'),
         cur ? h('p', {}, h('b', {}, cur.name), ' ', h('span', { class: 'chip' }, KIND_LABEL[cur.kind] || cur.kind), h('span', { class: 'muted' }, ` since ${since(cur.fromTs)}`)) : h('p', { class: 'muted' }, 'No tires logged yet.'),
         admin ? h('div', {}, h('label', {}, 'Went on ', quickDay), h('div', { class: 'seg' }, quick('Winter tires on', 'Winter tires', 'winter'), quick('Back to summer tires', 'Summer tires', 'summer'))) : null),
+      fresh,
       cmp,
+      psi,
       h('section', { class: 'card' }, h('h2', {}, 'Every set'),
         ...(sets.length ? sets.map(row) : [h('p', { class: 'muted' }, 'Nothing here yet. Add the tires the car is wearing now, with the date they went on (the date can be in the past).')])),
       admin ? h('section', { class: 'card' }, h('h2', {}, 'Add a set'),

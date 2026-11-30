@@ -37,3 +37,20 @@ export async function tireCompareCard() {
   body.push(h('p', { class: 'muted' }, `Trips are compared in groups of the same outside temperature and the same kind of driving (city or highway). Trips on wet or snowy roads are left out${r.excluded ? ` (${r.excluded} so far)` : ''}, because winter tires meet more of them. Tire pressure and wind still add some noise.`));
   return h('section', { class: 'card' }, h('h2', {}, 'Do the winter tires change your range?'), ...body);
 }
+
+// "Did the new tires change your range?" The set on the car now against the one it replaced, by the same temperature-and-speed matching.
+export async function tireReplaceCard() {
+  const d = await api('/api/tire-sets/replacement').catch(() => null);
+  if (!d || !d.current || !d.previous) return null;
+  const r = d.result, since = new Date(d.current.fromTs * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' });
+  const body = [h('p', { class: 'muted', style: 'margin:0 0 8px' }, `${d.current.name} went on ${since}, replacing ${d.previous.name}. For a while after new tires your numbers can move a little for that reason alone: it is worth knowing before you chase a different cause.`)];
+  if (r.verdict === 'none') {
+    body.push(h('p', {}, h('b', {}, 'Not enough matching driving yet. '), `The new set has ${dist(r.winterKm, 0)} of trips and the old set ${dist(r.otherKm, 0)}, but not enough at the same temperature and speed to compare fairly. It keeps looking as you drive.`));
+  } else {
+    const more = r.pct >= 0;
+    body.push(h('p', { style: 'font-size:var(--t-title-m);margin:0 0 4px' }, h('b', {}, `The new tires use about ${Math.abs(r.pct).toFixed(1)}% ${more ? 'more' : 'less'} energy`), ' at the same temperature.'),
+      h('p', { class: 'muted' }, `Based on ${dist(r.matchedKm, 0)} of matched driving: ${verdictText[r.verdict]}.${r.verdict === 'fair' ? ' It firms up as both sets cover more temperatures.' : ''}`));
+  }
+  if (!d.sameKind) body.push(h('p', { class: 'banner' }, 'These are different kinds of tires, so part of any difference is the kind (winter tires use more energy), not wear or brand.'));
+  return h('section', { class: 'card' }, h('h2', {}, 'Did the new tires change your range?'), ...body);
+}

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.91.0
+
+### 🎯 Your best tire pressure
+- **More, Tires** now has **Which tire pressure gives you the best range?** It reads the tires before each trip, scales them to 68°F, and sets each trip's energy against other trips at the same temperature and speed. Then it shows how each pressure band (2 psi wide) compares with your average, and which was best so far.
+- It can only compare pressures you have driven at. With one pressure it says what to try (a few psi higher or lower for a few weeks, never above the maximum on the tire), and if the best band is the edge of what you have tried it says something beyond may be better.
+- Only trips on the tires now on the car count, so a new set starts its own picture.
+
+### 🛞 Did the new tires change your range?
+- When a second set of tires is logged (More, Tires, or New tires in a service visit), a new card compares the set on the car now with the one it replaced. It matches trips by outside temperature and city or highway driving, leaves out wet roads, and says "not enough matching driving yet" instead of guessing.
+- If the two sets are different kinds, such as winter against summer, it says part of the difference is the kind.
+- For the first two months on a new set, each trip's page notes that efficiency can differ a little from earlier trips because of the tires.
+
 ## 0.90.0
 
 ### 🛞 Service and tires
