@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestASavedRouteIsUpdatedInPlaceNotCopied(t *testing.T) {
@@ -16,8 +17,14 @@ func TestASavedRouteIsUpdatedInPlaceNotCopied(t *testing.T) {
 		t.Fatalf("%d %s", code, body)
 	}
 	url := ts.URL + "/api/saved-trips/" + strconv.FormatInt(made.ID, 10)
+	if err := srv.S.SetTripShare(made.ID, "tok", "hash", time.Now().Add(time.Hour).Unix(), false); err != nil {
+		t.Fatal(err)
+	}
 	if c, b := do(t, admin, "PUT", url, `{"name":"Monday","body":{"kind":"route","stops":[{"name":"A"},{"name":"B"},{"name":"Costco"}]}}`, xh); c != 200 {
 		t.Fatalf("update: %d %s", c, b)
+	}
+	if sh, _ := srv.S.TripShares(); len(sh) != 1 {
+		t.Fatalf("the share link survives an update: %v", sh)
 	}
 	all, _ := srv.S.SavedTrips()
 	if len(all) != 1 || !strings.Contains(all[0].Body, "Costco") {

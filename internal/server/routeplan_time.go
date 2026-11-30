@@ -83,6 +83,8 @@ func arriveAt(v routeplan.Visit, p stopPoint, depart, t int64) (int64, stopTime)
 }
 
 func lateWarning(name string, st stopTime, loc *time.Location) string {
-	return fmt.Sprintf("%s is reached about %d min after its set time (%s). Leave earlier, or move a stop to after it.", name,
-		int(math.Round(st.LateMin)), time.Unix(st.AtTS, 0).In(loc).Format("3:04 pm"))
+	set := time.Unix(st.AtTS, 0).In(loc)
+	earliest := set.Add(time.Duration(st.LateMin * float64(time.Minute)))
+	return fmt.Sprintf("%s is reached about %d min after its set time (%s). The earliest it can be reached is %s: set that time, leave about %d min earlier, or drop a stop before it.", name,
+		int(math.Round(st.LateMin)), set.Format("3:04 pm"), earliest.Format("3:04 pm"), int(math.Ceil(st.LateMin)))
 }

@@ -31,8 +31,9 @@ export default async function tires(root, _a, session) {
         done();
       } catch (e) { msg.textContent = e.message; }
     } }, 'Add');
+    const quickDay = h('input', { type: 'date', value: dateInput(), max: dateInput(), 'aria-label': 'Date the tires went on' });
     const quick = (label, nm, k) => h('button', { class: 'sec', type: 'button', onclick: async () => {
-      try { await api('/api/tire-sets', { method: 'POST', body: { name: nm, kind: k, fromTs: Math.floor(Date.now() / 1000), note: '' } }); done(); } catch (e) { msg.textContent = e.message; }
+      try { await api('/api/tire-sets', { method: 'POST', body: { name: nm, kind: k, fromTs: quickDay.value && quickDay.value !== dateInput() ? secs(quickDay.value) : Math.floor(Date.now() / 1000), note: '' } }); done(); } catch (e) { msg.textContent = e.message; }
     } }, label);
     const edit = (s) => { editing = s.id; name.value = s.name; kind.value = s.kind; from.value = dateInput(s.fromTs); note.value = s.note || ''; save.textContent = 'Save changes'; name.focus(); };
     const remove = async (s) => { if (confirm(`Remove ${s.name}?`)) { await api(`/api/tire-sets/${s.id}`, { method: 'DELETE' }); done(); } };
@@ -44,7 +45,7 @@ export default async function tires(root, _a, session) {
     box.replaceChildren(...[
       h('section', { class: 'card' }, h('h2', {}, 'On the car now'),
         cur ? h('p', {}, h('b', {}, cur.name), ' ', h('span', { class: 'chip' }, KIND_LABEL[cur.kind] || cur.kind), h('span', { class: 'muted' }, ` since ${since(cur.fromTs)}`)) : h('p', { class: 'muted' }, 'No tires logged yet.'),
-        admin ? h('div', { class: 'seg' }, quick('Winter tires on today', 'Winter tires', 'winter'), quick('Back to summer tires today', 'Summer tires', 'summer')) : null),
+        admin ? h('div', {}, h('label', {}, 'Went on ', quickDay), h('div', { class: 'seg' }, quick('Winter tires on', 'Winter tires', 'winter'), quick('Back to summer tires', 'Summer tires', 'summer'))) : null),
       cmp,
       h('section', { class: 'card' }, h('h2', {}, 'Every set'),
         ...(sets.length ? sets.map(row) : [h('p', { class: 'muted' }, 'Nothing here yet. Add the tires the car is wearing now, with the date they went on (the date can be in the past).')])),

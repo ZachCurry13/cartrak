@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.90.0
+
+### 🛞 Service and tires
+- A service visit now has a **Date of service**, so one logged late (new tires last week) lands on the right day. It can be changed afterwards too, and the service reminders count from that date.
+- A visit also takes an optional **Odometer**. A visit from an earlier day no longer gets today's reading by mistake.
+- Choosing **New tires** offers to add the set to **More, Tires** on the same date.
+- On **Tires**, the winter and summer buttons ask for the date the tires went on instead of always using today.
+
+### 🧾 Service history, tidier
+- Each visit shows how long ago it was, and the list says how many visits and how much in all. Tap a job name to see only the visits that include it.
+- A visit's place can be changed afterwards, and the place box suggests places you used before.
+- **Delete this visit** is on the visit's page.
+- The history reaches back further than five years.
+- Logging **New tires** also starts the **Tire rotation** reminder over.
+- A visit logged for an earlier day no longer moves a reminder back past a newer visit.
+- A date in the future is refused with a message instead of quietly becoming today.
+
+### 🔔 Slow trouble
+- New alert: **Slow tire leak**, when one tire keeps losing pressure day after day while the others hold steady.
+- New alert: **12 V battery weakening**, when the small battery has been sinking for weeks but is not low yet.
+- Both check once a day and speak at most once every two weeks. Turn them on under Notifications.
+
+### 🗺️ Route planner
+- When a stop's set time cannot be made, the warning now says the earliest it can be reached and how much earlier to leave.
+- Search finds the route planner and saved routes.
+
+### 🔧 Behind the scenes
+- A test that sometimes failed while cleaning up after itself now waits for the car's background work to stop.
+
 ## 0.89.0
 
 ### 💾 Save a route over the old one

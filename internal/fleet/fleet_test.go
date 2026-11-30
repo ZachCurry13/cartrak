@@ -25,7 +25,7 @@ import (
 // a trip), starts the fleet on it with the demo provider, and returns a test server in front of it.
 func start(t *testing.T) (*Fleet, *httptest.Server, string) {
 	t.Helper()
-	dir := t.TempDir()
+	dir := tempDir(t)
 	old, err := store.Open(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -480,4 +480,25 @@ func TestInstallationWidePathsDoNotClaimACar(t *testing.T) {
 	if got := resp.Header.Get("X-Car-Id"); got != "" {
 		t.Fatalf("who is signed in is the same for every car, so no car is named: %q", got)
 	}
+}
+
+// tempDir is t.TempDir, but the clean-up tries again for a moment: the car's background jobs are told to stop when the fleet closes,
+// not waited for, and one may still be writing a file as the folder is removed.
+func tempDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "cartrak-fleet-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		var err error
+		for i := 0; i < 50; i++ {
+			if err = os.RemoveAll(dir); err == nil {
+				return
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+		t.Errorf("remove %s: %v", dir, err)
+	})
+	return dir
 }

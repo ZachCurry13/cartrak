@@ -14,19 +14,29 @@ export const JOBS = [
 
 const KM = 1.609344;
 
-export function serviceForm({ visit, reminders, cur, onSaved }) {
+export function serviceForm({ visit, reminders, cur, places, onSaved }) {
   const chosen = new Set(visit && visit.items ? visit.items : []);
   const custom = h('input', { placeholder: 'Something else…', maxlength: 60, 'aria-label': 'Another job' });
   const costBox = moneyInput({ currency: cur, unit: 'total', label: 'What it cost', value: visit && visit.cost != null ? visit.cost : '' });
   const cost = costBox.input;
-  const place = visit ? null : h('input', { placeholder: 'Where (optional)', maxlength: 60, 'aria-label': 'Where' });
+  const place = h('input', { placeholder: 'Where (optional)', maxlength: 60, 'aria-label': 'Where', list: 'sf-places', value: visit ? visit.placeName || '' : '' });
+  const placeList = h('datalist', { id: 'sf-places' }, ...(places || []).map((p) => h('option', { value: p })));
   const notes = h('textarea', { rows: 2, maxlength: 500, placeholder: 'Notes (optional)', 'aria-label': 'Notes', style: 'width:100%;box-sizing:border-box' }, visit ? visit.notes || '' : '');
+  const ymd = (ts) => { const d = new Date(ts * 1000), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  const startDay = ymd(visit ? visit.start : Date.now() / 1000);
+  const dateBox = h('input', { type: 'date', value: startDay, max: ymd(Date.now() / 1000), required: true, 'aria-label': 'Date of service' });
+  const odoBox = h('input', { type: 'number', min: 0, inputmode: 'numeric', placeholder: 'Optional', 'aria-label': `Odometer in ${isMetric() ? 'km' : 'mi'}`, value: visit && visit.odoKm != null ? Math.round(isMetric() ? visit.odoKm : visit.odoKm / KM) : '' });
+  const odoStart = odoBox.value;
+  const tireOn = h('input', { type: 'checkbox', id: 'sf-tires', checked: true });
+  const tireKind = h('select', { 'aria-label': 'Kind of tires' }, h('option', { value: 'allseason' }, 'All-season'), h('option', { value: 'summer' }, 'Summer'), h('option', { value: 'winter' }, 'Winter'), h('option', { value: 'other' }, 'Other'));
+  const tireBox = h('div', { hidden: true }, h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('label', { for: 'sf-tires', class: 'grow', style: 'flex-basis:14em' }, tireOn, ' Also log them under More, Tires'), tireKind));
   const dueBox = h('div');
   const msg = h('p', { class: 'muted', role: 'status' });
   const dueInputs = new Map();
   const reminderFor = (name) => (reminders || []).find((m) => m.name.toLowerCase() === name.toLowerCase());
   const unit = isMetric() ? 'km' : 'mi';
   function drawDue() {
+    tireBox.hidden = !!visit && visit.status === 'logged' || !chosen.has('New tires');
     dueBox.replaceChildren(...[...chosen].map((name) => {
       const job = JOBS.find((j) => j[0] === name), rem = reminderFor(name);
       const miles = rem && rem.everyKm ? Math.round(isMetric() ? rem.everyKm : rem.everyKm / KM) : job && job[1] ? Math.round(isMetric() ? job[1] * KM : job[1]) : '';
@@ -53,17 +63,24 @@ export function serviceForm({ visit, reminders, cur, onSaved }) {
     });
     const body = { status, items: [...chosen], notes: notes.value, cost: cost.value === '' ? null : Number(cost.value), due };
     if (place) body.placeName = place.value;
+    if (odoBox.value !== '' && odoBox.value !== odoStart && Number(odoBox.value) >= 0) body.odoKm = isMetric() ? Number(odoBox.value) : Number(odoBox.value) * KM;
+    if (dateBox.value && dateBox.value !== startDay) { const [y, m, d] = dateBox.value.split('-').map(Number); body.start = Math.floor(new Date(y, m - 1, d, 12).getTime() / 1000); }
     try {
       if (status !== 'dismissed' && !chosen.size) { msg.textContent = 'Tap what was done, or add your own.'; return; }
       await api(visit ? `/api/service/${visit.id}` : '/api/service', { method: visit ? 'PATCH' : 'POST', body });
+      if (status !== 'dismissed' && chosen.has('New tires') && !tireBox.hidden && tireOn.checked) {
+        try { await api('/api/tire-sets', { method: 'POST', body: { name: 'New tires', kind: tireKind.value, fromTs: body.start || Math.floor(Date.now() / 1000), note: '' } }); } catch (e) { /* the service is saved; the tire log can be filled in by hand */ }
+      }
       onSaved(status);
     } catch (e) { msg.textContent = e.message; }
   };
   drawChips();
   drawDue();
-  return h('div', {}, place,
+  return h('div', {}, place, placeList,
     h('h3', { style: 'margin:12px 0 6px' }, 'What was done'), chips,
     h('div', { class: 'row', style: 'border:0;padding:0;gap:8px' }, custom, h('button', { type: 'button', class: 'sec sm', onclick: addCustom }, 'Add')),
+    h('h3', { style: 'margin:12px 0 6px' }, 'Date of service'), dateBox,
+    h('h3', { style: 'margin:12px 0 6px' }, `Odometer (${unit})`), odoBox, tireBox,
     h('h3', { style: 'margin:12px 0 6px' }, 'What it cost'), costBox.el,
     h('h3', { style: 'margin:12px 0 6px' }, 'When each is due again'), h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'Sets your service reminders. Leave empty for no reminder.'), dueBox,
     h('div', { style: 'margin-top:10px' }, notes),

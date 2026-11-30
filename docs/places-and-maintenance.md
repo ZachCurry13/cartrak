@@ -22,6 +22,9 @@ Each reminder counts from when you add it, using the car's odometer then. It sho
 ## Slow fast charge and car-reported problems
 *Slow fast charge* fires when a fast charge that started below 60% and stopped by about 85% (every charger slows down near full, so a charge to 100% is not judged) averaged under 70% of the median of your earlier fast charges (at least three of them, each at least ten minutes). *Car-reported problem* fires, at most once a day for each check, when the car reports something other than normal for the main battery, the tire pressure system or the 12 V load (accessory mode, when the car is switched on without driving, counts as normal).
 
+## Slow trouble
+*Slow tire leak* fires when one tire keeps losing pressure (about 0.2 psi a day or more, after allowing for the temperature) while the others hold steady, and *12 V battery weakening* when the small battery has sunk about 0.3 V over three weeks but is not low yet. Both look once a day and speak at most once every two weeks.
+
 ## Parked watch (experimental)
 Ford no longer gives the Mach-E an alarm that reports to apps, but the car's motion sensors are in the data CarTrak receives. **More, Parked watch** is a trial of using them. A parked car reads close to zero; CarTrak checks every reading of a parked car and, for devices that turned on **Bump while parked**, alerts when the motion rises above the level set under More, Settings (Normal 1.0, Sensitive 0.6, Hard knocks only 2.0, or Off). **Car alarm** alerts when the car reports its alarm or panic alarm going off.
 
@@ -39,6 +42,8 @@ CarTrak asks once the car has left whether it was serviced: on Home, and on phon
 Tap what was done (the usual jobs are there to tap, or add your own), the cost, and when each job is due again, in distance or
 months. "Due again" creates or changes the service reminder of the same name, and work that matches an existing reminder resets it,
 so the reminders stay right without a second step. Or tap **It was not a service visit**.
+
+Every visit has a **Date of service** (change it any time, for one logged late or one CarTrak found) and an optional **Odometer**. A visit logged for an earlier day does not take today's odometer. Choosing **New tires** offers to log the set under **More, Tires** on that date.
 
 **More, Maintenance, Service history** lists every visit with what was done, the cost and the odometer, and **Log a service**
 adds one CarTrak did not see. The history downloads as a spreadsheet from **Reports** (Service history), Insights counts service in

@@ -47,6 +47,8 @@ const (
 	ServiceVisit      = "service_visit"
 	FillUp            = "fill_up"
 	LowFuel           = "low_fuel"
+	TireLeak          = "tire_leak"
+	Battery12VSag     = "battery_12v_sag"
 )
 
 type Kind struct {
@@ -73,6 +75,8 @@ var Kinds = []Kind{
 	{ServerBack, "CarTrak back online", "CarTrak was offline for more than five minutes (the server, its power or its network was down) and is running again, with how long it was gone. It cannot warn you while it is down: for that, add an uptime monitor in More, Integrations."},
 	{CarSilent, "Car stopped reporting", "The car has not sent anything new for more than a day, which can mean a weak 12 V battery or no cell signal. At most once a day."},
 	{Low12V, "Low 12 V battery", "The small battery is low enough to risk the car not waking. At most once a day."},
+	{TireLeak, "Slow tire leak", "One tire keeps losing pressure day after day while the others hold steady, after allowing for the weather. At most once every two weeks for each tire."},
+	{Battery12VSag, "12 V battery weakening", "The 12 V battery has been sinking for weeks but is not low yet. At most once every two weeks."},
 	{Unlocked, "Car left unlocked", "Parked and unlocked for more than 10 minutes. CarTrak can only read the car, not lock it: Ford gives it no way to send a lock command."},
 	{TripStart, "Trip started", "A trip began."},
 	{TripEnd, "Trip ended", "A trip finished, with its distance."},

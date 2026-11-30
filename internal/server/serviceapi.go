@@ -35,6 +35,9 @@ func (in *serviceIn) check() string {
 	if len(in.Items) > 15 || len(in.Notes) > 500 || len(in.PlaceName) > 60 || len(in.Due) > 15 {
 		return "that is too long"
 	}
+	if in.Start > time.Now().Unix()+86400 {
+		return "choose a date that is not in the future"
+	}
 	for _, it := range in.Items {
 		if strings.TrimSpace(it) == "" || len(it) > 60 {
 			return "each item needs a short name"
@@ -52,7 +55,7 @@ func (in *serviceIn) check() string {
 }
 
 func (s *Server) serviceHistory(w http.ResponseWriter, r *http.Request) {
-	vs, err := s.S.Visits(time.Now().AddDate(-5, 0, 0).Unix(), 0, "")
+	vs, err := s.S.Visits(0, 0, "")
 	if err != nil {
 		fail(w, 500, "db error")
 		return
@@ -86,13 +89,19 @@ func (s *Server) applyDue(items []string, due []dueIn, odo *float64, at int64) {
 		if d.EveryKm != nil || d.EveryDays != nil {
 			m.EveryKm, m.EveryDays = d.EveryKm, d.EveryDays
 		}
-		m.LastOdoKm, m.LastTS, m.NotifiedTS = odo, at, 0
+		markDone(m, odo, at)
 		_ = s.S.SaveMaintenance(m)
 	}
 	for _, it := range items {
 		if m := find(it); m != nil && !given[strings.ToLower(it)] {
-			m.LastOdoKm, m.LastTS, m.NotifiedTS = odo, at, 0
+			markDone(m, odo, at)
 			_ = s.S.SaveMaintenance(m)
+		}
+		if strings.EqualFold(strings.TrimSpace(it), "New tires") { // new tires start the rotation count over too
+			if m := find("Tire rotation"); m != nil && !given["tire rotation"] {
+				markDone(m, odo, at)
+				_ = s.S.SaveMaintenance(m)
+			}
 		}
 	}
 }
@@ -114,6 +123,13 @@ func (s *Server) answerVisit(w http.ResponseWriter, r *http.Request) {
 		v.Status = "dismissed"
 	} else {
 		v.Status, v.Items, v.Notes, v.Cost = "logged", in.Items, strings.TrimSpace(in.Notes), in.Cost
+		if p := strings.TrimSpace(in.PlaceName); p != "" {
+			v.PlaceName = p
+		}
+		if in.Start > 0 && in.Start <= time.Now().Unix()+86400 {
+			v.End += in.Start - v.Start // the date of service: the stay moves with it
+			v.Start = in.Start
+		}
 		if in.OdoKm != nil {
 			v.OdoKm = in.OdoKm
 		}
@@ -142,11 +158,11 @@ func (s *Server) logVisit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	at := in.Start
-	if at <= 0 || at > time.Now().Unix()+86400 {
+	if at <= 0 {
 		at = time.Now().Unix()
 	}
 	odo := in.OdoKm
-	if odo == nil {
+	if odo == nil && at > time.Now().Unix()-86400 { // a visit from days ago does not get today's odometer
 		if x, err := s.S.LatestSample(); err == nil && x != nil {
 			odo = x.OdometerKm
 		}
@@ -190,4 +206,13 @@ func (s *Server) exportServiceCSV(w http.ResponseWriter, r *http.Request) {
 		_ = c.Write([]string{time.Unix(v.Start, 0).In(loc).Format("2006-01-02"), v.PlaceName, strings.Join(v.Items, "; "), fl2(v.Cost), mi, km, v.Notes})
 	}
 	c.Flush()
+}
+
+// markDone counts a job as done at `at`, unless a later visit already did it: a visit logged afterwards for an earlier day must
+// not move a reminder back.
+func markDone(m *store.Maintenance, odo *float64, at int64) {
+	if at < m.LastTS {
+		return
+	}
+	m.LastOdoKm, m.LastTS, m.NotifiedTS = odo, at, 0
 }
