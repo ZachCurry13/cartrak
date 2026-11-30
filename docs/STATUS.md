@@ -1,6 +1,7 @@
 # Status
 
-- Released: v0.90.0 (2026-11-30, image :0.90.0 and :latest): service date and odometer, tidier service history, slow tire leak and 12 V weakening alerts (alerts/trends.go), earliest-arrival hint on late stops.
+- Released: v0.91.0 (2026-11-30, image :0.91.0 and :latest): new tires compared with the old set, and best tire pressure from your own trips.
+- Earlier: v0.90.0 (2026-11-30, image :0.90.0 and :latest): service date and odometer, tidier service history, slow tire leak and 12 V weakening alerts (alerts/trends.go), earliest-arrival hint on late stops.
 - Earlier: v0.89.0 (2026-11-23, image :0.89.0 and :latest): saving a route offers Update or Save as new (js/savedroutes.js, PUT /api/saved-trips/{id}).
 
 - Released: v0.88.0 (2026-11-23, image :0.88.0 and :latest): set times and lengths on route planner stops kept by Best order (routeplan/timed.go, server/routeplan_time.go, js/stoptime.js), Time at each stop, Finish at the last stop, calendar and saved routes keep times. Known flaky test: fleet TestMigrationKeepsPeopleAndMakesTheFirstCar (TempDir cleanup).
