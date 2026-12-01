@@ -1,6 +1,7 @@
 # Status
 
-- Released: v0.91.0 (2026-11-30, image :0.91.0 and :latest): new tires compared with the old set, and best tire pressure from your own trips.
+- Released: v0.92.0 (2026-12-01, image :0.92.0 and :latest): Day trips (internal/daytrip, server/daytrips*.go, js/daytrips.js), small towns (internal/towns, Data updates), Home weather card and heavy weather and weekend alerts, snow and rough roads, tire wheels and all-weather kind, Return to Home, bug reports on one page, two columns on wide screens, Field check items. See HANDOFF.md for what is not verified.
+- Earlier: v0.91.0 (2026-11-30, image :0.91.0 and :latest): new tires compared with the old set, and best tire pressure from your own trips.
 - Earlier: v0.90.0 (2026-11-30, image :0.90.0 and :latest): service date and odometer, tidier service history, slow tire leak and 12 V weakening alerts (alerts/trends.go), earliest-arrival hint on late stops.
 - Earlier: v0.89.0 (2026-11-23, image :0.89.0 and :latest): saving a route offers Update or Save as new (js/savedroutes.js, PUT /api/saved-trips/{id}).
 
