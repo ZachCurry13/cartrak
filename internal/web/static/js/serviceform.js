@@ -28,7 +28,7 @@ export function serviceForm({ visit, reminders, cur, places, onSaved }) {
   const odoBox = h('input', { type: 'number', min: 0, inputmode: 'numeric', placeholder: 'Optional', 'aria-label': `Odometer in ${isMetric() ? 'km' : 'mi'}`, value: visit && visit.odoKm != null ? Math.round(isMetric() ? visit.odoKm : visit.odoKm / KM) : '' });
   const odoStart = odoBox.value;
   const tireOn = h('input', { type: 'checkbox', id: 'sf-tires', checked: true });
-  const tireKind = h('select', { 'aria-label': 'Kind of tires' }, h('option', { value: 'allseason' }, 'All-season'), h('option', { value: 'summer' }, 'Summer'), h('option', { value: 'winter' }, 'Winter'), h('option', { value: 'other' }, 'Other'));
+  const tireKind = h('select', { 'aria-label': 'Kind of tires' }, h('option', { value: 'allseason' }, 'All-season'), h('option', { value: 'allweather' }, 'All-weather'), h('option', { value: 'summer' }, 'Summer'), h('option', { value: 'winter' }, 'Winter'), h('option', { value: 'other' }, 'Other'));
   const tireBox = h('div', { hidden: true }, h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('label', { for: 'sf-tires', class: 'grow', style: 'flex-basis:14em' }, tireOn, ' Also log them under More, Tires'), tireKind));
   const dueBox = h('div');
   const msg = h('p', { class: 'muted', role: 'status' });

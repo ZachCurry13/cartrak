@@ -1,6 +1,8 @@
 import { h, ago } from '../ui.js';
 import { api } from '../api.js';
 import { copyButton } from '../phonehelp.js';
+import { debugParts } from './debug.js';
+import { openBugReport } from '../bugreport.js';
 
 const when = (ts) => new Date(ts * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const KEEP = [[0, 'Until I clear them'], [30, '30 days'], [60, '60 days'], [90, '90 days']];
@@ -11,8 +13,13 @@ export default async function bugReports(root, _a, session) {
   if (session.me.role !== 'admin') return root.append(h('div', { class: 'banner' }, 'Admins only.'));
   const box = h('div');
   root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Bug reports')),
-    h('p', { class: 'muted' }, 'Tap Send a bug report at the foot of any page. The report is kept here as text: what the page said, your screen, how it was laid out and the debug report.'), box);
+    h('p', { class: 'muted' }, 'Everything for fixing a problem is on this page: send a report, make a link for Claude to read them, make a debug report, and clear the old ones. A report is kept here as text: what the page said, your screen, how it was laid out and, if you tick it, the debug report. From any other page, Send a bug report is at the foot.'), box);
   const msg = h('p', { class: 'muted', role: 'status' });
+  // kept between reloads of the list, so a debug report that was made is still there after a report is marked fixed
+  const writeCard = h('section', { class: 'card' }, h('h2', {}, 'Write a report'),
+    h('p', { class: 'muted' }, 'Describes this page. To report a problem on another page, open that page and tap Send a bug report at its foot.'),
+    h('p', {}, h('button', { type: 'button', onclick: () => openBugReport(session) }, 'Write a report')));
+  const debugCard = h('section', { class: 'card' }, h('h2', {}, 'Debug report'), ...debugParts(session));
 
   async function load() {
     const d = await api('/api/bug-reports');
@@ -23,8 +30,8 @@ export default async function bugReports(root, _a, session) {
     const link = d.link;
     const fixedKeep = h('select', { id: 'br-fixed', 'aria-label': 'When a report is marked fixed', onchange: async (e) => { await api('/api/bug-reports/keep', { method: 'PUT', body: { fixedDays: Number(e.target.value) } }); load(); } },
       ...[[0, 'Clear it at once'], [1, 'After a day'], [7, 'After a week']].map(([v, t]) => h('option', { value: v, selected: v === d.fixedDays }, t)));
-    box.replaceChildren(
-      h('section', { class: 'card' }, h('h2', {}, 'A link to read them'),
+    const [linkCard, keepCard, listCard] = [
+      h('section', { class: 'card' }, h('h2', {}, 'Send to Claude: a link to read them'),
         link ? h('div', {}, h('p', { class: 'muted' }, `A link is open until ${when(link.expires)}. ${link.opens ? `Opened ${link.opens} time${link.opens === 1 ? '' : 's'}, last ${ago(link.lastUsed)}.` : 'Not opened yet.'}`),
           d.linkUrl ? h('div', {}, h('p', { style: 'overflow-wrap:anywhere' }, d.linkUrl),
             h('p', { class: 'seg' }, copyButton(d.linkUrl, 'Copy the link'), copyButton(`Please read my CarTrak bug reports: ${d.linkUrl}\nEach report has a "page as it looked" copy at ./<number>/page: open it at the window size in the report.`, 'Copy a message for Claude'))) : null,
@@ -34,12 +41,13 @@ export default async function bugReports(root, _a, session) {
         h('p', { class: 'seg' }, h('button', { type: 'button', onclick: async () => { await api('/api/bug-reports/link', { method: 'POST', body: { days: Number(days.value) } }); load(); } }, link ? 'Make a new link' : 'Make a link'),
           link ? h('button', { class: 'sec', type: 'button', onclick: async () => { await api('/api/bug-reports/link', { method: 'DELETE' }); load(); } }, 'Stop the link') : null),
         h('p', { class: 'muted' }, 'Anyone with the link can read every report, including the debug report, until it expires or you stop it. A new link replaces the old one.')),
-      h('section', { class: 'card' }, h('h2', {}, 'Keeping and clearing'), h('label', { for: 'br-keep' }, 'Keep reports'), keep, h('label', { for: 'br-fixed' }, 'When a report is marked fixed'), fixedKeep,
+      h('details', { class: 'card' }, h('summary', {}, h('b', {}, 'Keeping and clearing')), h('label', { for: 'br-keep' }, 'Keep reports'), keep, h('label', { for: 'br-fixed' }, 'When a report is marked fixed'), fixedKeep,
         h('p', { class: 'seg' }, h('button', { class: 'sec', type: 'button', onclick: () => clear(30) }, 'Clear older than 30 days'), h('button', { class: 'sec', type: 'button', onclick: clearFixed }, 'Clear the fixed ones'), h('button', { class: 'sec', type: 'button', onclick: () => clear(0) }, 'Clear all')),
         h('p', { class: 'muted' }, 'Whoever has the link can mark a report fixed when it is dealt with. With "Clear it at once" it is removed straight away; otherwise it is hidden and cleared after the time you chose.'), msg),
       h('section', { class: 'card' }, h('h2', {}, `Reports (${d.reports.length})`),
         ...(d.reports.length ? d.reports.map((r) => h('details', { 'data-id': String(r.id), open: open.has(String(r.id)), ontoggle: (e) => { if (e.target.open) show(e.target, r.id); } },
-          h('summary', {}, `${r.fixed ? '✓ Fixed · ' : ''}#${r.id} · ${when(r.ts)} · ${r.page}`, r.note ? ` · ${r.note.split('\n')[0].slice(0, 60)}` : ''))) : [h('p', { class: 'muted' }, 'Nothing here yet.')])));
+          h('summary', {}, `${r.fixed ? '✓ Fixed · ' : ''}#${r.id} · ${when(r.ts)} · ${r.page}`, r.note ? ` · ${r.note.split('\n')[0].slice(0, 60)}` : ''))) : [h('p', { class: 'muted' }, 'Nothing here yet.')]))];
+    box.replaceChildren(linkCard, writeCard, listCard, debugCard, keepCard);
     for (const el of box.querySelectorAll('details[open]')) show(el, Number(el.dataset.id));
   }
 

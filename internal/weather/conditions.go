@@ -18,6 +18,7 @@ type Conditions struct {
 	Fog       bool    `json:"fog"`       // fog was met (no energy effect is claimed for it)
 	Label     string  `json:"label"`     // "Light rain", "Snow", "Dry"
 	BasePct   float64 `json:"basePct"`   // the extra energy this is worth with the fixed estimates, before any learning from the owner's trips
+	Covered   bool    `json:"covered"`   // no snow falling, but snow lies on the ground and it is freezing: the road is likely snow-covered
 	Dry       bool    `json:"dry"`       // nothing fell, and the road was not wet from rain just before
 	Damp      bool    `json:"damp"`      // dry now but the road was wet from rain in the hours before
 	SunWm2    float64 `json:"sunWm2"`    // average sunshine on the ground while moving
@@ -52,6 +53,17 @@ func snowPct(cmH float64) float64 {
 	return 15
 }
 
+// A road is likely snow-covered when at least coverFromCm of snow lies on the ground and the air is at or under coverUpToC. Plowed main roads
+// are clearer than the ground around them, so this is a likelihood, and it costs coverPct before anything is learned.
+const (
+	coverFromCm = 2.0
+	coverUpToC  = 1.0
+	coverPct    = 6.0
+)
+
+// CoverPct is what a snow-covered road costs before a car's own tagged trips say otherwise.
+const CoverPct = coverPct
+
 // dampPct is what a road still wet from earlier rain costs: about the same as a drizzle falling.
 const dampPct = 2.0
 
@@ -71,7 +83,7 @@ func HourEffectPct(h Hour) float64 {
 // not be looked up for any of it.
 func Summarize(pts []Pt, look func(lat, lon float64, ts int64) (Hour, bool)) (Conditions, bool) {
 	var c Conditions
-	var sec, rain, snow, wet, pct, damp, sun float64
+	var sec, rain, snow, wet, pct, damp, sun, cover float64
 	worst := 0
 	for i := 1; i < len(pts); i++ {
 		a, b := pts[i-1], pts[i]
@@ -93,6 +105,10 @@ func Summarize(pts []Pt, look func(lat, lon float64, ts int64) (Hour, bool)) (Co
 			wet += dt
 		}
 		p := HourEffectPct(h)
+		if p == 0 && h.Depth >= coverFromCm && h.TempC != nil && *h.TempC <= coverUpToC {
+			p = coverPct
+			cover += dt
+		}
 		if p == 0 { // nothing falling now: is the road still wet from the hours before?
 			mid := (a.TS + b.TS) / 2
 			var before float64
@@ -123,7 +139,8 @@ func Summarize(pts []Pt, look func(lat, lon float64, ts int64) (Hour, bool)) (Co
 	}
 	c.RainMmH, c.SnowCmH, c.WetShare, c.BasePct, c.MovingMin = rain/sec, snow/sec, wet/sec, pct/sec, sec/60
 	c.Damp = damp/sec >= 0.3
-	c.Dry = c.WetShare < 0.05 && !c.Damp
+	c.Covered = cover/sec >= 0.3
+	c.Dry = c.WetShare < 0.05 && !c.Damp && !c.Covered
 	c.SunWm2 = sun / sec
 	switch {
 	case c.SunWm2 >= 450:
@@ -145,6 +162,8 @@ func label(c Conditions) string {
 		return "Fog"
 	case c.Dry:
 		return "Dry"
+	case c.WetShare < 0.05 && c.Covered:
+		return "Snow-covered roads"
 	case c.WetShare < 0.05 && c.Damp:
 		return "Wet roads"
 	case c.Snowy && c.SnowCmH >= 1:

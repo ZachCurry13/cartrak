@@ -103,6 +103,8 @@ func (s *Server) weatherWatch(ctx context.Context, now time.Time) {
 		return
 	}
 	s.dayAheadOnce(ctx, now)
+	s.weekendTripOnce(ctx, now)
+	s.heavyWeatherOnce(ctx, now)
 	if !s.Cfg.WeatherAlerts() {
 		return
 	}

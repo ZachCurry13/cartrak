@@ -1,5 +1,81 @@
 # Changelog
 
+## 0.92.0
+
+### 🌦️ More weather
+- **Home** has a new **Weather where the car is** card (with the Weather lookup on): now, the next twelve hours with the chance of rain or snow, and what the cold costs in range by your own trips.
+- A heads-up on that card when a freezing night or a big fall in temperature is coming: warm the car while plugged in, and expect the tires to read lower.
+- A planned route now says when leaving earlier or later would meet less rain, snow and wind over the day.
+
+### 🧭 Day trips and a Friday heads-up
+- **Plan a route** has a new **Day trips** tab: places up to three hours away that look fine on the day you choose, scored out of 100, with a park, beach or lake named when one is near. Each says the **charge to leave with**: the round trip plus a buffer you set (15% to start).
+- **One charge** keeps to trips that fit a full battery with the buffer. **Longer** shows trips that need a charge at a charger near the far end, with how long.
+- A new alert, **A better weekend a drive away** (off until you turn it on): on a Friday afternoon, when the weekend looks poor at home and a place within one charge is clearly better.
+
+### 🧰 Safeguards and settings
+- **Plan B charger**: a day trip that fits one charge also names the nearest charger to the far end (from the charger lists you have downloaded), because winter range is the likeliest thing to fall short.
+- **How the estimates did**: when you tap Plan this trip, the estimate is kept; once the day is over the Day trips tab sets it against what that day's driving used of the battery.
+- The **Heavy rain or snow tomorrow** alert now says how many appointments you have tomorrow and when the first one is.
+- Two new settings under **More, Settings**: **Weekend heads-up looks at** (Saturday and Sunday, Saturday only or Sunday only) and **Pause weather and weekend heads-ups until** a date, for a vacation.
+- **Field check** has new items for everything in this release, so each can be tried on the phone and marked Works or Problem.
+- A test now fails if a page script has something other than its imports or a comment on its first line, the slip that broke the trip page in 0.91.0.
+
+### 5️⃣ Five suggestions, then more
+- Day trips shows the five best first. **Show more** brings the next five and **Not this one** drops a suggestion and brings the next one up, with no new search.
+
+### ☀️ "What can we do today?"
+- Day trips is for any day, not only a bad-weather one. Places that look wet, stormy, snowy, or too hot or cold are left out; cloudy is fine; the nicer places come first.
+- Day trips start from **wherever the car is now**: Home as a rule, but on a vacation or after church, wherever it is parked (Home is only the fallback when the car's position is unknown). The way back ends where the trip started.
+- **What can we do today?** leaves from the next half hour. Leaving times now run to 4 pm.
+
+### 🏘️ Small towns, what else is near, and is it open
+- **Small town** is a new thing to go to on Day trips: a town of 1,000 to 15,000 people. The town list comes from GeoNames (geonames.org, CC BY 4.0), fetched once on request from **More, Data updates, Small towns** and then kept in CarTrak's database.
+- Each suggestion has **What else is near?** (other kinds of place and small towns around it, from what is already kept), **Is it open?** (Google's status and that day's hours, on your own key, kept for a day), **Park alerts** for national parks (a free National Park Service key; kept for three hours) and **Look up closures**, a link to a web search for a lake's or beach's advisories.
+
+### 🏠 Back to Home, not to the start
+- **Return to the start** goes back to where the route began, which is where the car is when you plan it: planning from a work stop sent you back to that stop. When you have a place named Home and the start is somewhere else, a new tick, **Return to Home, not to the start**, ends the route at Home instead (on by default), and the Google Maps link ends at Home too.
+
+### 🐞 Bug reports in one place
+- **More, Bug reports** is now one tap from More (not inside Developer) and holds everything for sending a problem: the link and the message for Claude first, then Write a report, the list of reports with how many are open, and the **debug report** you can make, copy or download right there. Keeping and clearing is folded away at the bottom.
+- Developer keeps Tracking, Field check and Field watcher, with one link to the Bug reports page.
+
+### 🦁 Pick what to go and see, and the kind of road
+- Day trips can be limited to what you feel like: state park, beach, lake, zoo, aquarium, museum, waterfall, national park, historic site or amusement park. Only places with one near them are suggested.
+- **Roads**: the usual mix, mostly highways, or back roads. Back roads are slower, so an hour reaches less far. The planner has a new **Back roads in Google Maps** tick, which asks Google to avoid highways.
+- **Places are remembered for six months** in CarTrak's own database, so the place lookup is not asked about the same corner of the map again until then.
+
+### 🕘 Your usual leaving time
+- **More, Settings** has **Usual leaving time for day trips**, on the hour or half hour (9:00 am to start). Day trips reads the forecast for the hours you would actually be out there, so leaving at 8 or at 10 can give different answers. The Day trips tab has a **Leaving at** choice too, and the planner is filled in for that time.
+
+### 🌧️ Heavy weather tomorrow
+- A new alert, **Heavy rain or snow tomorrow** (off until you turn it on): from 7 pm, if tomorrow's driving hours bring heavy snow, heavy rain, freezing rain or a thunderstorm where the car is, it says how much and when, and suggests staying home or leaving early.
+
+### ❄️ Snow on the road and rough roads
+- A route leg is flagged **Snow-covered roads** when snow lies on the ground and it is freezing, and it costs more energy.
+- A trip can be tagged **Snow or ice on the road** or **Gravel or dirt road**. CarTrak measures what each costs your car from the tagged trips and uses it when planning.
+- A place can say how much of the way to it is gravel or dirt; a route there adds that cost.
+
+### 🖥️ Wide screens
+- Tires, Places, Maintenance, Analytics, Trophies, Help and Service history flow their cards into two columns on a wide window instead of one very wide card on top of another.
+
+### 🛠️ Fixes
+- A trip's page no longer fails to open in 0.91.0: a line about new tires had been put in the wrong place in its script.
+- On a vacation, Day trips and the two weather alerts use the time zone where the car is: "leaving at 9:00" is nine o'clock there, and "tomorrow" is tomorrow there. Without a position they use the Default time zone setting.
+- On a phone the five Insights tabs wrap onto a second row, so the last one is no longer hidden off the edge of the screen (report 32).
+- Insights, Driving, Efficiency by average speed no longer shows an impossible figure (report 32 had 13 mi/kWh at 68+ mph). A speed band needs at least a kilowatt-hour of energy in it, and an efficiency above 7.5 mi/kWh is treated as a bad reading and left out.
+- The weather request falls back to the basics if the service refuses the extra figures, so wind, rain and temperature keep working.
+
+### ✍️ Tires: your wheels are suggested as you type
+- The **Wheels and size** box offers the ones you used before, so a second set does not need typing again.
+
+### 🛞 Winter rims, all-weather tires
+- **More, Tires** has a new kind, **All-weather** (all-season tires made for winter, with the mountain-and-snowflake mark), so they are not lumped in with ordinary all-seasons.
+- Each set can say which **wheels and size** it is on. When the new set and the one it replaced are on different wheels, the new-tires card says part of any difference may be the wheels, not only the tires.
+
+### 🗺️ Nine stops and the way home in one Google link
+- The planner's **Open this route in Google Maps** no longer lists the start as a stop of its own: Google begins at Your location, so nine businesses plus the way back to the start fit in one link instead of being cut short.
+- A new tick, **Start from a different place**, puts the start back in the link when the route begins somewhere you are not.
+
 ## 0.91.0
 
 ### 🎯 Your best tire pressure

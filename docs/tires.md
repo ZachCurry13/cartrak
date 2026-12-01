@@ -3,7 +3,7 @@
 **More, Tires** keeps a log of the tire sets the car has worn, and compares winter tires with the others at the same temperature.
 
 ## The log
-Add each set with a name, a kind (winter, summer, all-season, other) and the day it went on; the date can be in the past. A set stays
+Add each set with a name, a kind (winter, all-weather, summer, all-season, other), the wheels and size it is on (optional, for example "19 in winter rims, 245/45R19") and the day it went on; the date can be in the past. A set stays
 on until the next one is added. **Winter tires on today** and **Back to summer tires today** add a set with one tap. Every trip then
 says which tires it was on (under its date). Removing a set puts the one before it back on for those dates. Each car has its own log.
 
@@ -31,7 +31,7 @@ and route also move efficiency, so a few percent either way is noise.
 tires on. It uses the car's own outside temperature, and stays quiet unless you keep a tire log.
 
 ## New tires against the old set
-When a second set is logged, **More, Tires** also shows **Did the new tires change your range?**: the set on the car now against the one it replaced, by the same method as the winter comparison. Trips are grouped by outside temperature and by city or highway driving, only groups both sets have driven enough in are compared, and wet roads are left out, so the weather and the season are not blamed on the tires. With too little matching driving it says so instead of giving a number. If the two sets are different kinds (winter against summer), it says part of the difference is the kind.
+When a second set is logged, **More, Tires** also shows **Did the new tires change your range?**: the set on the car now against the one it replaced, by the same method as the winter comparison. Trips are grouped by outside temperature and by city or highway driving, only groups both sets have driven enough in are compared, and wet roads are left out, so the weather and the season are not blamed on the tires. With too little matching driving it says so instead of giving a number. If the two sets are different kinds (winter against summer), it says part of the difference is the kind. If the two sets are on different wheels (write them in each set's wheels and size), it also says part of the difference may be the wheels.
 
 For the first 60 days of a new set, a trip's page also notes that efficiency can differ a little from earlier trips because of the tires. Logging **New tires** in a service visit adds the set on the visit's date.
 

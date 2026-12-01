@@ -51,6 +51,7 @@ export async function tireReplaceCard() {
     body.push(h('p', { style: 'font-size:var(--t-title-m);margin:0 0 4px' }, h('b', {}, `The new tires use about ${Math.abs(r.pct).toFixed(1)}% ${more ? 'more' : 'less'} energy`), ' at the same temperature.'),
       h('p', { class: 'muted' }, `Based on ${dist(r.matchedKm, 0)} of matched driving: ${verdictText[r.verdict]}.${r.verdict === 'fair' ? ' It firms up as both sets cover more temperatures.' : ''}`));
   }
-  if (!d.sameKind) body.push(h('p', { class: 'banner' }, 'These are different kinds of tires, so part of any difference is the kind (winter tires use more energy), not wear or brand.'));
+  if (!d.sameKind) body.push(h('p', { class: 'banner' }, 'These are different kinds of tires, so part of any difference is the kind (winter-rated tires usually use a little more energy), not wear or brand.'));
+  if (d.wheelsDiffer) body.push(h('p', { class: 'banner' }, `The wheels differ (${d.previous.wheels} then ${d.current.wheels}), so part of any difference may be the wheels: their weight and size change the energy used and the odometer a little, not only the tires.`));
   return h('section', { class: 'card' }, h('h2', {}, 'Did the new tires change your range?'), ...body);
 }

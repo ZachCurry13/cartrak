@@ -30,10 +30,13 @@ func cleanTire(in store.TireSet) (store.TireSet, string) {
 		return in, "give the set a name of up to 60 characters"
 	}
 	if !store.ValidTireKind(in.Kind) {
-		return in, "choose winter, summer, all-season or other"
+		return in, "choose winter, all-weather, summer, all-season or other"
 	}
 	if in.FromTS <= 0 || in.FromTS > time.Now().Add(24*time.Hour).Unix() {
 		return in, "choose the date they went on (not in the future)"
+	}
+	if in.Wheels = strings.TrimSpace(in.Wheels); len(in.Wheels) > 60 {
+		in.Wheels = in.Wheels[:60]
 	}
 	if len(in.Note) > 300 {
 		in.Note = in.Note[:300]

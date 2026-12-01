@@ -56,19 +56,22 @@ type Server struct {
 	Upd          *updater.Checker       // nil disables update checks
 	Weather      *weather.Client        // the optional wind lookup (nil uses the real service)
 	lim          limiter
-	devRate      rateWindow    // per-device call limit for the phone ingest API
-	TileDir      string        // where downloaded map tiles are kept; empty switches maps off
-	DataDir      string        // the data folder: backups are written here while they are made
-	Exit         func()        // stops CarTrak so a confirmed restore can be applied at the next start (nil in tests)
-	TileClient   *http.Client  // optional, for tests
-	Push         *push.Service // Web Push alerts (nil in some tests)
-	GasURL       string        // live gas price service; empty uses the EIA (tests point it at a fake)
-	SuperURL     string        // Supercharger list service; empty uses supercharge.info (tests point it at a fake)
-	PlacesURL    string        // Google Places text search; empty uses the real one (tests point it at a fake)
-	NWSURL       string        // the National Weather Service; empty uses the real one (tests point it at a fake)
-	wx           wxCache       // weather warnings by area, kept ten minutes
-	AFDCURL      string        // Electrify America list service; empty uses the real one (tests point it at a fake)
-	GeoGap       time.Duration // spacing of city lookups; 0 uses the service default (tests shorten it)
+	devRate      rateWindow                                                     // per-device call limit for the phone ingest API
+	TileDir      string                                                         // where downloaded map tiles are kept; empty switches maps off
+	DataDir      string                                                         // the data folder: backups are written here while they are made
+	Exit         func()                                                         // stops CarTrak so a confirmed restore can be applied at the next start (nil in tests)
+	TileClient   *http.Client                                                   // optional, for tests
+	Push         *push.Service                                                  // Web Push alerts (nil in some tests)
+	GasURL       string                                                         // live gas price service; empty uses the EIA (tests point it at a fake)
+	NPSURL       string                                                         // National Park Service alerts; empty uses the real one (tests point it at a fake)
+	TownsURL     string                                                         // GeoNames town list; empty uses the real one (tests point it at a fake)
+	SuperURL     string                                                         // Supercharger list service; empty uses supercharge.info (tests point it at a fake)
+	PlacesURL    string                                                         // Google Places text search; empty uses the real one (tests point it at a fake)
+	NWSURL       string                                                         // the National Weather Service; empty uses the real one (tests point it at a fake)
+	wx           wxCache                                                        // weather warnings by area, kept ten minutes
+	AFDCURL      string                                                         // Electrify America list service; empty uses the real one (tests point it at a fake)
+	ZoneAt       func(lat, lon float64, fallback *time.Location) *time.Location // the time zone of a point; nil looks it up (tests pin it)
+	GeoGap       time.Duration                                                  // spacing of city lookups; 0 uses the service default (tests shorten it)
 	geo          geoState
 	gasLive      gasLiveState
 	capCache     capacityCache

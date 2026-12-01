@@ -167,6 +167,7 @@ async function render() {
     for (const a of tabs.querySelectorAll('a[href="#/health"], a[href="#/data"]')) a.hidden = session.me.role !== 'admin'; // viewers get the simple set of tabs
     const mod = await modP;
     view.replaceChildren();
+    view.dataset.page = name || 'home'; // so a page can be given a wide-screen layout in CSS
     view.classList.remove('enter'); // the page rises in a little as it replaces the last one
     void view.offsetWidth;
     view.classList.add('enter');

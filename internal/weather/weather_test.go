@@ -45,3 +45,44 @@ func TestAFailingServiceIsAnError(t *testing.T) {
 		t.Fatal("a 500 is an error")
 	}
 }
+
+func TestAServiceThatRefusesTheExtrasIsAskedAgainWithoutThem(t *testing.T) {
+	var asked []string
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Query().Get("hourly"))
+		if strings.Contains(r.URL.Query().Get("hourly"), "snow_depth") {
+			http.Error(w, "unknown variable", 400)
+			return
+		}
+		w.Write([]byte(`{"hourly":{"time":["2026-10-18T00:00"],"wind_speed_10m":[12.5],"wind_direction_10m":[270]}}`))
+	}))
+	defer ts.Close()
+	hours, err := (&Client{ForecastURL: ts.URL, ArchiveURL: ts.URL}).Day(context.Background(), 45, -93, time.Now())
+	if err != nil || len(hours) != 1 || len(asked) != 2 || strings.Contains(asked[1], "snow_depth") {
+		t.Fatalf("%v %+v %v", err, hours, asked)
+	}
+}
+
+func TestSnowOnTheGroundInTheFreezeMakesTheRoadLikelySnowCovered(t *testing.T) {
+	c := func(v float64) *float64 { return &v }
+	hour := func(depthCm float64, temp float64) Hour {
+		return Hour{Wx: true, Depth: depthCm, TempC: c(temp)}
+	}
+	pts := []Pt{{TS: 0, Lat: 45, Lon: -93, Speed: 60}, {TS: 120, Lat: 45, Lon: -93, Speed: 60}, {TS: 240, Lat: 45, Lon: -93, Speed: 60}}
+	run := func(h Hour) Conditions {
+		got, ok := Summarize(pts, func(lat, lon float64, ts int64) (Hour, bool) { return h, true })
+		if !ok {
+			t.Fatal("no answer")
+		}
+		return got
+	}
+	if got := run(hour(8, -4)); !got.Covered || got.Dry || got.Label != "Snow-covered roads" || got.BasePct != coverPct {
+		t.Fatalf("8 cm and freezing: %+v", got)
+	}
+	if got := run(hour(8, 6)); got.Covered || !got.Dry {
+		t.Fatalf("snow lying but a mild day: the roads are clear: %+v", got)
+	}
+	if got := run(hour(0.5, -4)); got.Covered {
+		t.Fatalf("a trace is not enough: %+v", got)
+	}
+}

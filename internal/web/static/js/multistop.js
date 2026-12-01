@@ -1,6 +1,7 @@
 import { h, chip, dist, speed, temp, num, tempBandLabel } from './ui.js';
 import { api } from './api.js';
 import { routeUrls } from './maplinks.js';
+import { dayTripsCard } from './daytrips.js';
 import { linkActions } from './copylink.js';
 import { routeSummary } from './routesummary.js';
 import { matchDetail } from './placematch.js';
@@ -28,11 +29,18 @@ export async function multiStopCard(get, latest) {
     const at = named.find((p) => kmBetween(p.lat, p.lon, latest.lat, latest.lon) * 1000 <= Math.max(p.radiusM || 150, 100));
     Object.assign(stops[0], { name: at ? at.name : 'Where the car is', label: at ? `${at.name} (where the car is)` : 'Where the car is', lat: latest.lat, lon: latest.lon });
   }
+  // "Return to the start" goes back to where the route began, which is where the car is when it is planned: from a work stop that is not
+  // Home. When a place named Home exists and the start is somewhere else, offer to end at Home instead.
+  const homePlace = named.find((p) => p.name.trim().toLowerCase() === 'home');
+  const homeBack = h('input', { type: 'checkbox', id: 'ms-homeback', checked: true });
+  const homeTick = h('div', { hidden: true }); // a wrapper: hidden does not beat the label's own display
   const when = h('input', { type: 'datetime-local', id: 'ms-when', value: localInput(new Date()), 'aria-label': 'Leaving at' });
   const list = h('div'), out = h('div'), msg = h('p', { class: 'muted', role: 'status' });
   const best = h('input', { type: 'checkbox', id: 'ms-best', checked: true });
   const back = h('input', { type: 'checkbox', id: 'ms-back', checked: true });
   const last = h('input', { type: 'checkbox', id: 'ms-last' });
+  const backRoads = h('input', { type: 'checkbox', id: 'ms-back-roads' }); // Google Maps is asked to avoid highways
+  const elsewhere = h('input', { type: 'checkbox', id: 'ms-elsewhere' }); // the start is not where the car is when the link is tapped
   const stayAll = h('input', { type: 'number', id: 'ms-stay', min: 0, max: 600, step: 5, value: defaultStay(), style: 'width:6em', onchange: () => keepDefaultStay(Math.max(0, Math.min(600, Number(stayAll.value) || 0))) });
   const tick = (box, id, text) => h('label', { for: id, style: 'display:flex;gap:8px;align-items:center;margin:4px 0;min-height:44px' }, box, text);
 
@@ -73,7 +81,14 @@ export async function multiStopCard(get, latest) {
       h('div', { class: 'row', style: line.replace('margin-top:6px', 'margin-top:0') }, mark, h('div', { style: 'flex:1 1 auto;min-width:0' }, q), h('button', { class: 'sec', style: 'flex:0 0 auto', onclick: find }, 'Find')),
       pick || tools.length ? h('div', { class: 'row', style: line }, h('div', { style: 'flex:1 1 auto;min-width:0' }, pick || ''), ...tools) : null, found);
   };
+  const startIsAway = () => !!homePlace && stops[0].lat != null && kmBetween(stops[0].lat, stops[0].lon, homePlace.lat, homePlace.lon) * 1000 > Math.max(homePlace.radiusM || 150, 300);
+  function showHome() {
+    const away = startIsAway();
+    homeTick.hidden = !(back.checked && away);
+    if (away) homeTick.replaceChildren(tick(homeBack, 'ms-homeback', `Return to ${homePlace.name}, not to the start`));
+  }
   function draw() {
+    showHome();
     list.replaceChildren(...stops.map(rowFor), h('p', {}, h('button', { class: 'sec', disabled: stops.length >= MAX, onclick: () => { stops.push({ name: '', label: '', lat: null, lon: null }); draw(); } }, 'Add a stop'),
       ' ', h('span', { class: 'muted' }, `${stops.length - 1} of 10 stops`)));
   }
@@ -87,7 +102,8 @@ export async function multiStopCard(get, latest) {
       h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', {}, `${l.from} → ${l.to}`), h('div', { class: 'muted' }, `${dist(l.km, 0)}${l.estimated ? ' (straight line)' : ''} · ${hm(l.minutes)} · ${clock(l.departTs)} to ${clock(l.arriveTs)}`)),
         h('b', { class: l.short ? 'bad' : '' }, `${Math.round(l.arrivePct)}%`)),
       bits ? h('div', {}, h('span', {}, bits), extra >= 2 ? h('span', { class: 'muted' }, ` · wind and rain add about ${extra}%`) : null) : null,
-      h('div', { class: 'muted' }, `${num(l.kwh, 1, ' kWh')} used${w.tempBand ? ` · your usual efficiency at ${tempBandLabel(w.tempBand)}` : ''}${w.learned ? ' · rain from your own wet trips' : ''}`),
+      w.roughPct >= 0.5 ? h('div', { class: 'muted' }, `Gravel or dirt on the way to or from a stop adds about ${w.roughPct.toFixed(1)}% to this leg.`) : null,
+      h('div', { class: 'muted' }, `${num(l.kwh, 1, ' kWh')} used${w.tempBand ? ` · your usual efficiency at ${tempBandLabel(w.tempBand)}` : ''}${w.learned ? ' · weather costs from your own trips' : ''}`),
       stayLine(l.at),
       l.charge && at && at.lat != null ? liveCheck(at.lat, at.lon, 1500) : null);
   };
@@ -101,17 +117,19 @@ export async function multiStopCard(get, latest) {
     const bad = stops.findIndex((s) => s.lat == null);
     if (bad >= 0) { msg.textContent = `Find ${bad === 0 ? 'the start' : `destination ${bad}`} first: type an address and tap Find, or pick one of your places.`; return; }
     const g = get();
+    const viaHome = back.checked && homeBack.checked && startIsAway(); // the way back ends at Home: a last stop that stays last
     msg.textContent = 'Planning...'; out.replaceChildren();
     try {
       const leaving = Number.isNaN(new Date(when.value).getTime()) ? new Date() : new Date(when.value);
-      const r = await api('/api/route-plan', { method: 'POST', body: { stops: stops.map((s, i) => ({ name: s.name, lat: s.lat, lon: s.lon, atTs: i ? atTs(s, leaving) : 0, stayMin: i && s.stay != null ? s.stay : undefined })), departTs: Math.floor(leaving.getTime() / 1000), startPct: g.startPct, reservePct: g.reservePct, targetPct: g.targetPct, chargeKw: g.chargeKw, optimize: best.checked, roundTrip: back.checked, endLast: !back.checked && last.checked, stayMin: Math.max(0, Math.min(600, Number(stayAll.value) || 0)) } });
+      const r = await api('/api/route-plan', { method: 'POST', body: { stops: stops.map((s, i) => ({ name: s.name, lat: s.lat, lon: s.lon, atTs: i ? atTs(s, leaving) : 0, stayMin: i && s.stay != null ? s.stay : undefined })).concat(viaHome ? [{ name: homePlace.name, lat: homePlace.lat, lon: homePlace.lon, atTs: 0 }] : []), departTs: Math.floor(leaving.getTime() / 1000), startPct: g.startPct, reservePct: g.reservePct, targetPct: g.targetPct, chargeKw: g.chargeKw, optimize: best.checked, roundTrip: back.checked && !viaHome, endLast: viaHome || (!back.checked && last.checked), stayMin: Math.max(0, Math.min(600, Number(stayAll.value) || 0)) } });
       msg.textContent = '';
-      if (best.checked && r.order.some((k, i) => k !== i)) { const was = stops.slice(); stops.splice(0, stops.length, ...r.order.map((i) => was[i])); draw(); } // show the order it chose
-      const links = routeUrls(r.stops.map((s) => [s.lat, s.lon]));
+      if (best.checked && r.order.some((k, i) => k !== i)) { const was = stops.slice(); stops.splice(0, stops.length, ...r.order.slice(0, was.length).map((i) => was[i])); draw(); } // show the order it chose
+      const links = routeUrls(r.stops.map((s) => [s.lat, s.lon]), { fromHere: !elsewhere.checked, avoid: backRoads.checked ? 'highways' : '' });
       const charges = r.legs.filter((l) => l.charge).length;
       out.replaceChildren(h('section', { class: 'card' }, h('h2', {}, 'The route'), routeSummary(r, g.startPct),
         h('p', {}, charges ? chip('work', `${charges} charging stop${charges === 1 ? '' : 's'}`) : chip('ok', 'No charging needed'), ' ', h('span', { class: 'muted' }, `${dist(r.totalKm, 0)} · ${hm(r.drivingMinutes)} driving${r.chargingMinutes ? ` + ${hm(r.chargingMinutes)} charging` : ''} · ${num(r.totalKwh, 0, ' kWh')} · arrive with about ${Math.round(r.arrivePct)}%`)),
         r.savedMinutes > 0 ? h('p', { class: 'muted', style: 'margin:0' }, `Best order saves about ${hm(r.savedMinutes)} of driving.`) : null,
+        r.leaveHint ? h('p', { class: 'banner' }, `Leaving about ${hm(Math.abs(r.leaveHint.shiftMin))} ${r.leaveHint.shiftMin < 0 ? 'earlier' : 'later'} would meet less rain and wind: about ${r.leaveHint.savesPct.toFixed(0)} points less energy over the day. Change Leaving at to try it.`) : null,
         h('p', { class: 'seg', style: 'margin:8px 0' }, ...links.flatMap((href, i) => [h('a', { class: 'btn', href, target: '_blank', rel: 'noopener' }, links.length > 1 ? `Open part ${i + 1} of ${links.length} in Google Maps` : 'Open this route in Google Maps'), ...linkActions(href, links.length > 1 ? `part ${i + 1}` : 'link')])),
         links.length > 1 ? h('p', { class: 'muted' }, 'Google takes 10 legs at a time, so a long day is split in parts.') : null,
         ...r.warnings.map((x) => h('p', { class: 'banner' }, x)), routeWarnings(r.stops), ...r.legs.map((l, i) => legRow(l, r.stops[i])), ...r.notes.map((x) => h('p', { class: 'muted' }, x)),
@@ -121,6 +139,7 @@ export async function multiStopCard(get, latest) {
   const lastTick = h('div', {}, tick(last, 'ms-last', 'Finish at the last stop')); // a wrapper: hidden does not beat the label's own display
   const showLast = () => { lastTick.hidden = back.checked; };
   back.addEventListener('change', showLast);
+  back.addEventListener('change', showHome);
   showLast();
   draw();
   const st = { stops, when, best, back, last, draw: () => { out.replaceChildren(); draw(); }, note: (t) => { msg.textContent = t; } };
@@ -130,15 +149,25 @@ export async function multiStopCard(get, latest) {
   const toStops = (note) => { out.replaceChildren(); draw(); msg.textContent = note; show('stops'); };
   const panels = {
     stops: h('div', {}, keep.el, cal, h('p', { class: 'muted' }, 'Up to 10 stops. Search a business or address, or pick a saved place.'),
-      list, tick(best, 'ms-best', 'Best order (least driving; set times kept)'), tick(back, 'ms-back', 'Return to the start'), lastTick,
+      list, tick(best, 'ms-best', 'Best order (least driving; set times kept)'), tick(back, 'ms-back', 'Return to the start'), homeTick, lastTick,
+      tick(backRoads, 'ms-back-roads', 'Back roads in Google Maps (avoid highways)'),
+      tick(elsewhere, 'ms-elsewhere', 'Start from a different place (Google Maps otherwise starts where you are)'),
       h('label', { for: 'ms-stay', style: 'display:flex;gap:8px;align-items:center;margin:4px 0;min-height:44px' }, 'Time at each stop (minutes)', stayAll),
       h('label', { for: 'ms-when' }, 'Leaving at'), when, h('p', { class: 'seg' }, h('button', { onclick: plan }, 'Plan the route'), h('button', { class: 'sec', type: 'button', onclick: keep.save }, 'Save this route')), keep.panel, msg, out),
+    trips: dayTripsCard((x, date, buf, leaveAt, kind) => {
+      backRoads.checked = kind === 'back';
+      stops.splice(1, stops.length - 1, { name: x.name, label: x.name, lat: x.lat, lon: x.lon });
+      best.checked = false; back.checked = true;
+      const leave = new Date(`${date}T${leaveAt || '09:00'}`);
+      if (leave.getTime() > Date.now()) when.value = localInput(leave);
+      toStops(`${x.name} is filled in: set the starting charge to ${Math.round(x.chargeTo)}% first. Plan the route for the roads, weather and charging.`);
+    }),
     list: pasteListCard((found) => { stops.splice(1, stops.length - 1, ...found); toStops(`${found.length} stops filled in. Check them, then plan the route.`); }),
     long: tripChainCard(() => ({ ...get(), departTs: Math.floor(new Date(when.value).getTime() / 1000) || 0 }), () => stops[0], (day, i, pct) => { stops.splice(0, stops.length, ...day); best.checked = false; back.checked = false; toStops(`Day ${i + 1} is filled in${i ? `: set the starting charge to about ${Math.round(pct)}% first` : ''}. Plan the route to see the roads, weather and charging.`); }, named),
   };
   const tabBtn = {};
   const tabs = h('div', { class: 'seg', role: 'group', 'aria-label': 'What to plan' },
-    ...[['stops', 'Stops'], ['list', 'Paste a list'], ['long', 'Long trip']].map(([k, t]) => (tabBtn[k] = h('button', { class: 'sec', type: 'button', onclick: () => show(k) }, t))));
+    ...[['stops', 'Stops'], ['trips', 'Day trips'], ['list', 'Paste a list'], ['long', 'Long trip']].map(([k, t]) => (tabBtn[k] = h('button', { class: 'sec', type: 'button', onclick: () => show(k) }, t))));
   show('stops');
   return h('section', { class: 'card' }, h('h2', {}, 'Plan a route'), tabs, ...Object.values(panels));
 }

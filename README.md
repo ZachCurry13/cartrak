@@ -26,7 +26,7 @@ by hand or with rules like "Mon-Fri 8am-5pm is work".
 - **Insights**: Wrapped for a month or the year with a shareable infographic, every route you drove glowing on a map, achievements, where every kWh went, and charts of charging, driving and the battery ([details](docs/insights.md))
 - **Gas and hybrid cars**: fill-ups with the price per gallon, a tank size CarTrak works out for itself, fuel and economy on every trip, fuel in Insights and Wrapped ([details](docs/fuel.md))
 - **Several cars and people**: each car has its own database, settings and Ford link; each person sees only the cars they were given, and can be allowed to bring a car of their own ([details](docs/several-cars.md))
-- **Trip planning**: a route planner with up to ten stops in the best order, an Open in Google Maps link, a range and weather forecast for the drive, and an **Estimate the route** button for trips recorded with only a few positions
+- **Trip planning**: day-trip suggestions from the weather and the charge to leave with, a route planner with up to ten stops in the best order, an Open in Google Maps link, a range and weather forecast for the drive, and an **Estimate the route** button for trips recorded with only a few positions
 - **Weather** along each trip (wind, rain, snow) to explain why a trip used more energy, from a free weather service you switch on yourself
 - **Integrations**: every outside service (Ford, maps, weather, gas prices, chargers and more) in one place, with its keys, what it sends and a test button ([details](docs/integrations.md))
 - **Long trips**: give a destination, the longest leg and the longest day, and CarTrak picks Superchargers your car can use and splits the trip into days

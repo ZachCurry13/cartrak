@@ -32,6 +32,11 @@ var edges = []float64{3, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 400} //
 const (
 	maxGap = 120 // seconds between two readings that still count as one stretch of driving
 	minKm  = 4.0 // a band needs this much driving before it means anything
+	// The battery's energy reading moves in steps of about a tenth of a kilowatt-hour and can drift while driving, so a band with only a
+	// little energy in it can show an efficiency no car has: 13 miles on a kilowatt-hour at highway speed (report 32). A band needs a
+	// kilowatt-hour or more in it, and an answer over maxKmPerKwh (7.5 miles per kWh) is a bad reading, not a finding.
+	minKwh      = 1.0
+	maxKmPerKwh = 12.0
 )
 
 // Build pairs each reading with the one before it and adds the stretch to the band of its average speed. Pairs
@@ -68,7 +73,7 @@ func Build(rs []Reading) []Out {
 	}
 	var out []Out
 	for _, b := range bands {
-		if b.Km < minKm || b.Kwh <= 0 {
+		if b.Km < minKm || b.Kwh < minKwh || b.Km/b.Kwh > maxKmPerKwh {
 			continue
 		}
 		out = append(out, Out{LoKph: b.Lo, HiKph: b.Hi, Km: b.Km, Kwh: b.Kwh, KmPerKwh: b.Km / b.Kwh})

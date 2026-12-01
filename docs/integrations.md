@@ -12,18 +12,19 @@ Each card says what the service is for, **what it sends** (so you can decide), a
 | Maps (OpenStreetMap) | Map tiles under routes | On or off |
 | City names (OpenStreetMap) | Naming places, address search | On or off |
 | Road estimates | Real road distance and time | On or off |
-| Weather (Open-Meteo) | Wind, rain and temperature | On or off |
+| Weather (Open-Meteo) | Wind, rain and temperature, the Home forecast and when to leave | On or off |
 | Gas prices (EIA) | Comparing charges with gas prices | A free key |
 | Superchargers (supercharge.info) | Which Tesla sites other cars can use | Nothing: the public list is downloaded |
 | Electrify America (NLR charger list) | Adds Electrify America chargers to long trips | A free key from developer.nlr.gov/signup |
-| Google Places (companies and free chargers) | Finding the businesses in a pasted company list the way Google does, and how many plugs are free at a charger right now | A Google Places API key (optional; without it the map's own search is used and there is no live charger check) |
+| National Park Service (park closures and alerts) | The current closures and alerts at a national park among the day trips, when you tap | A free NPS key (More, Settings) |
+| Google Places (companies and free chargers) | Finding the businesses in a pasted company list the way Google does, how many plugs are free at a charger right now, and whether a day-trip place is open | A Google Places API key (optional; without it the map's own search is used and there is no live charger check) |
 | Calendar (ICS link) | Today's appointments on Home and in the route planner, trips named after them, the evening heads-up ([details](calendar-and-weather.md)) | The calendar's private ICS address |
 | Weather warnings (National Weather Service) | Road warnings where the car is, on planned routes and at tomorrow's appointments | On or off (US only) |
 | Uptime monitor | Telling you when CarTrak itself is down and when it is back ([guide](uptime.md)) | An address from a monitoring service |
 | Push alerts | Alerts on this phone | Its own page |
 
 ## Data updates
-At the top of the page, **Data updates** lists the lists CarTrak downloads and keeps: the Supercharger list (supercharge.info), the Electrify America list (the NLR charger list, needs its key) and the weekly gas prices (EIA, needs its key). Each shows when it was last updated and how many entries it holds. CarTrak checks once a day, when the app is opened, whether something newer is out: the Supercharger list is compared with the server's own identifier for the file, the others by age (a month for chargers, eight days for gas prices). A list with something newer shows **Update available** and puts the red dot on More; **Update** fetches it and **Check now** looks immediately. Nothing is fetched until you tap, except the Supercharger list refreshing itself when you plan a long trip and it is over a week old.
+At the top of the page, **Data updates** lists the lists CarTrak downloads and keeps: the small-town list (GeoNames, fetched only when you tap Update), the Supercharger list (supercharge.info), the Electrify America list (the NLR charger list, needs its key) and the weekly gas prices (EIA, needs its key). Each shows when it was last updated and how many entries it holds. CarTrak checks once a day, when the app is opened, whether something newer is out: the Supercharger list is compared with the server's own identifier for the file, the others by age (a month for chargers, eight days for gas prices). A list with something newer shows **Update available** and puts the red dot on More; **Update** fetches it and **Check now** looks immediately. Nothing is fetched until you tap, except the Supercharger list refreshing itself when you plan a long trip and it is over a week old.
 
 The same card says whether a newer CarTrak is out (this uses the update check switch in More, About). CarTrak cannot update itself: stop and start it on the server.
 

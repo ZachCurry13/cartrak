@@ -10,12 +10,14 @@ import (
 
 	"github.com/ZachCurry13/cartrak/internal/afdc"
 	"github.com/ZachCurry13/cartrak/internal/superchargers"
+	"github.com/ZachCurry13/cartrak/internal/towns"
 )
 
 const (
 	dataStateKey   = "dataupdates"
 	dataCheckEvery = 24 * time.Hour
 	validatorKey   = "super_validator"
+	townsAtKey     = "towns_at"
 )
 
 // dataset is a list CarTrak downloads and keeps, so it can say when a newer one is out and fetch it when asked. Adding a downloaded
@@ -111,6 +113,25 @@ func (s *Server) datasets() []dataset {
 				_ = s.S.SetKV(superKey, string(b))
 				_ = s.S.SetKV(superAtKey, strconv.FormatInt(time.Now().Unix(), 10))
 				_ = s.S.SetKV(validatorKey, s.superValidator(ctx))
+				return nil
+			}},
+		{ID: "towns", Name: "Small towns", Source: "GeoNames (CC BY 4.0)", count: s.S.TownCount, at: func() time.Time { n, _ := strconv.ParseInt(s.S.GetKV(townsAtKey), 10, 64); return time.Unix(n, 0) },
+			check: func(context.Context) (bool, string) {
+				n, _ := strconv.ParseInt(s.S.GetKV(townsAtKey), 10, 64)
+				if s.S.TownCount() == 0 {
+					return false, "" // nothing is asked for until the owner wants it: Update fetches it (a download of about 10 MB)
+				}
+				return old(time.Unix(n, 0), 400), "It is over a year old. Towns hardly change, so this is only to catch new ones."
+			},
+			update: func(ctx context.Context) error {
+				list, err := towns.Fetch(ctx, nil, s.TownsURL, "CarTrak/"+s.Version+" (+https://github.com/ZachCurry13/cartrak)")
+				if err != nil {
+					return err
+				}
+				if err := s.S.ReplaceTowns(list); err != nil {
+					return err
+				}
+				_ = s.S.SetKV(townsAtKey, strconv.FormatInt(time.Now().Unix(), 10))
 				return nil
 			}},
 		{ID: "ea", Name: "Electrify America list", Source: "NLR charger list", count: eCount, at: eAt,

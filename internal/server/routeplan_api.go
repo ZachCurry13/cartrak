@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"strconv"
 	"time"
@@ -112,10 +113,14 @@ func (s *Server) planRoute(w http.ResponseWriter, r *http.Request) {
 	var legs []routeplan.Leg
 	var wx []legWeather
 	var est []bool
+	rough := s.roughKm(in.Stops)
+	var legAts []int64
+	var legKm, legMin []float64
 	at := depart
 	for i := 1; i < len(in.Stops); i++ {
 		a, b := in.Stops[i-1], in.Stops[i]
 		km, minutes, estimated := s.legRoad(ctx, roads, a, b)
+		legAts, legKm, legMin = append(legAts, at), append(legKm, km), append(legMin, minutes)
 		lw, factor := s.weatherForLeg(fc, a, b, at, km, minutes)
 		group := ""
 		if lw.TempC != nil {
@@ -130,6 +135,10 @@ func (s *Server) planRoute(w http.ResponseWriter, r *http.Request) {
 		}
 		if factor == 0 {
 			factor = 1
+		}
+		if x := rough[i-1] + rough[i]; x > 0 { // gravel or dirt at either end: that share of the leg costs more
+			lw.RoughPct = s.roughEffectPct() * math.Min(1, x/km)
+			factor *= 1 + lw.RoughPct/100
 		}
 		legs = append(legs, routeplan.Leg{From: stopName(a, i), To: stopName(b, i+1), Km: km, Minutes: minutes, KwhPerKm: factor / exp})
 		wx, est = append(wx, lw), append(est, estimated)
@@ -160,7 +169,7 @@ func (s *Server) planRoute(w http.ResponseWriter, r *http.Request) {
 	if !anyFc {
 		notes = append(notes, "No forecast: turn on the Weather lookup in Settings so each leg uses the weather expected on it. Until then the temperature outside now is used.")
 	}
-	ok(w, map[string]any{"legs": out, "totalKm": plan.TotalKm, "drivingMinutes": plan.DrivingMinutes, "chargingMinutes": plan.ChargingMinutes,
+	ok(w, map[string]any{"leaveHint": s.leaveHint(fc, in.Stops, legAts, legKm, legMin, time.Now().Unix()), "legs": out, "totalKm": plan.TotalKm, "drivingMinutes": plan.DrivingMinutes, "chargingMinutes": plan.ChargingMinutes,
 		"totalKwh": plan.TotalKwh, "arrivePct": plan.ArrivePct, "warnings": append(append([]string{}, late...), plan.Warnings...), "onTime": onTime && len(late) == 0, "stayMin": in.StayMin, "endLast": in.EndLast, "notes": notes, "stops": in.Stops, "order": order, "savedMinutes": saved, "roundTrip": in.RoundTrip, "reservePct": in.Reserve, "targetPct": in.Target, "departTs": depart})
 }
 

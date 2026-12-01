@@ -68,7 +68,7 @@ Listing reports never loads the big columns: counting uses `SELECT count(*)`, an
 - The link itself can only mark fixed. It cannot delete, edit or make a new link.
 
 ## Developer options (the owner's page)
-- **Bug reports**: the list, open one, mark fixed or open again, delete, keep settings, make or stop the link, "See the page as it looked".
+- **Bug reports** (also one tap from More): the list, open one, mark fixed or open again, delete, keep settings, make or stop the link, "See the page as it looked", write a report, and the debug report below, so everything to send is on one page.
 - **Debug report**: a text dump of the last hours (readings, trips, charges, alerts, settings that shape behavior, polling, slowest requests on the server and on the phone, recent errors). No secrets; no positions unless asked.
 - **Field check**: a short checklist of things to try, with Works / Problem / Skipped and a note, copied out as text.
 - **Field watcher**: every kind of reading the car sends, how often it changes and what the app uses it for.

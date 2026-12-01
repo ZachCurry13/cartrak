@@ -58,3 +58,11 @@ main p:not(.seg):not(.actions):not(.page-title),main li{max-width:72ch}
 }
 #view:fullscreen{background:var(--bg);padding:16px;overflow:auto}
 
+
+/* Wide screens: a page that is a stack of cards flows them into two columns, in reading order, instead of one very wide card on top of
+   another. A card is never split, and the headings, tabs and notes above them keep the full width. */
+@media (min-width:1100px){
+  .pagecols,#view[data-page="analytics"],#view[data-page="trophies"],#view[data-page="help"],#view[data-page="about"],#view[data-page="service"]{column-count:2;column-gap:var(--sp-3)}
+  .pagecols>.card,.pagecols>details,#view[data-page="analytics"]>.card,#view[data-page="trophies"]>.card,#view[data-page="help"]>.card,#view[data-page="about"]>.card,#view[data-page="service"]>.card{break-inside:avoid;margin-top:0;margin-bottom:var(--sp-3)}
+  #view[data-page="analytics"]>:not(.card),#view[data-page="trophies"]>:not(.card),#view[data-page="help"]>:not(.card),#view[data-page="about"]>:not(.card),#view[data-page="service"]>:not(.card){column-span:all}
+}

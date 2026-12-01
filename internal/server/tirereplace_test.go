@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"strconv"
 	"testing"
 	"time"
 
@@ -51,5 +52,34 @@ func TestNewTiresAreComparedWithTheSetTheyReplacedAtTheSameTemperature(t *testin
 	o := get()
 	if o.Current.Name != "New tires" || o.Previous.Name != "Old" || !o.SameKind || o.DaysOn < 9 || o.Result.Verdict != "fair" || o.Result.Pct > -4.9 || o.Result.Pct < -5.1 {
 		t.Fatalf("five percent less than the old set: %+v", o)
+	}
+}
+
+func TestWheelsDifferOnlyWhenBothAreWrittenDown(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{
+		{"19 in winter rims", "20 in stock rims", true},
+		{"19 in Winter  rims", "19 IN winter rims", false},
+		{"", "20 in stock rims", false},
+		{"", "", false},
+	} {
+		if got := wheelsDiffer(c.a, c.b); got != c.want {
+			t.Errorf("wheelsDiffer(%q, %q) = %v, want %v", c.a, c.b, got, c.want)
+		}
+	}
+}
+
+func TestATireSetKeepsItsWheelsAndAllWeatherIsAKind(t *testing.T) {
+	ts, srv := healthServer(t, fakeProv{}, false, false)
+	admin := adminClient(t, ts.URL)
+	body := `{"name":"Winter rims","kind":"allweather","fromTs":` + strconv.FormatInt(time.Now().AddDate(0, 0, -3).Unix(), 10) + `,"wheels":"  19 in, 245/45R19 "}`
+	if code, b := do(t, admin, "POST", ts.URL+"/api/tire-sets", body, xh); code != 200 {
+		t.Fatalf("%d %s", code, b)
+	}
+	sets, err := srv.S.TireSets()
+	if err != nil || len(sets) != 1 || sets[0].Kind != "allweather" || sets[0].Wheels != "19 in, 245/45R19" {
+		t.Fatalf("%+v %v", sets, err)
 	}
 }

@@ -221,3 +221,5 @@ label:has(> input[type=checkbox]){display:flex;align-items:center;gap:10px;min-h
 
 .trow{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.trow .bring{flex:0 0 auto;width:64px;height:64px}.trow .bring svg{width:64px;height:64px}.trow .bring span{font-size:1.6rem}.trow.locked .bring span{filter:grayscale(1);opacity:.45}.trow b{display:block}
 .wclose::before{content:"←"}
+/* On a phone the five Insights tabs are wider than the screen: wrap them instead of hiding the last one off the edge (report 32) */
+@media (max-width:480px){.atabs{flex-wrap:wrap;overflow-x:visible}}

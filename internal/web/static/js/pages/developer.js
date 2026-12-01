@@ -49,8 +49,7 @@ export default async function developer(root, _a, session) {
   root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Developer')),
     h('p', { class: 'muted' }, 'Tools for finding out why something looks wrong.'),
     h('section', { class: 'card' }, h('h2', {}, 'Reports'),
-      h('a', { class: 'row', href: '#/bugreports' }, h('span', { class: 'grow' }, 'Bug reports ', bugs), '›'),
-      h('a', { class: 'row', href: '#/debug' }, h('span', { class: 'grow' }, 'Debug report'), '›'),
+      h('a', { class: 'row', href: '#/bugreports' }, h('span', { class: 'grow' }, 'Bug reports and the debug report ', bugs), '›'),
       h('a', { class: 'row', href: '#/fieldcheck' }, h('span', { class: 'grow' }, 'Field check'), '›'),
       h('a', { class: 'row', href: '#/fields' }, h('span', { class: 'grow' }, 'Field watcher'), '›')), box);
   await draw();

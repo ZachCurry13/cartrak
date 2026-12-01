@@ -1,4 +1,4 @@
-import { h, emptyState, shortDist } from '../ui.js';
+import { h, emptyState, shortDist, isMetric } from '../ui.js';
 import { fab } from '../fab.js';
 import { api } from '../api.js';
 import { addressCard } from '../placesearch.js';
@@ -35,12 +35,23 @@ function serviceKind(p, reload) {
   return h('div', { style: 'margin:0 0 6px' }, sel);
 }
 
+// How much of the way to or from a place is gravel or dirt (a cabin at the end of a long road): the route planner adds what that costs.
+function roughBox(p, reload) {
+  const metric = isMetric(), perKm = metric ? 1 : 0.621371;
+  const input = h('input', { type: 'number', min: 0, max: 200, step: 0.1, inputmode: 'decimal', 'aria-label': `Gravel or dirt on the way to ${p.name}`, style: 'width:6em', value: p.roughKm ? Math.round(p.roughKm * perKm * 10) / 10 : '' });
+  const msg = h('span', { class: 'muted', role: 'status' });
+  const save = async () => {
+    try { await api(`/api/named-places/${p.id}`, { method: 'PATCH', body: { roughKm: Number(input.value || 0) / perKm } }); reload(); } catch (e) { msg.textContent = e.message; }
+  };
+  return h('div', { style: 'margin:0 0 6px' }, h('label', {}, `Gravel or dirt on the way here (${metric ? 'km' : 'miles'})`), ' ', input, ' ', h('button', { class: 'sec', type: 'button', onclick: save }, 'Save'), ' ', msg);
+}
+
 // Places you have named, such as Home or the office. Trips show the names, and you can get an alert on
 // arriving and leaving (More, Notifications).
 export default async function places(root, _a, session) {
   const admin = session.me.role === 'admin';
   let openSearch = () => document.getElementById('pa'); // the add card shows its Search side and gives its first field
-  const box = h('div');
+  const box = h('div', { class: 'pagecols' });
   root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Places')),
     h('p', { class: 'muted' }, 'Name the places you go to often so trips read "Home → Office". Arrive and leave alerts are under More, Notifications. You can also name a place from any trip.'), box);
 
@@ -77,7 +88,7 @@ export default async function places(root, _a, session) {
       h('section', { class: 'card' }, h('h2', {}, 'Your places'),
         ...(ps.length ? ps.map((p) => h('div', {}, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', {}, p.name), h('span', { class: 'muted' }, ` · within about ${shortDist(p.radiusM)}`)),
           admin ? resize(p) : null,
-          admin ? h('button', { class: 'text sm', onclick: async () => { if (confirm(`Remove ${p.name}?`)) { await api(`/api/named-places/${p.id}`, { method: 'DELETE' }); load(); } } }, 'Remove') : null), admin ? chargeBox(p, load, serviceKind(p, load)) : null))
+          admin ? h('button', { class: 'text sm', onclick: async () => { if (confirm(`Remove ${p.name}?`)) { await api(`/api/named-places/${p.id}`, { method: 'DELETE' }); load(); } } }, 'Remove') : null), admin ? chargeBox(p, load, h('div', {}, serviceKind(p, load), roughBox(p, load))) : null))
           : [emptyState('No places yet', 'Drive to Home or the office and use the form below while the car is there.')])),
       admin ? addCard() : null].filter(Boolean));
   }

@@ -48,6 +48,8 @@ type placeIn struct {
 	ChargeHome  *bool    `json:"chargeHome"`
 	// ServiceKind: dealer, tire, repair, or "" for not a service place.
 	ServiceKind *string `json:"serviceKind"`
+	// RoughKm: how much of the way to or from here is gravel or dirt, in kilometers (0 for none).
+	RoughKm *float64 `json:"roughKm"`
 }
 
 func (in *placeIn) check() string {
@@ -59,6 +61,9 @@ func (in *placeIn) check() string {
 	}
 	if in.ChargePrice != nil && (*in.ChargePrice < 0 || *in.ChargePrice > 20) {
 		return "the price per kWh must be between 0 (free) and 20"
+	}
+	if in.RoughKm != nil && (*in.RoughKm < 0 || *in.RoughKm > 200) {
+		return "the rough road must be between 0 and 200 km long"
 	}
 	if in.ServiceKind != nil && *in.ServiceKind != "" && *in.ServiceKind != "dealer" && *in.ServiceKind != "tire" && *in.ServiceKind != "repair" {
 		return "a service place is a dealership, a tire shop or a repair shop"
@@ -144,6 +149,9 @@ func (s *Server) patchNamedPlace(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.ChargeHome != nil {
 		p.ChargeHome = *in.ChargeHome
+	}
+	if in.RoughKm != nil {
+		p.RoughKm = *in.RoughKm
 	}
 	if err := s.S.SaveNamedPlace(p); err != nil {
 		fail(w, 500, "db error")

@@ -202,7 +202,7 @@ func TestEveryKindIsKnown(t *testing.T) {
 			t.Errorf("incomplete kind %+v", k)
 		}
 	}
-	if ValidKind("nonsense") || len(Kinds) != 36 {
+	if ValidKind("nonsense") || len(Kinds) != 38 {
 		t.Fatalf("kinds: %d", len(Kinds))
 	}
 }

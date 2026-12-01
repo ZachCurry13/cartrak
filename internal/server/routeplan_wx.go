@@ -32,6 +32,7 @@ type legWeather struct {
 	WindPct  float64  `json:"windPct"`
 	RainPct  float64  `json:"rainPct"`
 	Learned  bool     `json:"learned"`
+	RoughPct float64  `json:"roughPct,omitempty"` // extra energy for a gravel or dirt road to or from a stop, over this leg
 }
 
 // forecast fetches the hours of each cell and day a route touches once, and finds the nearest hour to a place and time. Forecast
@@ -122,6 +123,11 @@ func (s *Server) weatherForLeg(fc *forecast, a, b stopPoint, depart int64, km, m
 	scale := 1.0
 	if l, learned := s.learnedRain(); learned && !c.Snowy {
 		scale, lw.Learned = l.Scale, true
+	}
+	if c.Covered && c.WetShare < 0.05 { // snow lying on the road and none falling: what the car's own snow-tagged trips cost, when known
+		if pct, _, ok := s.learnedRoad("snow"); ok && pct > 0 {
+			scale, lw.Learned = pct/weather.CoverPct, true
+		}
 	}
 	lw.RainPct = c.Effect(scale)
 	return lw, (1 + lw.WindPct/100) * (1 + lw.RainPct/100)

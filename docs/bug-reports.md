@@ -13,7 +13,15 @@ At the foot of every page (for everyone signed in; only an administrator can rea
 
 No picture is taken. Reports are text.
 
-## More, Bug reports
+## More, Bug reports: everything in one place
+**More, Bug reports** (one tap from More, no need to go through Developer) holds everything for fixing a problem, top to bottom:
+- **Send to Claude: a link to read them**: make a link (1, 7 or 30 days), then **Copy a message for Claude** and paste it into the chat.
+- **Write a report**: the same form as the foot of a page, for this page.
+- **Reports**: every report, newest first, with how many are open. Open one to read it, mark it fixed, or delete it.
+- **Debug report**: make it, copy it or download it, right on this page (the old Debug report page still opens the same thing).
+- **Keeping and clearing** (tap to open): how long reports are kept, and clearing old or fixed ones.
+
+More about the list:
 - Every report, newest first. Open one to read it, or delete it.
 - **Keep reports** until you clear them, or for 30, 60 or 90 days (older ones are removed by themselves).
 - **Clear older than 30 days** and **Clear all**.

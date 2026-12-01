@@ -24,3 +24,30 @@ func TestTheWindLookupIsOffUnlessSwitchedOn(t *testing.T) {
 		t.Fatal("only off or on")
 	}
 }
+
+func TestTheUsualLeavingTimeIsOnTheHourOrHalfHour(t *testing.T) {
+	for _, ok := range []string{"", "05:00", "08:30", "12:00", "13:30", "16:00"} {
+		if err := validators[DayTripLeaveKey](ok); err != nil {
+			t.Errorf("%q: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"09:02", "9", "04:30", "16:30", "17:00", "nine"} {
+		if validators[DayTripLeaveKey](bad) == nil {
+			t.Errorf("%q should be refused", bad)
+		}
+	}
+}
+
+func TestTheWeekendDaysAndThePauseAreChecked(t *testing.T) {
+	for _, ok := range []string{"", "sat", "sun"} {
+		if err := validators[WeekendDaysKey](ok); err != nil {
+			t.Errorf("%q: %v", ok, err)
+		}
+	}
+	if validators[WeekendDaysKey]("fri") == nil {
+		t.Error("only the weekend")
+	}
+	if err := validators[AlertsPauseUntilKey]("2026-12-24"); err != nil || validators[AlertsPauseUntilKey]("Christmas") == nil || validators[AlertsPauseUntilKey]("") != nil {
+		t.Error("a date, or nothing")
+	}
+}

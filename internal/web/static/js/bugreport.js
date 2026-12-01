@@ -50,10 +50,15 @@ function sheet(info, admin) {
   dlg.focus({ preventScroll: true });
 }
 
+// Opens the form for the page on screen.
+export function openBugReport(session) {
+  sheet({ page: location.hash || '#/', device: deviceInfo(), text: pageText(), layout: layoutFacts(), html: pageSnapshot() }, session.me.role === 'admin');
+}
+
 export function mountBugReport(session) {
   const foot = document.getElementById('bugfoot');
   if (!foot) return; // everyone signed in can send one; only an administrator reads them
-  const btn = h('button', { class: 'text sm', type: 'button', onclick: () => sheet({ page: location.hash || '#/', device: deviceInfo(), text: pageText(), layout: layoutFacts(), html: pageSnapshot() }, session.me.role === 'admin') }, 'Send a bug report');
+  const btn = h('button', { class: 'text sm', type: 'button', onclick: () => openBugReport(session) }, 'Send a bug report');
   foot.replaceChildren(btn);
   const place = () => { foot.hidden = HIDDEN_ON.some((p) => location.hash.startsWith(p)); };
   addEventListener('hashchange', place);

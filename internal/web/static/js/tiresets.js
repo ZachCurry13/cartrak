@@ -19,4 +19,4 @@ export function tireAt(sets, ts) {
   return best;
 }
 
-export const KIND_LABEL = { winter: 'Winter', summer: 'Summer', allseason: 'All-season', other: 'Other' };
+export const KIND_LABEL = { winter: 'Winter', summer: 'Summer', allweather: 'All-weather', allseason: 'All-season', other: 'Other' };
