@@ -36,6 +36,7 @@ type component struct {
 	Latest  string `json:"latest,omitempty"`
 	Update  bool   `json:"update"`
 	Note    string `json:"note,omitempty"`
+	Link    string `json:"link,omitempty"` // where to go to update it
 }
 
 // components lists the parts CarTrak is built from, and which of them can be updated from the app.
@@ -43,7 +44,7 @@ func (s *Server) components(info updater.Info) []component {
 	out := []component{{Name: "CarTrak", Version: s.Version, Latest: info.Latest, Update: info.Available, Note: "Updates through your TrueNAS app (Stop, then Start)."}}
 	if s.Conn != nil {
 		c := s.Conn.Info()
-		out = append(out, component{Name: "Cloudflare connector", Version: c.Current, Latest: c.Latest, Update: c.Available, Note: "Can be updated from Remote access."})
+		out = append(out, component{Name: "Cloudflare connector", Version: c.Current, Latest: c.Latest, Update: c.Available, Note: "Can be updated from Remote access.", Link: "#/remote/connector"})
 	}
 	var sq string
 	_ = s.S.DB.QueryRow(`SELECT sqlite_version()`).Scan(&sq)

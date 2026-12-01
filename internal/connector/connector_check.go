@@ -21,13 +21,25 @@ func (m *Manager) Check(ctx context.Context) error {
 	return nil
 }
 
+// CheckAndTell looks for a newer connector and, the first time a version is found, calls OnAvailable.
+func (m *Manager) CheckAndTell(ctx context.Context) {
+	if m.Check(ctx) != nil {
+		return
+	}
+	i := m.Info()
+	if i.Available && m.OnAvailable != nil && m.KV.GetKV(kvTold) != i.Latest {
+		_ = m.KV.SetKV(kvTold, i.Latest)
+		m.OnAvailable(ctx, i.Latest)
+	}
+}
+
 // Run restores the connector chosen last time, then checks once a day until ctx ends.
 func (m *Manager) Run(ctx context.Context) {
 	m.Restore()
 	for {
 		if m.Enabled == nil || m.Enabled() {
 			c, cancel := context.WithTimeout(ctx, time.Minute)
-			_ = m.Check(c)
+			m.CheckAndTell(c)
 			cancel()
 		}
 		select {

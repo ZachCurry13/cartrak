@@ -126,7 +126,7 @@ export function dayTripsCard(use) {
     find();
   }
   const row = (label, el) => h('label', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0;min-height:44px' }, h('span', { style: 'flex:0 0 7em' }, label), el);
-  return h('div', {}, h('p', { class: 'muted' }, 'Somewhere to go for the day, from wherever the car is now (home, a vacation, church), whatever the weather: places up to three hours away that look fine on the day (cloudy is fine; rain, snow, storms, and heat or cold are left out), the best first, with the charge to leave with. Distances and energy are estimates until you plan the trip. Back roads reach less far in an hour.'),
+  return h('div', {}, h('p', { class: 'muted' }, 'Somewhere to go for the day, from wherever the car is now (home, a trip away, an errand), whatever the weather: places up to three hours away that look fine on the day (cloudy is fine; rain, snow, storms, and heat or cold are left out), the best first, with the charge to leave with. Distances and energy are estimates until you plan the trip. Back roads reach less far in an hour.'),
     h('p', {}, h('button', { type: 'button', onclick: today }, 'What can we do today?'), h('span', { class: 'muted' }, ' From where the car is now, leaving from the next half hour.')),
     row('Day', day), row('Leaving at', leave), row('Roads', roads), row('Trip', mode), row('Reach', reach), row('Buffer (%)', buffer), h('div', { style: 'margin:6px 0' }, h('div', { class: 'muted' }, 'Go to (none ticked: a park, beach or lake)'), ...boxes), h('p', {}, h('button', { onclick: find }, 'Find day trips')), msg, out, results);
 }

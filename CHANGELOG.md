@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.92.1
+
+### 🔔 A Cloudflare update takes you straight to the update button
+- A new alert, **Cloudflare connector update**, is sent once for each newer version (More, Notifications to choose it). Tapping it, the More item for Remote access, and the About page's connector line all open **Remote access** at the Cloudflare connector card, outlined, with the **Update** button in view. Remote access also shows a banner at the top when a newer connector is waiting.
+- The weekend alert now opens the **Day trips** tab, not the planner's first tab.
+- A test now fails if any alert links to a page that does not exist.
+
+### 🗜️ Backups come as a zip, and are made faster
+- **More, Backup** now downloads a **zip** (about a tenth of the size: a 1 GB database comes down as roughly 100 MB). The page shows "Copying the database" and then "Compressing it". A plain .db file is still offered under the buttons, and **Restore** takes either.
+- When several cars share the install, a backup was copied twice (the second time to scrub other people's passwords). It is copied once now, and sign-ins and password hashes are overwritten as they are removed, which also stops a sign-in token lingering in a one-car backup.
+- CarTrak checks there is room for the backup before it starts, and says how much is needed.
+
+### 🧹 Tidying
+- Wording in the Day trips notes and tests made neutral, and the Day trips code split into smaller files.
+
 ## 0.92.0
 
 ### 🌦️ More weather
@@ -25,7 +40,7 @@
 
 ### ☀️ "What can we do today?"
 - Day trips is for any day, not only a bad-weather one. Places that look wet, stormy, snowy, or too hot or cold are left out; cloudy is fine; the nicer places come first.
-- Day trips start from **wherever the car is now**: Home as a rule, but on a vacation or after church, wherever it is parked (Home is only the fallback when the car's position is unknown). The way back ends where the trip started.
+- Day trips start from **wherever the car is now**: Home as a rule, but on a trip away, wherever it is parked (Home is only the fallback when the car's position is unknown). The way back ends where the trip started.
 - **What can we do today?** leaves from the next half hour. Leaving times now run to 4 pm.
 
 ### 🏘️ Small towns, what else is near, and is it open

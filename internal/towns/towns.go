@@ -23,7 +23,7 @@ const DefaultURL = "https://download.geonames.org/export/dump/cities500.zip"
 type Town struct {
 	ID    int64   `json:"id"`
 	Name  string  `json:"name"`
-	State string  `json:"state"` // the two-letter code, "MN"
+	State string  `json:"state"` // the two-letter code, "OH"
 	Lat   float64 `json:"lat"`
 	Lon   float64 `json:"lon"`
 	Pop   int     `json:"pop"`

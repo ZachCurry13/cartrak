@@ -15,7 +15,7 @@ import (
 
 func TestWhatElseIsNearListsOtherKindsOfPlaceAndSmallTownsFromWhatIsKept(t *testing.T) {
 	ts, srv, admin, asked := dayTripSetup(t)
-	srv.S.ReplaceTowns([]towns.Town{{ID: 1, Name: "Maple Falls", State: "MN", Lat: 45.6, Lon: -93.2, Pop: 9000}})
+	srv.S.ReplaceTowns([]towns.Town{{ID: 1, Name: "Maple Falls", State: "ST", Lat: 45.6, Lon: -93.2, Pop: 9000}})
 	get := func() (out struct {
 		Places []struct{ Name, Kind string }
 		Towns  []struct{ Name string }
@@ -32,7 +32,7 @@ func TestWhatElseIsNearListsOtherKindsOfPlaceAndSmallTownsFromWhatIsKept(t *test
 	for _, p := range o.Places {
 		kinds[p.Kind] = true
 	}
-	if !kinds["lake"] || kinds["zoo"] || len(o.Towns) != 1 || o.Towns[0].Name != "Maple Falls, MN" || o.Asked == 0 {
+	if !kinds["lake"] || kinds["zoo"] || len(o.Towns) != 1 || o.Towns[0].Name != "Maple Falls, ST" || o.Asked == 0 {
 		t.Fatalf("a lake, not the zoo that was skipped, and the town: %+v", o)
 	}
 	first := atomic.LoadInt32(asked)

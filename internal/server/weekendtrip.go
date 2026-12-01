@@ -57,5 +57,5 @@ func (s *Server) weekendTripOnce(ctx context.Context, now time.Time) {
 	s.tell(ctx, push.Alert{Kind: push.WeekendTrip, Title: "A better day is a drive away",
 		Body: fmt.Sprintf("%s looks poor at home. About %s %s there is %s, %s: charge to %d%% tonight for there and back, with about %d%% left.",
 			bestDay.Format("Monday"), hoursText(bestIdea.DriveMin), bestIdea.Toward, bestIdea.Name, temp, int(bestIdea.ChargeTo), int(dayTripBuffer)),
-		URL: "#/plan"})
+		URL: "#/plan/trips"})
 }

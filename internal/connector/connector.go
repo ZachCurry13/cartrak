@@ -26,6 +26,7 @@ const (
 	kvBin    = "connector_bin"    // path of the connector installed from the app
 	kvPrev   = "connector_prev"   // the one that was in use before it
 	kvFailed = "connector_failed" // a version that did not connect, so it is not offered again
+	kvTold   = "connector_told"   // the newest version the owner has been told about
 )
 
 // KV is the small key-value store the choices are kept in.
@@ -64,9 +65,11 @@ type Manager struct {
 	Dir     string // where installed connectors are kept
 	KV      KV
 	Enabled func() bool // daily checks; nil means on
-	API     string
-	HC      *http.Client
-	Grace   time.Duration // how long a new connector has to connect; default 90 s
+	// OnAvailable is called once for each newer version found, so the owner can be told. It is not called again for the same version.
+	OnAvailable func(ctx context.Context, version string)
+	API         string
+	HC          *http.Client
+	Grace       time.Duration // how long a new connector has to connect; default 90 s
 
 	// Tests change these.
 	GOOS, GOARCH  string

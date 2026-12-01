@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/ZachCurry13/cartrak/internal/diskfree"
 )
 
 // A big database takes minutes to copy. One request that waits for the copy sends nothing meanwhile, and the Cloudflare tunnel
@@ -22,6 +24,8 @@ type backupJob struct {
 	small   bool
 	started time.Time
 	state   string // working, ready, failed
+	stage   string // while working: copying the database, then compressing it
+	plain   bool   // a plain .db file, not a zip
 	err     string
 	path    string
 	size    int64
@@ -34,9 +38,15 @@ var (
 
 func (s *Server) backupStart(w http.ResponseWriter, r *http.Request) {
 	small := r.URL.Query().Get("small") == "1"
+	plain := r.URL.Query().Get("format") == "db"
 	dir := s.DataDir
 	if dir == "" {
 		dir = os.TempDir()
+	}
+	// the copy is made beside the live data, and the zip beside it: it needs the database's size again, and a little more for the zip
+	if free, _, known := diskfree.Space(dir); known && s.S.DBSize() > 0 && free < uint64(float64(s.S.DBSize())*1.3) {
+		fail(w, 507, fmt.Sprintf("There is not enough free space for a backup: about %.1f GB is needed and %.1f GB is free. Free up space under More, Backup first.", float64(s.S.DBSize())*1.3/1e9, float64(free)/1e9))
+		return
 	}
 	jobsMu.Lock()
 	for id, j := range jobs { // old jobs and their files go after an hour
@@ -57,7 +67,7 @@ func (s *Server) backupStart(w http.ResponseWriter, r *http.Request) {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
 	id := hex.EncodeToString(b)
-	j := &backupJob{s: s, small: small, started: time.Now(), state: "working"}
+	j := &backupJob{s: s, small: small, plain: plain, started: time.Now(), state: "working", stage: "copying"}
 	jobs[id] = j
 	jobsMu.Unlock()
 	go func() {
@@ -67,10 +77,21 @@ func (s *Server) backupStart(w http.ResponseWriter, r *http.Request) {
 			backup = s.S.BackupCar
 		}
 		err := backup(tmp, small)
+		if err == nil && !plain {
+			jobsMu.Lock()
+			j.stage = "compressing"
+			jobsMu.Unlock()
+			zipped := tmp + ".zip"
+			if err = zipBackup(tmp, zipped); err == nil {
+				_ = os.Remove(tmp) // the zip is what is downloaded
+				tmp = zipped
+			}
+		}
 		jobsMu.Lock()
 		defer jobsMu.Unlock()
 		if err != nil {
 			_ = os.Remove(tmp)
+			_ = os.Remove(tmp + ".zip")
 			j.state, j.err = "failed", "could not make the backup: "+err.Error()
 			return
 		}
@@ -99,7 +120,7 @@ func (s *Server) backupStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	jobsMu.Lock()
 	defer jobsMu.Unlock()
-	ok(w, map[string]any{"state": j.state, "error": j.err, "bytes": j.size, "seconds": int(time.Since(j.started).Seconds())})
+	ok(w, map[string]any{"state": j.state, "stage": j.stage, "error": j.err, "bytes": j.size, "seconds": int(time.Since(j.started).Seconds())})
 }
 
 // backupFile hands over a finished copy once, and removes it afterwards.
@@ -109,9 +130,9 @@ func (s *Server) backupFile(w http.ResponseWriter, r *http.Request) {
 	jobsMu.Lock()
 	ready := j != nil && j.state == "ready"
 	var path string
-	var small bool
+	var small, plain bool
 	if ready {
-		path, small = j.path, j.small
+		path, small, plain = j.path, j.small, j.plain
 	}
 	jobsMu.Unlock()
 	if !ready {
@@ -132,8 +153,12 @@ func (s *Server) backupFile(w http.ResponseWriter, r *http.Request) {
 		name += "-small"
 	}
 	_ = s.S.SetKV(kvBackupTaken, strconv.FormatInt(time.Now().Unix(), 10))
-	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`.db"`)
+	ext, kind := ".zip", "application/zip"
+	if plain {
+		ext, kind = ".db", "application/octet-stream"
+	}
+	w.Header().Set("Content-Type", kind)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+ext+`"`)
 	w.Header().Set("Cache-Control", "no-store")
 	if st, e := f.Stat(); e == nil {
 		w.Header().Set("Content-Length", fmt.Sprint(st.Size()))

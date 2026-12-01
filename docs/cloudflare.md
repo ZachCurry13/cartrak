@@ -48,6 +48,8 @@ Ford's redirect happens in your own signed-in browser, so Access does not get in
 ## Updating the Cloudflare connector
 Cloudflare publishes a new connector (cloudflared) every month or so. The Docker image ships one version, and once a day CarTrak asks GitHub whether a newer one exists (the same switch as the CarTrak update check, under More, About). If there is, **More, Remote access** says so, and the **Cloudflare connector** card on that page has an **Update** button.
 
+You are told once for each new version: the **Cloudflare connector update** alert (More, Notifications) opens Remote access at the connector card with the Update button in view, and so do the Remote access item on More and the connector line on About. Remote access also shows a banner at the top while a newer connector is waiting.
+
 What the button does, step by step:
 1. Downloads the Linux file for your machine from github.com over https (no other address is allowed, including redirects).
 2. Checks its SHA-256 against the checksum GitHub publishes for that file. If GitHub published none, or it does not match, nothing is installed.

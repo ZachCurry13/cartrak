@@ -47,7 +47,7 @@ func TestStopsGapsChargesAndTooLittleDrivingAreLeftOut(t *testing.T) {
 }
 
 func TestABandWithAlmostNoEnergyInItIsAReadingGlitchNotAnEfficiency(t *testing.T) {
-	// 5 km at 120 km/h with only 0.2 kWh gone: 25 km per kWh, which no car does (report 32: "68+ mph 13.05")
+	// 5 km at 120 km/h with only 0.2 kWh gone: 25 km per kWh, which no car does (report 32)
 	glitch := drive(0, 2000, 80, 120, 0.04, 22)
 	good := drive(10000, 2100, 60, 70, 0.14, 120)
 	got := Build(append(good, glitch...))

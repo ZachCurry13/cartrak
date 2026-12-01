@@ -14,7 +14,7 @@ const write = (v) => { try { localStorage.setItem(KEY, String(v)); } catch (e) {
 const toKm = (v) => (isMetric() ? v : v * 1.609344);
 
 // How many charging stops does a trip need, and about where?
-export default async function plan(root, _a, session) {
+export default async function plan(root, args, session) {
   if (session && isFuelCar(session)) return (await import('./planfuel.js')).default(root); // a gas or hybrid car plans fuel stops, not charging
   const latest = await api('/api/latest?summary=1').catch(() => null);
   const low = getReserve();
@@ -64,7 +64,7 @@ export default async function plan(root, _a, session) {
   kw.addEventListener('input', () => write(Number(kw.value) || 100)); // remembered only when you set it yourself
 
   // the route planner comes first, as the main thing on this page; the quick distance estimate sits below it
-  const planner = session && session.me.role === 'admin' ? await multiStopCard(() => ({ startPct: Number(start.value) || 100, reservePct: low, targetPct: high, chargeKw: Number(kw.value) || 100 }), latest) : null;
+  const planner = session && session.me.role === 'admin' ? await multiStopCard(() => ({ startPct: Number(start.value) || 100, reservePct: low, targetPct: high, chargeKw: Number(kw.value) || 100 }), latest, args && args[0] === 'trips' ? 'trips' : 'stops') : null; // #/plan/trips opens the Day trips tab
   root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Road-trip planner')), planner,
     h('section', { class: 'card' }, h('h2', {}, planner ? 'Quick estimate' : 'Your trip'), planner ? h('p', { class: 'muted' }, 'Just a distance: will one charge do it, and when would you need to stop?') : null,
       avgKmPerPct ? h('p', { class: 'muted' }, `Your battery goes about ${dist(avgKmPerPct, 1)} per percent${band.source === 'trips' ? ', from your recent driving' : ", from the car's own range figure"}. The reserve (${low}%) and charge target (${high}%) are your settings.`)

@@ -16,7 +16,16 @@ func (s *Store) DBSize() int64 {
 // always left out, so a backup cannot be used to get into a running CarTrak. A small backup also leaves out
 // the raw copies of every Ford reading (the biggest part of the database); trips, charging, places, trends,
 // positions, users and settings are all kept.
-func (s *Store) Backup(dest string, small bool) error {
+func (s *Store) Backup(dest string, small bool) error { return s.backup(dest, small, false) }
+
+// BackupCar is Backup for one car of several: the copy carries no accounts.
+func (s *Store) BackupCar(dest string, small bool) error { return s.backup(dest, small, true) }
+
+// backup copies the database once (VACUUM INTO reads and writes all of it, which is where the time goes) and then removes what must
+// not travel. Deleting leaves the old text in the file's free pages, so secure_delete is switched on first: deleted rows are overwritten
+// with zeros as they go, which keeps password hashes and sign-in tokens out of the copy without a second full rewrite of it. Only a
+// small backup is rewritten again, because there most of the file is freed.
+func (s *Store) backup(dest string, small, identity bool) error {
 	if _, err := s.DB.Exec(`VACUUM INTO ?`, filepath.ToSlash(dest)); err != nil {
 		return err
 	}
@@ -26,8 +35,16 @@ func (s *Store) Backup(dest string, small bool) error {
 	}
 	defer db.Close()
 	db.SetMaxOpenConns(1)
+	if _, err := db.Exec(`PRAGMA secure_delete=ON`); err != nil {
+		return err
+	}
 	if _, err := db.Exec(`DELETE FROM sessions`); err != nil {
 		return err
+	}
+	if identity {
+		if _, err := db.Exec(`DELETE FROM users; DELETE FROM signins; DELETE FROM push_subs;`); err != nil {
+			return err
+		}
 	}
 	if !small {
 		return nil
@@ -44,23 +61,5 @@ func (s *Store) Backup(dest string, small bool) error {
 // a car, so that a car's backup never carries anyone's password.
 func (s *Store) ClearIdentity() error {
 	_, err := s.DB.Exec(`DELETE FROM sessions; DELETE FROM users; DELETE FROM signins; DELETE FROM push_subs;`)
-	return err
-}
-
-// BackupCar is Backup for one car of several: the copy carries no accounts.
-func (s *Store) BackupCar(dest string, small bool) error {
-	if err := s.Backup(dest, small); err != nil {
-		return err
-	}
-	db, err := sql.Open("sqlite", "file:"+filepath.ToSlash(dest))
-	if err != nil {
-		return err
-	}
-	defer db.Close()
-	db.SetMaxOpenConns(1)
-	if _, err := db.Exec(`DELETE FROM users; DELETE FROM signins; DELETE FROM push_subs;`); err != nil {
-		return err
-	}
-	_, err = db.Exec(`VACUUM`)
 	return err
 }

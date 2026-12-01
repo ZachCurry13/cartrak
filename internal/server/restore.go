@@ -25,7 +25,7 @@ func (s *Server) restoreInfo(w http.ResponseWriter, r *http.Request) {
 	if entries, err := os.ReadDir(dir); err == nil {
 		var names []string
 		for _, e := range entries {
-			if n := e.Name(); !e.IsDir() && strings.HasSuffix(n, ".db") && n != store.PendingName {
+			if n := e.Name(); !e.IsDir() && (strings.HasSuffix(n, ".db") || strings.HasSuffix(n, ".zip")) && n != store.PendingName {
 				names = append(names, n)
 			}
 		}
@@ -66,8 +66,8 @@ func (s *Server) restoreUseFile(w http.ResponseWriter, r *http.Request) {
 		Name string `json:"name"`
 	}
 	dir := s.restoreDir()
-	if decode(r, &in) != nil || in.Name == "" || in.Name != filepath.Base(in.Name) || !strings.HasSuffix(in.Name, ".db") || in.Name == store.PendingName {
-		fail(w, 400, "choose a .db file from the restore folder")
+	if decode(r, &in) != nil || in.Name == "" || in.Name != filepath.Base(in.Name) || !(strings.HasSuffix(in.Name, ".db") || strings.HasSuffix(in.Name, ".zip")) || in.Name == store.PendingName {
+		fail(w, 400, "choose a .db or .zip file from the restore folder")
 		return
 	}
 	src := filepath.Join(dir, in.Name)
@@ -81,6 +81,16 @@ func (s *Server) restoreUseFile(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) stagePending(w http.ResponseWriter, tmp string) {
 	dir := filepath.Dir(tmp)
+	if isZip(tmp) { // a zip backup: the database is taken out of it first
+		unpacked := filepath.Join(dir, "unzip.tmp")
+		err := unzipBackup(tmp, unpacked)
+		os.Remove(tmp)
+		if err != nil {
+			fail(w, 400, err.Error())
+			return
+		}
+		tmp = unpacked
+	}
 	info, err := store.InspectBackup(tmp)
 	if err != nil {
 		os.Remove(tmp)

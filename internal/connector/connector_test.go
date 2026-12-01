@@ -201,3 +201,14 @@ func TestAnInstalledConnectorIsUsedAtStartUnlessTheImageNowShipsANewerOne(t *tes
 		t.Fatalf("the bundled one wins: %s %v %+v", sup.Program(), k.m, m.Info())
 	}
 }
+
+func TestAVersionIsToldAboutOnceAndNotWhenThereIsNothingNew(t *testing.T) {
+	m, _, _ := setup(t, fakeGitHub(t, "2026.10.1", "match"), false)
+	var told []string
+	m.OnAvailable = func(_ context.Context, v string) { told = append(told, v) }
+	m.CheckAndTell(context.Background())
+	m.CheckAndTell(context.Background())
+	if len(told) != 1 || told[0] != "2026.10.1" {
+		t.Fatalf("once for the version: %v", told)
+	}
+}

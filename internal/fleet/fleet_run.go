@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log"
 	"time"
+
+	"github.com/ZachCurry13/cartrak/internal/push"
 )
 
 // start runs one car's background work until ctx ends.
@@ -60,6 +62,12 @@ func (f *Fleet) Run(ctx context.Context) error {
 	f.mu.RUnlock()
 	go f.Upd.Run(ctx, front.Srv.UpdateCheckEnabled)
 	f.Conn.Enabled = front.Srv.UpdateCheckEnabled
+	f.Conn.OnAvailable = func(ctx context.Context, version string) {
+		if front.Srv.Push != nil {
+			front.Srv.Push.Notify(ctx, push.Alert{Kind: push.ConnectorUpdate, Title: "Cloudflare connector update",
+				Body: "Version " + version + " is available. Open Remote access to update it: it takes a few seconds, and remote access drops briefly.", URL: "#/remote/connector"})
+		}
+	}
 	go f.Conn.Run(ctx)
 	go f.birthdayLoop(ctx)
 	return nil

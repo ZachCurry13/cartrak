@@ -16,6 +16,7 @@ export default async function backup(root, _a, session) {
       h('p', {}, `CarTrak's database is ${size(d.dbBytes)}${d.firstReading ? `, kept since ${when(d.firstReading)}` : ''}. Nothing is deleted as it ages.`),
       h('p', { class: 'muted' }, 'Most of the size is the raw copy of every reading from Ford. Trips, charging, places, settings and charts are small.'),
       h('p', { class: 'seg' }, backupButton('Download small backup', true), backupButton('Download full backup', false, true)),
+      h('p', { class: 'muted' }, 'A backup downloads as a zip, about a tenth of the database\'s size. Restoring reads the zip as it is. ', backupButton('Plain .db file instead', false, true, true)),
       h('p', { class: 'muted' }, 'The small backup leaves out the raw Ford readings, so Car data history for old readings will be empty. A large database can take a while to back up and slows the app meanwhile. Sign-in sessions are never included.'),
       h('p', { class: 'banner' }, 'A backup contains the Ford sign-in of this car. Keep it private, like a password.')),
     session.me.siteRole === 'admin' && session.cars.length > 1 ? h('section', { class: 'card' }, h('h2', {}, 'Every car and every person'),

@@ -125,15 +125,15 @@ func TestSmallTownsComeFromTheKeptListAndAskTheDownloadWhenThereIsNone(t *testin
 		t.Fatalf("no list yet: say how to get it: %v %+v", notes, ideas)
 	}
 	if err := srv.S.ReplaceTowns([]towns.Town{
-		{ID: 1, Name: "Maple Falls", State: "MN", Lat: 45.55, Lon: -93.2, Pop: 9000},
-		{ID: 2, Name: "Big City", State: "MN", Lat: 45.55, Lon: -93.3, Pop: 90000},  // too big to be a small town
-		{ID: 3, Name: "Tiny Corner", State: "MN", Lat: 45.56, Lon: -93.2, Pop: 400}, // too small
+		{ID: 1, Name: "Maple Falls", State: "ST", Lat: 45.55, Lon: -93.2, Pop: 9000},
+		{ID: 2, Name: "Big City", State: "ST", Lat: 45.55, Lon: -93.3, Pop: 90000},  // too big to be a small town
+		{ID: 3, Name: "Tiny Corner", State: "ST", Lat: 45.56, Lon: -93.2, Pop: 400}, // too small
 	}); err != nil {
 		t.Fatal(err)
 	}
 	before := atomic.LoadInt32(asked)
 	ideas, _, notes = search(t, ts, admin, "&interests=small%20town")
-	if len(notes) != 0 || len(ideas) == 0 || ideas[0].Name != "Maple Falls, MN" || ideas[0].Kind != "small town" {
+	if len(notes) != 0 || len(ideas) == 0 || ideas[0].Name != "Maple Falls, ST" || ideas[0].Kind != "small town" {
 		t.Fatalf("%v %+v", notes, ideas)
 	}
 	if atomic.LoadInt32(asked) != before {
@@ -146,7 +146,7 @@ func TestTheSmallTownListIsDownloadedFromTheDataUpdatesPage(t *testing.T) {
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	f, _ := zw.Create("cities500.txt")
-	f.Write([]byte(strings.Join([]string{"1", "Maple Falls", "Maple Falls", "", "45.55", "-93.2", "P", "PPL", "US", "", "MN", "", "", "", "9000", "", "", "x", "2020-01-01"}, "\t")))
+	f.Write([]byte(strings.Join([]string{"1", "Maple Falls", "Maple Falls", "", "45.55", "-93.2", "P", "PPL", "US", "", "ST", "", "", "", "9000", "", "", "x", "2020-01-01"}, "\t")))
 	zw.Close()
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(buf.Bytes()) }))
 	defer fake.Close()
@@ -201,9 +201,9 @@ func TestTheTimesAreThoseOfWhereTheCarIs(t *testing.T) {
 	if got := srv.carLoc().String(); got != "Pacific/Honolulu" {
 		t.Fatalf("on a vacation the times are those of there: %s", got)
 	}
-	srv.S.DB.Exec(`UPDATE samples SET lat=?, lon=?`, 45.0, -93.2)
-	if got := srv.carLoc().String(); got != "America/Chicago" {
-		t.Fatalf("parked in Minnesota: %s", got)
+	srv.S.DB.Exec(`UPDATE samples SET lat=?, lon=?`, 39.7, -105.0)
+	if got := srv.carLoc().String(); got != "America/Denver" {
+		t.Fatalf("parked in the middle of the country: %s", got)
 	}
 	srv.S.DB.Exec(`DELETE FROM samples`)
 	if got := srv.carLoc().String(); got != "America/New_York" {

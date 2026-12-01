@@ -8,7 +8,7 @@ const STATE = {
 };
 
 // Remote access: run the Cloudflare connector inside CarTrak.
-export default async function remote(root, _a, session) {
+export default async function remote(root, args, session) {
   if (session.me.siteRole !== 'admin') return root.append(h('div', { class: 'banner' }, 'Admins only.'));
   let v = await api('/api/admin/remote');
   const msg = h('p', { class: 'muted', role: 'status' });
@@ -73,6 +73,7 @@ export default async function remote(root, _a, session) {
   const paintAll = () => { paintStatus(); paintForm(); };
 
   root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Remote access')),
+    v.connectorUpdate ? h('p', { class: 'banner' }, h('b', {}, 'A newer Cloudflare connector is available. '), h('a', { href: '#/remote/connector' }, 'Update it')) : null,
     h('section', { class: 'card' }, h('h3', {}, 'Cloudflare Tunnel'), statusBox,
       h('p', { class: 'muted' }, 'Use CarTrak away from home through a free Cloudflare Tunnel, with no router changes. CarTrak runs the connector for you.'),
       h('p', {}, toggleSteps), steps,
@@ -84,6 +85,11 @@ export default async function remote(root, _a, session) {
   paintAll();
   const connector = connectorCard();
   root.append(connector.el);
+  if (args && args[0] === 'connector') { // from the update alert or More: straight to the update button, marked for a moment
+    connector.el.id = 'connector';
+    connector.el.style.outline = '2px solid var(--accent)';
+    setTimeout(() => { connector.el.scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(() => { connector.el.style.outline = ''; }, 3000); }, 200);
+  }
 
   const timer = setInterval(async () => {
     if (document.hidden) return;

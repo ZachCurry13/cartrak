@@ -5,7 +5,9 @@
 - **Small backup:** everything except the raw copy of every Ford reading. Trips, charging, places, settings, accounts, the charts and the GPS points are kept. The Car data history for old readings will be empty.
 - **Full backup:** everything, including the raw readings. This is large on an install that has run for a long time (roughly 10 GB a year at the default polling, and CarTrak never deletes readings).
 
-Making a backup needs free space in the data folder about the size of the copy for a few moments, and the app is slow while it runs. Sign-in sessions are never included, so a backup cannot be used to get into a running CarTrak. It does contain your Ford sign-in, account password hashes and notification keys, so keep it private, like a password.
+A backup **downloads as a zip**: the data compresses about ten times, so a 1 GB database comes down as roughly 100 MB. The page shows the two steps (copying the database, then compressing it). A plain `.db` file is still there under the buttons ("Plain .db file instead"). **Restore** reads either one.
+
+Making a backup needs free space in the data folder about the database's size again (CarTrak checks first and says if there is not enough), and the app is slow while it runs. The copy is made once; when several cars share the install the copy used to be rewritten a second time to scrub other people's passwords, and now sign-ins and passwords are overwritten as they are removed instead. Sign-in sessions are never included, so a backup cannot be used to get into a running CarTrak. It does contain your Ford sign-in, account password hashes and notification keys, so keep it private, like a password.
 
 ## Disk space
 **Status** shows how much room is left on the disk CarTrak stores its data on (on the Docker image; it cannot tell on other systems). It turns amber under 5 GB or 8 percent free and red under 1 GB, because a full disk stops CarTrak saving anything. Turn on the **Low disk space** alert under More, Notifications to be told. If you are low, use **Free up space** below, or give the data dataset more room in TrueNAS.
@@ -19,12 +21,12 @@ It runs in the background in small steps, so CarTrak stays usable, and you can l
 
 ## Restore
 **More, Backup, Restore a backup** (admins) does it from the app:
-1. Choose the backup file you downloaded and press **Upload and check**. CarTrak checks that it is a healthy CarTrak database and shows what is in it: how many trips, charging sessions and readings, the dates, and the accounts. Nothing has changed yet.
+1. Choose the backup file you downloaded (the zip, or a plain `.db`) and press **Upload and check**. A zip of the whole installation ("Every car and every person") is not restored here: its steps are on that card. CarTrak checks that it is a healthy CarTrak database and shows what is in it: how many trips, charging sessions and readings, the dates, and the accounts. Nothing has changed yet.
 2. Type **RESTORE** and press **Restore and restart**. CarTrak restarts, puts the backup in place, and the page reloads when it is back (usually under a minute). If it does not come back, press Start for the app in TrueNAS.
 
 Your current data is not deleted. It is kept in the data folder as `cartrak.db.before-restore-<time>`, so you can undo a mistake by swapping it back, and delete it when you are happy. Everyone is signed out, and signs in with the accounts and passwords from the backup.
 
-**Large backups:** uploads through a Cloudflare tunnel are limited to 100 MB on the free plan. For a larger backup, restore from your home network, or copy the file into the `restore` folder inside CarTrak's data folder; it then appears on the page with a **Check** button.
+**Large backups:** uploads through a Cloudflare tunnel are limited to 100 MB on the free plan, which a zip of a big database may just exceed. For a larger backup, restore from your home network, or copy the file into the `restore` folder inside CarTrak's data folder; it then appears on the page with a **Check** button.
 
 **By hand, if the app will not start:** stop CarTrak, delete `cartrak.db-wal` and `cartrak.db-shm` if they exist, replace `cartrak.db` in the data folder with the backup (renamed to `cartrak.db`), and start CarTrak.
 

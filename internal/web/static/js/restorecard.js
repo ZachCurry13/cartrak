@@ -16,7 +16,7 @@ export function restoreCard() {
   }
 
   function pickView(files) {
-    const input = h('input', { type: 'file', id: 'rf', accept: '.db,application/octet-stream', 'aria-label': 'Backup file' });
+    const input = h('input', { type: 'file', id: 'rf', accept: '.zip,.db,application/zip,application/octet-stream', 'aria-label': 'Backup file' });
     const upload = async () => {
       const f = input.files && input.files[0];
       if (!f) { msg.textContent = 'Choose a backup file first.'; return; }
@@ -34,7 +34,7 @@ export function restoreCard() {
       try { msg.textContent = ''; confirmView(await api('/api/restore/use', { method: 'POST', body: { name } })); } catch (e) { msg.textContent = e.message; }
     };
     box.replaceChildren(...[h('h2', {}, 'Restore a backup'),
-      h('p', { class: 'muted' }, 'Choose a backup you downloaded here. CarTrak checks it first and shows what is in it before anything changes.'),
+      h('p', { class: 'muted' }, 'Choose a backup you downloaded here (the zip or the plain .db file). CarTrak checks it first and shows what is in it before anything changes.'),
       h('label', { for: 'rf' }, 'Backup file'), input,
       h('p', {}, h('button', { onclick: upload }, 'Upload and check')),
       files.length ? h('div', {}, h('p', { class: 'muted' }, 'Or use a file you copied into the restore folder in CarTrak\'s data folder (best for very large backups):'),

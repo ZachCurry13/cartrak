@@ -47,7 +47,7 @@ func TestDayTripsSuggestDryPlacesWithTheChargeTheRoundTripNeeds(t *testing.T) {
 	wx := rainAtHome(t)
 	srv.Weather = &weather.Client{ForecastURL: wx.URL, ArchiveURL: wx.URL}
 	places := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(`[{"lat":"46.2","lon":"-93.0","name":"Pine Lake State Park","display_name":"Pine Lake State Park, MN","category":"leisure","type":"park"}]`))
+		w.Write([]byte(`[{"lat":"46.2","lon":"-93.0","name":"Pine Lake State Park","display_name":"Pine Lake State Park","category":"leisure","type":"park"}]`))
 	}))
 	defer places.Close()
 	srv.GeoGap = time.Millisecond

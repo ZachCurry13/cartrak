@@ -21,7 +21,7 @@ const localInput = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).
 
 // A route with up to ten destinations: where the battery will be at each stop, the forecast on each leg and how your car
 // usually drives in that weather, and where a charge is needed. `get()` gives the starting charge, reserve, target and charging power.
-export async function multiStopCard(get, latest) {
+export async function multiStopCard(get, latest, startTab) {
   const named = (await api('/api/named-places').catch(() => [])) || [];
   const stops = [{ name: '', label: '', lat: null, lon: null }, { name: '', label: '', lat: null, lon: null }];
   if (latest && latest.lat != null && latest.lon != null) {
@@ -168,6 +168,6 @@ export async function multiStopCard(get, latest) {
   const tabBtn = {};
   const tabs = h('div', { class: 'seg', role: 'group', 'aria-label': 'What to plan' },
     ...[['stops', 'Stops'], ['trips', 'Day trips'], ['list', 'Paste a list'], ['long', 'Long trip']].map(([k, t]) => (tabBtn[k] = h('button', { class: 'sec', type: 'button', onclick: () => show(k) }, t))));
-  show('stops');
+  show(startTab || 'stops');
   return h('section', { class: 'card' }, h('h2', {}, 'Plan a route'), tabs, ...Object.values(panels));
 }
