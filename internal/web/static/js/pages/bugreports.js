@@ -18,8 +18,8 @@ export default async function bugReports(root, _a, session) {
   // kept between reloads of the list, so a debug report that was made is still there after a report is marked fixed
   const writeCard = h('section', { class: 'card' }, h('h2', {}, 'Write a report'),
     h('p', { class: 'muted' }, 'Describes this page. To report a problem on another page, open that page and tap Send a bug report at its foot.'),
-    h('p', {}, h('button', { type: 'button', onclick: () => openBugReport(session) }, 'Write a report')));
-  const debugCard = h('section', { class: 'card' }, h('h2', {}, 'Debug report'), ...debugParts(session));
+    h('p', {}, h('button', { class: 'sec', type: 'button', onclick: () => openBugReport(session) }, 'Write a report')));
+  const debugCard = h('section', { class: 'card' }, h('h2', {}, 'Debug report'), ...debugParts(session, { tonal: true })); // the link above is the one filled button on this page
 
   async function load() {
     const d = await api('/api/bug-reports');
@@ -41,9 +41,9 @@ export default async function bugReports(root, _a, session) {
         h('p', { class: 'seg' }, h('button', { type: 'button', onclick: async () => { await api('/api/bug-reports/link', { method: 'POST', body: { days: Number(days.value) } }); load(); } }, link ? 'Make a new link' : 'Make a link'),
           link ? h('button', { class: 'sec', type: 'button', onclick: async () => { await api('/api/bug-reports/link', { method: 'DELETE' }); load(); } }, 'Stop the link') : null),
         h('p', { class: 'muted' }, 'Anyone with the link can read every report, including the debug report, until it expires or you stop it. A new link replaces the old one.')),
-      h('details', { class: 'card' }, h('summary', {}, h('b', {}, 'Keeping and clearing')), h('label', { for: 'br-keep' }, 'Keep reports'), keep, h('label', { for: 'br-fixed' }, 'When a report is marked fixed'), fixedKeep,
+      h('section', { class: 'card' }, h('details', { class: 'curvebox' }, h('summary', { class: 'muted' }, 'Keeping and clearing'), h('label', { for: 'br-keep' }, 'Keep reports'), keep, h('label', { for: 'br-fixed' }, 'When a report is marked fixed'), fixedKeep,
         h('p', { class: 'seg' }, h('button', { class: 'sec', type: 'button', onclick: () => clear(30) }, 'Clear older than 30 days'), h('button', { class: 'sec', type: 'button', onclick: clearFixed }, 'Clear the fixed ones'), h('button', { class: 'sec', type: 'button', onclick: () => clear(0) }, 'Clear all')),
-        h('p', { class: 'muted' }, 'Whoever has the link can mark a report fixed when it is dealt with. With "Clear it at once" it is removed straight away; otherwise it is hidden and cleared after the time you chose.'), msg),
+        h('p', { class: 'muted' }, 'Whoever has the link can mark a report fixed when it is dealt with. With "Clear it at once" it is removed straight away; otherwise it is hidden and cleared after the time you chose.'), msg)),
       h('section', { class: 'card' }, h('h2', {}, `Reports (${d.reports.length})`),
         ...(d.reports.length ? d.reports.map((r) => h('details', { 'data-id': String(r.id), open: open.has(String(r.id)), ontoggle: (e) => { if (e.target.open) show(e.target, r.id); } },
           h('summary', {}, `${r.fixed ? '✓ Fixed · ' : ''}#${r.id} · ${when(r.ts)} · ${r.page}`, r.note ? ` · ${r.note.split('\n')[0].slice(0, 60)}` : ''))) : [h('p', { class: 'muted' }, 'Nothing here yet.')]))];

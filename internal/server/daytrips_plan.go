@@ -67,6 +67,9 @@ func (s *Server) planDayTrips(ctx context.Context, day time.Time, o dayTripOpts)
 	leaveAt := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, loc).Add(time.Duration(leaveMin) * time.Minute)
 	if now := time.Now().In(loc); leaveAt.Before(now) && leaveAt.Format("2006-01-02") == now.Format("2006-01-02") {
 		leaveAt = now.Truncate(30 * time.Minute).Add(30 * time.Minute) // today, and that time has gone: from the next half hour
+		if leaveAt.Format("2006-01-02") != now.Format("2006-01-02") {
+			leaveAt = now // that half hour is tomorrow: leave now, rather than at midnight of the wrong day
+		}
 		leaveMin = leaveAt.Hour()*60 + leaveAt.Minute()
 	}
 	out := leaveAt.Unix()

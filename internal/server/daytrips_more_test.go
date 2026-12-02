@@ -97,9 +97,9 @@ func TestNationalParkAlertsComeFromTheParkServiceWithAFreeKey(t *testing.T) {
 		}
 		switch r.URL.Path {
 		case "/parks":
-			w.Write([]byte(`{"data":[{"fullName":"Voyageurs National Park","parkCode":"voya","url":"https://nps.example/voya"}]}`))
+			w.Write([]byte(`{"data":[{"fullName":"Redwood Valley National Park","parkCode":"redv","url":"https://nps.example/redv"}]}`))
 		case "/alerts":
-			if r.URL.Query().Get("parkCode") != "voya" {
+			if r.URL.Query().Get("parkCode") != "redv" {
 				t.Errorf("alerts for the park found: %s", r.URL.RawQuery)
 			}
 			w.Write([]byte(`{"data":[{"title":"Road closed","category":"Park Closure","description":"The north road is closed for the season.","url":"https://nps.example/a"}]}`))
@@ -107,7 +107,7 @@ func TestNationalParkAlertsComeFromTheParkServiceWithAFreeKey(t *testing.T) {
 	}))
 	defer fake.Close()
 	srv.NPSURL = fake.URL
-	url := ts.URL + "/api/day-trips/park?name=Voyageurs%20National%20Park"
+	url := ts.URL + "/api/day-trips/park?name=Redwood%20Valley%20National%20Park"
 	if code, b := do(t, admin, "GET", url, "", nil); code != 400 || !strings.Contains(b, "National Park Service key") {
 		t.Fatalf("no key yet: %d %s", code, b)
 	}

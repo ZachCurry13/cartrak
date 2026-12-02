@@ -27,7 +27,7 @@ func (c *Client) Nearby(ctx context.Context, kind string, lat, lon float64) ([]M
 		return nil, err
 	}
 	const half = 0.4
-	q := url.Values{"format": {"jsonv2"}, "limit": {"6"}, "addressdetails": {"1"}, "accept-language": {"en"}, "q": {kind}, "bounded": {"1"},
+	q := url.Values{"format": {"jsonv2"}, "limit": {"12"}, "addressdetails": {"1"}, "accept-language": {"en"}, "q": {queryFor(kind)}, "bounded": {"1"},
 		"viewbox": {fmt.Sprintf("%.1f,%.1f,%.1f,%.1f", clon-half, clat+half, clon+half, clat-half)}}
 	req, err := http.NewRequestWithContext(ctx, "GET", c.base()+"/search?"+q.Encode(), nil)
 	if err != nil {
@@ -61,8 +61,8 @@ func (c *Client) Nearby(ctx context.Context, kind string, lat, lon float64) ([]M
 		la, e1 := strconv.ParseFloat(r.Lat, 64)
 		lo, e2 := strconv.ParseFloat(r.Lon, 64)
 		name := strings.TrimSpace(r.Name)
-		if e1 != nil || e2 != nil || name == "" {
-			continue // a place without a name is no place to suggest
+		if e1 != nil || e2 != nil || name == "" || !Fits(kind, r.Category, r.Type, name) {
+			continue // a place without a name is no place to suggest, nor is one that is not the kind asked for
 		}
 		d := haversineKm(clat, clon, la, lo)
 		out = append(out, Match{Label: r.DisplayName, Name: name, Address: name, Kind: kind, Lat: la, Lon: lo, DistKm: &d})

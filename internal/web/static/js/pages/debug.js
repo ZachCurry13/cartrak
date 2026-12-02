@@ -4,7 +4,7 @@ import { phoneSection } from '../errlog.js';
 import { currentCar } from '../car.js';
 
 // A plain-text report to copy and send when something looks wrong. It has no positions, sign-ins, keys or VIN.
-export function debugParts(session) {
+export function debugParts(session, opts = {}) {
   const hours = h('select', { id: 'dh', 'aria-label': 'How far back' },
     ...[[6, 'Last 6 hours'], [24, 'Last 24 hours'], [48, 'Last 2 days'], [72, 'Last 3 days'], [168, 'Last 7 days'], [336, 'Last 14 days']].map(([v, t]) => h('option', { value: v, selected: v === 24 }, t)));
   const box = h('textarea', { readonly: true, rows: 16, 'aria-label': 'Debug report', style: 'width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.75rem;white-space:pre;overflow:auto' });
@@ -38,7 +38,7 @@ export function debugParts(session) {
   }
   return [
     h('p', { class: 'muted' }, 'When something looks wrong (a trip that is too long, a false "unlocked", a charge that does not add up), make a report right after, copy it and send it. It lists what the car reported, the trips and charging CarTrak made from it, and the alerts it sent. It leaves out where the car was, sign-ins, keys and the VIN. Choose how far back the problem was.'),
-    h('section', { class: 'card' }, h('p', {}, many ? which : null, many ? ' ' : null, hours, ' ', h('button', { onclick: make }, 'Make report')), box, h('p', { class: 'seg' }, copy, save), msg)];
+    h('section', { class: 'card' }, h('p', {}, many ? which : null, many ? ' ' : null, hours, ' ', h('button', { class: opts.tonal ? 'sec' : '', onclick: make }, 'Make report')), box, h('p', { class: 'seg' }, copy, save), msg)];
 }
 
 // The Debug report page. The same report is also a part of the Bug reports page, so everything to send is in one place.

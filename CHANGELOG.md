@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.92.2
+
+### 🧭 Day trips offers only the kind of place you asked for
+- A place found for Day trips is only offered when OpenStreetMap says it is that kind of thing (a beach is a beach, a zoo is a zoo), and never when its name says it is a power plant, a missile or test site, a landfill and the like. Before, the lookup matched on words in the name, so it could offer anything with "beach" or "site" in or near its name.
+- Lakes were never found at all: the place lookup answers "lakes" and says nothing to "lake". Fixed.
+- Answers kept from before are asked for again, so a wrong one is not kept for six months.
+- Choosing "What can we do today?" late in the evening no longer sets the leaving time to midnight.
+
+### 🎨 Day trips and Bug reports follow the design rules
+- What to go and see on Day trips is a row of chips (tap to pick, tap again to drop), not eleven on/off switches.
+- One filled button per screen: **Find day trips** on its tab, and the link on Bug reports. The other actions are tonal, and **Not this one** is a full-size text button (44 px).
+- The Day trips fields use the same layout as the other forms, Keeping and clearing folds away the way other blocks do, and the gravel box on Places has its label above it.
+
 ## 0.92.1
 
 ### 🔔 A Cloudflare update takes you straight to the update button

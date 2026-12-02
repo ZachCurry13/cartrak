@@ -24,7 +24,12 @@ release is a change to a few values, not a rewrite of 60 pages.
 4. **Sheets.** A bottom sheet is `.sheetbg.bottom` with a `.sheet.more` inside: call `dragToClose` and `trapFocus`, mark it `role: 'dialog'` and `aria-modal`.
 5. **A card that is one link** is `class: 'card cardlink'`, not an inline style.
 6. **New stylesheet or script?** Add it to the `SHELL` list in `static/sw.js` and, for a stylesheet, to `index.html` (a test checks the list).
-7. Touch targets are at least 44 px; keep text at the token sizes.
+7. Touch targets are at least 44 px; keep text at the token sizes. `button.sm` (40 px) is for tight rows that already exist; a new control is full size.
+8. **Pick one or more from a list** (what to go and see, which days): chips, `.chipbtn` buttons with `aria-pressed` and `.on` inside a `.tags` row, as in the service visit form. Never a column of switches or a row of bare checkboxes.
+9. **One filled button on a screen.** Every other action is tonal (`.sec`) or `.text`. A list of results gets tonal buttons on each card.
+10. **Fields:** the label goes with the field in the project's own pattern (a `label` above it), not a side-by-side row of your own.
+11. **Collapsible parts inside a card** are `details.curvebox` with a muted `summary`, not a `details` styled as a card.
+12. **Look at the finished screen with data in it** (results shown, a long name, many rows) at 360 px, and measure tap targets and filled buttons there. An empty form hides most of the problems.
 
 ## When Google releases a new design
 

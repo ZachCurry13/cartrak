@@ -43,11 +43,15 @@ type poi struct {
 	Lon  float64 `json:"lon"`
 }
 
+// poiVersion is part of the key an answer is kept under. Raising it makes every answer kept before it be asked for again: 2 is when
+// results began to be checked against the kind of place asked for, so an answer that held a power plant is not kept for six months.
+const poiVersion = "#2"
+
 // placesFor is the named places of one kind near a point. Answers are kept in the database for six months, a cell with none included,
 // so the place service is asked about a corner of the map once. asked says whether the service had to be asked this time.
 func (s *Server) placesFor(ctx context.Context, lat, lon float64, kind string) (found []poi, asked bool, err error) {
 	cell := cellKey(lat, lon)
-	if b, fresh := s.S.GetPOI(cell, kind, time.Now()); fresh {
+	if b, fresh := s.S.GetPOI(cell, kind+poiVersion, time.Now()); fresh {
 		_ = json.Unmarshal([]byte(b), &found)
 		return found, false, nil
 	}
@@ -63,7 +67,7 @@ func (s *Server) placesFor(ctx context.Context, lat, lon float64, kind string) (
 		found = append(found, poi{Name: m.Name, Kind: kind, Lat: m.Lat, Lon: m.Lon})
 	}
 	b, _ := json.Marshal(found)
-	_ = s.S.PutPOI(cell, kind, string(b), time.Now())
+	_ = s.S.PutPOI(cell, kind+poiVersion, string(b), time.Now())
 	return found, true, nil
 }
 

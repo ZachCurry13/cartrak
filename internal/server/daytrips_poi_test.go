@@ -36,7 +36,7 @@ func dayTripSetup(t *testing.T) (*httptest.Server, *Server, *http.Client, *int32
 		switch r.URL.Query().Get("q") {
 		case "zoo":
 			w.Write([]byte(`[{"lat":"46.2","lon":"-93.0","name":"Riverside Zoo","display_name":"Riverside Zoo","category":"tourism","type":"zoo"}]`))
-		case "lake":
+		case "lakes": // the lookup is asked for "lakes": "lake" returns nothing
 			w.Write([]byte(`[{"lat":"46.3","lon":"-93.0","name":"Clear Lake","display_name":"Clear Lake","category":"natural","type":"water"}]`))
 		default:
 			w.Write([]byte(`[]`))
@@ -208,5 +208,15 @@ func TestTheTimesAreThoseOfWhereTheCarIs(t *testing.T) {
 	srv.S.DB.Exec(`DELETE FROM samples`)
 	if got := srv.carLoc().String(); got != "America/New_York" {
 		t.Fatalf("no position known: the default time zone setting: %s", got)
+	}
+}
+
+func TestAnAnswerKeptBeforeResultsWereCheckedIsNotTrusted(t *testing.T) {
+	ts, srv, admin, asked := dayTripSetup(t)
+	// what an older version kept for a zoo near the one-hour point north: a power plant (no version suffix on the key)
+	srv.S.PutPOI(cellKey(46.2, -93.0), "zoo", `[{"name":"Some Nuclear Plant","kind":"zoo","lat":46.2,"lon":-93.0}]`, time.Now())
+	ideas, _, _ := search(t, ts, admin, "&interests=zoo")
+	if len(ideas) == 0 || ideas[0].Name != "Riverside Zoo" || atomic.LoadInt32(asked) == 0 {
+		t.Fatalf("asked again, and the old answer is not used: %+v asked %d", ideas, atomic.LoadInt32(asked))
 	}
 }

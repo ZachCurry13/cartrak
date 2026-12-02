@@ -80,8 +80,8 @@ export function dayTripsCard(use) {
   const buffer = h('input', { id: 'dt-buf', type: 'number', min: 5, max: 35, step: 1, value: bufferValue(), style: 'width:5em', inputmode: 'numeric' });
   const roads = h('select', { id: 'dt-roads', 'aria-label': 'Kind of road' }, ...[['mixed', 'Usual mix of roads'], ['highway', 'Mostly highways'], ['back', 'Back roads']].map(([v, t]) => h('option', { value: v, selected: v === keep('cartrak.dtRoads', 'mixed') }, t)));
   const picked = new Set(keep('cartrak.dtInterests', []));
-  const boxes = INTERESTS.map((k) => h('label', { style: 'display:inline-flex;gap:6px;align-items:center;margin:2px 10px 2px 0;min-height:44px', for: `dt-i-${k.replace(' ', '-')}` },
-    h('input', { type: 'checkbox', id: `dt-i-${k.replace(' ', '-')}`, checked: picked.has(k), onchange: (e) => { if (e.target.checked) picked.add(k); else picked.delete(k); } }), cap(k)));
+  const boxes = INTERESTS.map((k) => h('button', { type: 'button', class: `chipbtn${picked.has(k) ? ' on' : ''}`, id: `dt-i-${k.replace(' ', '-')}`, 'aria-pressed': String(picked.has(k)),
+    onclick: (e) => { if (picked.has(k)) picked.delete(k); else picked.add(k); e.currentTarget.classList.toggle('on', picked.has(k)); e.currentTarget.setAttribute('aria-pressed', String(picked.has(k))); } }, cap(k)));
   const msg = h('p', { class: 'muted', role: 'status' }), out = h('div'), results = resultsBox();
 
   async function find() {
@@ -101,11 +101,11 @@ export function dayTripsCard(use) {
         x.oneCharge
           ? h('p', { style: 'margin:0 0 6px' }, h('b', {}, `Charge to ${Math.round(x.chargeTo)}%`), h('span', { class: 'muted' }, ` the evening before: the round trip uses about ${Math.round(x.roundTripPct)}%, leaving about ${Math.round(r.buffer)}% (estimate).`))
           : h('p', { style: 'margin:0 0 6px' }, h('b', {}, `Charge at ${x.chargeAt}`), h('span', { class: 'muted' }, ` for about ${Math.round(x.chargeMin)} min on the way home. The round trip is about ${Math.round(x.roundTripPct)}% of the battery.`)),
-        h('p', { class: 'seg', style: 'margin:0' }, h('button', { type: 'button', onclick: () => {
+        h('p', { class: 'seg', style: 'margin:0' }, h('button', { class: 'sec', type: 'button', onclick: () => {
           api('/api/day-trips/planned', { method: 'POST', body: { date: r.date, name: x.name, roundTripPct: x.roundTripPct, chargeTo: x.chargeTo } }).then(() => results.refresh()).catch(() => null); // kept, to be set against what the day used
           use(x, r.date, r.buffer, r.leave, r.roads);
         } }, 'Plan this trip'),
-          h('button', { class: 'text sm', type: 'button', onclick: () => { c.remove(); reveal(1); } }, 'Not this one')), extras(x, r.date)); return c; };
+          h('button', { class: 'text', type: 'button', onclick: () => { c.remove(); reveal(1); } }, 'Not this one')), extras(x, r.date)); return c; };
       const cards = r.ideas.map(cardFor), list = h('div');
       let shown = 0;
       const more = h('button', { class: 'sec', type: 'button', onclick: () => reveal(5) }, 'Show more');
@@ -125,8 +125,8 @@ export function dayTripsCard(use) {
     leave.value = `${String(Math.floor(m / 60)).padStart(2, '0')}:${m % 60 ? '30' : '00'}`;
     find();
   }
-  const row = (label, el) => h('label', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0;min-height:44px' }, h('span', { style: 'flex:0 0 7em' }, label), el);
+  const row = (label, el) => h('div', {}, h('label', { for: el.id }, label), el);
   return h('div', {}, h('p', { class: 'muted' }, 'Somewhere to go for the day, from wherever the car is now (home, a trip away, an errand), whatever the weather: places up to three hours away that look fine on the day (cloudy is fine; rain, snow, storms, and heat or cold are left out), the best first, with the charge to leave with. Distances and energy are estimates until you plan the trip. Back roads reach less far in an hour.'),
-    h('p', {}, h('button', { type: 'button', onclick: today }, 'What can we do today?'), h('span', { class: 'muted' }, ' From where the car is now, leaving from the next half hour.')),
-    row('Day', day), row('Leaving at', leave), row('Roads', roads), row('Trip', mode), row('Reach', reach), row('Buffer (%)', buffer), h('div', { style: 'margin:6px 0' }, h('div', { class: 'muted' }, 'Go to (none ticked: a park, beach or lake)'), ...boxes), h('p', {}, h('button', { onclick: find }, 'Find day trips')), msg, out, results);
+    h('p', {}, h('button', { class: 'sec', type: 'button', onclick: today }, 'What can we do today?'), h('span', { class: 'muted' }, ' From where the car is now, leaving from the next half hour.')),
+    row('Day', day), row('Leaving at', leave), row('Roads', roads), row('Trip', mode), row('Reach', reach), row('Buffer (%)', buffer), h('div', { style: 'margin:6px 0' }, h('div', { class: 'muted' }, 'Go to (none picked: a park, beach or lake)'), h('div', { class: 'tags' }, ...boxes)), h('p', {}, h('button', { onclick: find }, 'Find day trips')), msg, out, results);
 }

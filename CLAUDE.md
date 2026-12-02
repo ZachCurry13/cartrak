@@ -24,7 +24,7 @@ mobile-first PWA. Runs as a TrueNAS custom app behind a Cloudflare tunnel.
 ## Checks before calling work done
 - Go: `go test ./...`, `GOOS=linux go vet ./...`, `gofmt -l .` clean. Every outside service (Ford, Cloudflare) gets an `httptest` fake.
 - JS: `for f in internal/web/static/js/*.js; do node --input-type=module --check < $f || echo BAD $f; done`
-- UI follows `docs/DESIGN.md` (tokens in `css/tokens.css`, components in `css/material.css`; `go test ./internal/web` guards it; `docs/design-check.js` is the page sweep).
+- **UI is Material 3 and follows `docs/DESIGN.md`. It is not optional and it is not for "later".** Read its rules before building any screen (tokens in `css/tokens.css`, components in `css/material.css`; `go test ./internal/web` guards part of it; `docs/design-check.js` is the page sweep). Reuse the project's own components: chips for pick lists, one filled button per screen with the rest tonal or text, 44 px touch targets, labels with the field, switches only for on/off. Do not invent a layout for a control that already has one. Before saying a UI change is done, look at the screen with data in it at 360 px and measure tap targets and filled buttons there; say in the release notes what could not be checked.
 - UI: check at 360x760 with awkward data (long names, many trips), measure `scrollWidth`, tap targets, light and dark themes. Use a local-only `devfixture.js` harness. If the browser pane is hidden, measure with scripts, not screenshots.
 - Flex rows with buttons give text a `basis-*` so buttons wrap on phones.
 

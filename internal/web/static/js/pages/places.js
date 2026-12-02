@@ -43,7 +43,7 @@ function roughBox(p, reload) {
   const save = async () => {
     try { await api(`/api/named-places/${p.id}`, { method: 'PATCH', body: { roughKm: Number(input.value || 0) / perKm } }); reload(); } catch (e) { msg.textContent = e.message; }
   };
-  return h('div', { style: 'margin:0 0 6px' }, h('label', {}, `Gravel or dirt on the way here (${metric ? 'km' : 'miles'})`), ' ', input, ' ', h('button', { class: 'sec', type: 'button', onclick: save }, 'Save'), ' ', msg);
+  return h('div', { style: 'margin:0 0 6px' }, h('label', {}, `Gravel or dirt on the way here (${metric ? 'km' : 'miles'})`), h('p', { class: 'seg' }, input, h('button', { class: 'sec', type: 'button', onclick: save }, 'Save')), msg);
 }
 
 // Places you have named, such as Home or the office. Trips show the names, and you can get an alert on
