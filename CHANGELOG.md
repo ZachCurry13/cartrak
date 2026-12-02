@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.92.4
+
+### 🧹 Housekeeping, nothing changes on screen
+- Six source files that had grown past about 200 lines were split into smaller ones, with the same behavior: the bug-report links, the Data updates and integrations screens' request handlers, the trip charger-stop planner, the extra trophies (streaks, charging, fuel), and the app's start-up script (cars list, GPS button, seasonal effect). No setting, screen or number changes.
+
 ## 0.92.3
 
 ### 🏘️ Small town no longer quietly shows parks
