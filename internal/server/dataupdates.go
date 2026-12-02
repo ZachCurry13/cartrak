@@ -119,7 +119,7 @@ func (s *Server) datasets() []dataset {
 			check: func(context.Context) (bool, string) {
 				n, _ := strconv.ParseInt(s.S.GetKV(townsAtKey), 10, 64)
 				if s.S.TownCount() == 0 {
-					return false, "" // nothing is asked for until the owner wants it: Update fetches it (a download of about 10 MB)
+					return false, "" // nothing is asked for until the owner wants it: Update fetches it (a download of about 14 MB)
 				}
 				return old(time.Unix(n, 0), 400), "It is over a year old. Towns hardly change, so this is only to catch new ones."
 			},

@@ -92,10 +92,15 @@ export function dayTripsCard(use) {
       const r = await api(`/api/day-trips?date=${day.value}&mode=${mode.value}&hours=${reach.value}&leave=${leave.value}&roads=${roads.value}&interests=${encodeURIComponent([...picked].join(','))}&buffer=${encodeURIComponent(buffer.value)}`);
       msg.textContent = '';
       const homeWx = h('p', { class: 'muted' }, `${r.home.name === 'Here' ? 'Here' : 'Home'} that day: ${weatherLine(r.home.day)}.`);
-      if (!r.ideas.length) { out.replaceChildren(homeWx, h('p', {}, mode.value === 'one' ? 'Nothing within that reach fits one charge with your buffer, and looks fine for the weather, that day. Try a shorter reach, a smaller buffer, another day, or Longer.' : 'No place with a charger at the far end looks good that day.'), ...r.notes.map((n) => h('p', { class: 'muted' }, n))); return; }
+      const notes = r.notes.map((n) => h('p', { class: 'banner' }, n));
+      const getTowns = r.needs === 'towns' ? h('p', {}, h('button', { class: 'sec', type: 'button', onclick: async (e) => {
+        e.currentTarget.disabled = true; msg.textContent = 'Downloading the small-town list (about 14 MB)…';
+        try { await api('/api/data-updates/towns/update', { method: 'POST' }); await find(); } catch (err) { msg.textContent = err.message; e.currentTarget.disabled = false; }
+      } }, 'Download the small-town list')) : null;
+      if (!r.ideas.length) { out.replaceChildren(homeWx, ...notes, getTowns, r.needs ? null : h('p', {}, mode.value === 'one' ? 'Nothing within that reach fits one charge with your buffer, and looks fine for the weather, that day. Try a shorter reach, a smaller buffer, another day, or Longer.' : 'No place with a charger at the far end looks good that day.')); return; }
       // Five at first, best first; Show more brings the next five from the same answer, and Not this one drops a card and brings the next.
       const cardFor = (x) => { const c = h('div', { class: 'card', style: 'margin:8px 0' },
-        h('div', { class: 'row', style: 'border:0;padding:0' }, h('div', { class: 'grow' }, h('b', {}, x.name), x.kind ? ` ${x.kind}` : '', h('div', { class: 'muted' }, `${hours(x.driveMin)} ${x.toward}`)), chip(x.score >= 80 ? "ok" : "work", `${Math.round(x.score)}/100`)),
+        h('div', { class: 'row', style: 'border:0;padding:0' }, h('div', { class: 'grow' }, h('b', {}, x.name), x.kind && !x.name.toLowerCase().includes(x.kind) ? ` ${x.kind}` : '', h('div', { class: 'muted' }, `${hours(x.driveMin)} ${x.toward}`)), chip(x.score >= 80 ? "ok" : "work", `${Math.round(x.score)}/100`)),
         h('p', { style: 'margin:6px 0' }, weatherLine(x.day)),
         x.backupCharger ? h('p', { class: 'muted', style: 'margin:0 0 6px' }, `Plan B if the range falls short: ${x.backupCharger}, ${dist(x.backupChargerKm)} from there.`) : null,
         x.oneCharge
@@ -115,7 +120,7 @@ export function dayTripsCard(use) {
         more.textContent = `Show more (${cards.length - shown} more)`;
       }
       reveal(5);
-      out.replaceChildren(homeWx, list, h('p', {}, more), ...r.notes.map((n) => h('p', { class: 'muted' }, n)));
+      out.replaceChildren(homeWx, ...notes, getTowns, list, h('p', {}, more));
     } catch (e) { msg.textContent = e.message; }
   }
   // "What can we do today?": today, leaving from the next half hour (trips always start from where the car is)

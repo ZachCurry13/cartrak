@@ -34,6 +34,7 @@ type dayTripResult struct {
 	Home   map[string]any `json:"home"`
 	Ideas  []dayTripIdea  `json:"ideas"`
 	Notes  []string       `json:"notes"`
+	Needs  string         `json:"needs,omitempty"` // "towns": the small-town list has to be downloaded first
 }
 
 // planDayTrips is the places that suit a day, best first, or nil with an HTTP status and a message when it cannot be worked out.
@@ -123,9 +124,14 @@ func (s *Server) planDayTrips(ctx context.Context, day time.Time, o dayTripOpts)
 		notes = append(notes, "City names are off, so places cannot be looked up: showing directions and times. Turn City names on under More, Integrations.")
 		wanted = nil
 	}
+	needs := ""
 	if slices.Contains(wanted, "small town") && s.S.TownCount() == 0 {
-		notes = append(notes, "The small-town list has not been downloaded: tap Update on Small towns under More, Data updates (about 10 MB, from GeoNames).")
+		needs = "towns"
+		notes = append(notes, "The small-town list has not been downloaded yet. It is about 14 MB from GeoNames, fetched once and kept in CarTrak.")
 		wanted = slices.DeleteFunc(slices.Clone(wanted), func(k string) bool { return k == "small town" })
+		if len(wanted) == 0 {
+			ideas = nil // only small towns were asked for: say what is missing, and do not hand back something else instead
+		}
 	}
 	kinds := wanted
 	if len(kinds) == 0 {
@@ -166,5 +172,5 @@ func (s *Server) planDayTrips(ctx context.Context, day time.Time, o dayTripOpts)
 		notes = append(notes, "No charger list yet: download the Supercharger list (More, Data updates) so longer trips can be matched to a charger.")
 	}
 	return &dayTripResult{Date: day.Format("2006-01-02"), Mode: map[bool]string{true: "long", false: "one"}[long], Buffer: buffer, Roads: o.Roads.Name, Wanted: wanted, Leave: fmt.Sprintf("%02d:%02d", leaveMin/60, leaveMin%60),
-		Home: map[string]any{"day": homeDay, "score": daytrip.Score(homeDay), "name": oName}, Ideas: top, Notes: notes}, 0, ""
+		Home: map[string]any{"day": homeDay, "score": daytrip.Score(homeDay), "name": oName}, Ideas: top, Notes: notes, Needs: needs}, 0, ""
 }

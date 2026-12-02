@@ -121,8 +121,11 @@ func TestBackRoadsAreSlowerSoAnHourReachesLessFar(t *testing.T) {
 func TestSmallTownsComeFromTheKeptListAndAskTheDownloadWhenThereIsNone(t *testing.T) {
 	ts, srv, admin, asked := dayTripSetup(t)
 	ideas, _, notes := search(t, ts, admin, "&interests=small%20town")
-	if len(notes) == 0 || !strings.Contains(notes[0], "small-town list") {
-		t.Fatalf("no list yet: say how to get it: %v %+v", notes, ideas)
+	if len(notes) == 0 || !strings.Contains(notes[0], "small-town list") || len(ideas) != 0 {
+		t.Fatalf("no list yet: say how to get it, and do not hand back parks instead: %v %+v", notes, ideas)
+	}
+	if _, _, withZoo := searchResult(t, ts, admin, "&interests=small%20town,zoo"); withZoo.Needs != "towns" || len(withZoo.Ideas) == 0 || withZoo.Ideas[0].Kind != "zoo" {
+		t.Fatalf("asked for towns and zoos: the zoos, and still told about the list: %+v", withZoo)
 	}
 	if err := srv.S.ReplaceTowns([]towns.Town{
 		{ID: 1, Name: "Maple Falls", State: "ST", Lat: 45.55, Lon: -93.2, Pop: 9000},
@@ -219,4 +222,24 @@ func TestAnAnswerKeptBeforeResultsWereCheckedIsNotTrusted(t *testing.T) {
 	if len(ideas) == 0 || ideas[0].Name != "Riverside Zoo" || atomic.LoadInt32(asked) == 0 {
 		t.Fatalf("asked again, and the old answer is not used: %+v asked %d", ideas, atomic.LoadInt32(asked))
 	}
+}
+
+type searchOut struct {
+	Needs string
+	Ideas []tripIdea
+}
+
+// searchResult is search with the whole answer, for what is in it beside the places.
+func searchResult(t *testing.T, ts *httptest.Server, c *http.Client, extra string) ([]tripIdea, []string, searchOut) {
+	t.Helper()
+	code, b := do(t, c, "GET", ts.URL+"/api/day-trips?hours=1&date="+time.Now().AddDate(0, 0, 1).Format("2006-01-02")+extra, "", nil)
+	var out struct {
+		Needs string
+		Ideas []tripIdea
+		Notes []string
+	}
+	if code != 200 || json.Unmarshal([]byte(b), &out) != nil {
+		t.Fatalf("%d %s", code, b)
+	}
+	return out.Ideas, out.Notes, searchOut{Needs: out.Needs, Ideas: out.Ideas}
 }

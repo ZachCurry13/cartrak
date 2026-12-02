@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.92.3
+
+### 🏘️ Small town no longer quietly shows parks
+- If you pick only **Small town** and the town list has not been downloaded yet, Day trips used to show state parks instead, with the explanation at the bottom. It now says what is missing at the top, shows no substitute places, and has a **Download the small-town list** button (about 14 MB, once) that fetches it and searches again. If you also picked other kinds, those are shown with the same message above them.
+- The kind of place is not repeated when the name already says it ("Pine Ridge State Park state park").
+
 ## 0.92.2
 
 ### 🧭 Day trips offers only the kind of place you asked for
