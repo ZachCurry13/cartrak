@@ -1,7 +1,7 @@
 # Status
 
-- In progress (not released, branch feature/v0.92.4, local only): split six long source files with no behavior change. See HANDOFF.md.
-- Released: v0.92.3 (2026-12-02, image :0.92.3 and :latest): Small town without the downloaded list says what is missing at the top and offers the download. See HANDOFF.md for what is not verified.
+- Released: v0.92.4 (2026-12-01, image :0.92.4 and :latest): six long source files split, no behavior change. See HANDOFF.md for what is not verified.
+- Earlier: v0.92.3 (2026-12-02, image :0.92.3 and :latest): Small town without the downloaded list says what is missing at the top and offers the download. See HANDOFF.md for what is not verified.
 - Earlier: v0.92.2 (2026-12-02, image :0.92.2 and :latest): Day trips offers only the kind of place asked for (results checked by type, lakes fixed), Day trips and Bug reports follow the design rules, and those rules are in the project settings. See HANDOFF.md for what is not verified.
 - Earlier: v0.92.1 (2026-12-01, image :0.92.1 and :latest): backups as a zip made once, a Cloudflare connector update alert with a link to its Update card, the weekend alert opens Day trips, neutral wording. See HANDOFF.md for what is not verified.
 - Earlier: v0.92.0 (2026-12-01, image :0.92.0 and :latest): Day trips (internal/daytrip, server/daytrips*.go, js/daytrips.js), small towns (internal/towns, Data updates), Home weather card and heavy weather and weekend alerts, snow and rough roads, tire wheels and all-weather kind, Return to Home, bug reports on one page, two columns on wide screens, Field check items. See HANDOFF.md for what is not verified.
