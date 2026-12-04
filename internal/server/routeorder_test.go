@@ -98,3 +98,28 @@ func TestTheBestOrderRoundTripReordersTheCustomersAndComesBackHome(t *testing.T)
 		t.Fatalf("%d %v", code, names)
 	}
 }
+
+// The page allows the start and ten destinations; with "Return to Home" ticked it adds Home as one more stop, which must be planned.
+func TestTenDestinationsAndTheWayHomeArePlanned(t *testing.T) {
+	ts, srv := healthServer(t, fakeProv{}, false, false)
+	admin := adminClient(t, ts.URL)
+	seedUsualDriving(t, srv)
+	roads := lineRoads(t)
+	defer roads.Close()
+	srv.RouteEst = &routeest.Client{BaseURL: roads.URL}
+	srv.Cfg.Set(settings.RouteKey, "on")
+
+	stops := []string{`{"name":"Work","lat":45,"lon":-93.5}`}
+	for i := 1; i <= 10; i++ {
+		stops = append(stops, fmt.Sprintf(`{"name":"Stop %d","lat":45,"lon":%v}`, i, -93.5+float64(i)*0.1))
+	}
+	stops = append(stops, `{"name":"Home","lat":45,"lon":-93.2}`)
+	body := `{"stops":[` + strings.Join(stops, ",") + `],"startPct":95,"optimize":true,"endLast":true}`
+	code, b := do(t, admin, "POST", ts.URL+"/api/route-plan", body, xh)
+	var out struct {
+		Stops []struct{ Name string }
+	}
+	if code != 200 || json.Unmarshal([]byte(b), &out) != nil || len(out.Stops) != 12 || out.Stops[11].Name != "Home" {
+		t.Fatalf("%d %s", code, b)
+	}
+}

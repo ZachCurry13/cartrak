@@ -45,7 +45,12 @@ type routeLegOut struct {
 // car usually drives in that weather. Admin only, because it asks the road and weather services about the places given.
 func (s *Server) planRoute(w http.ResponseWriter, r *http.Request) {
 	var in routePlanIn
-	if decode(r, &in) != nil || len(in.Stops) < 2 || len(in.Stops) > maxRouteStops {
+	err := decode(r, &in)
+	limit := maxRouteStops
+	if in.EndLast {
+		limit++ // "Return to Home" adds Home as a last stop after the ten destinations
+	}
+	if err != nil || len(in.Stops) < 2 || len(in.Stops) > limit {
 		fail(w, 400, "give a start and one to ten destinations")
 		return
 	}
