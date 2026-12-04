@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.92.5
+
+### 🗺️ Plan a trip: ten places and the way home
+- With ten destinations and **Return to Home** ticked, planning failed with "give a start and one to ten destinations", because Home counted as an eleventh destination. The way home is now planned on top of the ten.
+
+### 🧹 Tidying
+- Five unused bits of code were removed. Nothing changes on screen.
+
 ## 0.92.4
 
 ### 🧹 Housekeeping, nothing changes on screen
