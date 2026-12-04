@@ -15,8 +15,6 @@ import (
 // Service visits: when the car stays long enough at a place marked as a dealership, tire shop or repair shop, CarTrak asks after
 // it leaves whether it was serviced. Every few minutes it looks at the last few days of trips for such a stop.
 
-var serviceKindName = map[string]string{"dealer": "Dealership", "tire": "Tire shop", "repair": "Repair shop"}
-
 func (s *Server) serviceLoop(ctx context.Context) {
 	for {
 		s.findServiceVisits(ctx, time.Now())

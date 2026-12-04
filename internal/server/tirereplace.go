@@ -9,9 +9,6 @@ import (
 	"github.com/ZachCurry13/cartrak/internal/tirecompare"
 )
 
-// newTiresDays is how long a set counts as "new": efficiency a little different from before may be the tires.
-const newTiresDays = 60
-
 // wheelsDiffer says whether two sets are on different wheels or sizes. A set with none written down is not guessed at.
 func wheelsDiffer(a, b string) bool {
 	a, b = strings.ToLower(strings.Join(strings.Fields(a), " ")), strings.ToLower(strings.Join(strings.Fields(b), " "))

@@ -139,17 +139,6 @@ func (s *Server) gasLiveStatus() gasprice.Status {
 	return s.gasLive.svc.Status()
 }
 
-// attention counts the services that need a look: Ford not set up, or a test that last failed on a service that is on.
-func attention(l []integration) int {
-	n := 0
-	for _, x := range l {
-		if x.State == "needs" || (x.Last != nil && !x.Last.OK && x.State == "on") {
-			n++
-		}
-	}
-	return n
-}
-
 // attentionReasons says in words what the red dot on More is for: a service that needs setting up or failed its last test, a downloaded
 // list with something newer, or a newer CarTrak.
 func (s *Server) attentionReasons() []string {

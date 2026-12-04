@@ -14,7 +14,6 @@ import (
 	"github.com/ZachCurry13/cartrak/internal/store"
 )
 
-var lockWords = []string{"lock", "door", "hood", "trunk", "tailgate", "liftgate", "alarm"}
 var neverWords = []string{"vin", "token", "email", "password", "latitude", "longitude", "position", "location", "gps"}
 
 // allFields lists every field of one raw reading as sorted "name = value" lines, leaving out positions and anything

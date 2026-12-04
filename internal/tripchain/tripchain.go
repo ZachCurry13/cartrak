@@ -39,13 +39,7 @@ type Params struct {
 	Real func(a, b Station) (km, min, kwhPerKm float64, ok bool)
 }
 
-// leg is the distance and driving time between two places: the real road when known, else an estimate.
-func (p Params) leg(a, b Station) (km, min float64) {
-	km, min, _ = p.legFull(a, b)
-	return km, min
-}
-
-// legFull is leg and the energy it takes, in kWh.
+// legFull is the distance, driving time and energy (kWh) between two places: the real road when known, else an estimate.
 func (p Params) legFull(a, b Station) (km, min, kwh float64) {
 	if p.Real != nil {
 		if km, min, e, ok := p.Real(a, b); ok {
