@@ -6,6 +6,7 @@ import { getReserve, getTarget } from '../charge.js';
 import { planTrip } from '../tripplan.js';
 import { isFuelCar } from '../navlayout.js';
 import { multiStopCard } from '../multistop.js';
+import { pretripCard } from '../pretripcard.js';
 import { hmMin as hm } from '../format.js';
 
 const KEY = 'cartrak.planKw';
@@ -65,7 +66,9 @@ export default async function plan(root, args, session) {
 
   // the route planner comes first, as the main thing on this page; the quick distance estimate sits below it
   const planner = session && session.me.role === 'admin' ? await multiStopCard(() => ({ startPct: Number(start.value) || 100, reservePct: low, targetPct: high, chargeKw: Number(kw.value) || 100 }), latest, args && args[0] === 'trips' ? 'trips' : 'stops') : null; // #/plan/trips opens the Day trips tab
+  const ready = await pretripCard(latest);
   root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Road-trip planner')), planner,
+    ready,
     h('section', { class: 'card' }, h('h2', {}, planner ? 'Quick estimate' : 'Your trip'), planner ? h('p', { class: 'muted' }, 'Just a distance: will one charge do it, and when would you need to stop?') : null,
       avgKmPerPct ? h('p', { class: 'muted' }, `Your battery goes about ${dist(avgKmPerPct, 1)} per percent${band.source === 'trips' ? ', from your recent driving' : ", from the car's own range figure"}. The reserve (${low}%) and charge target (${high}%) are your settings.`)
         : h('p', { class: 'banner' }, 'CarTrak does not know how far your battery goes yet. It needs a reading with the range, or a few trips.'),

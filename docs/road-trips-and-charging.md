@@ -53,6 +53,8 @@ To see what it costs, an admin sets **Price per kWh at home** (and, if you like,
 
 ## Road-trip planner
 **More, Road-trip planner** tells you how many charging stops a trip needs. Enter the distance, your starting charge (it starts at the car's current charge) and the average charging power you get over a stop (many cars average well below their peak; 100 kW is a starting guess and is remembered on this device). It uses how far your battery goes per percent, from your own recent driving (or the car's range figure when there is too little driving), your road-trip reserve and your charge target from Display and data and Live.
+On the same page, **Ready to go?** shows the charge against your target and anything the Health page flags (12 V battery, tires, trouble codes). It does not check weather or the route.
+
 
 It lists each stop: about how far into the trip, what charge you arrive with (your reserve), what to charge to (only as much as the rest of the trip needs, up to your target), and about how long it takes, then the charge you arrive with. It is a guide, not a route: hills, highway speed, wind and cold use more battery, and fast chargers slow down above 80%.
 
@@ -125,6 +127,7 @@ You can remove a trip from a journey, rename it, or **Ungroup trips**. The trips
 - **By temperature:** below freezing, 0 to 10 °C, 10 to 20 °C and 20 °C and above, each with its efficiency and a bar.
 - **By month:** efficiency and average outside temperature, so you can see the winter dip and summer recovery.
 - **Most and least efficient trips** (needs at least six trips), each linking to the trip.
+- **Cost by kind of trip:** for each trip label (work, personal, your own), the cost per mile and miles per kWh over the last 90 days. Battery energy is priced at what a kWh has cost lately; charging losses are not counted.
 
 Cold weather, heating, highway speed and wind use more energy. Trips from before CarTrak recorded the car's energy reading use the battery percent and are less exact.
 

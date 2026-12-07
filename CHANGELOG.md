@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.93.0
+
+### 💲 Cost by kind of trip
+- **More, Efficiency details** has a new **Cost by kind of trip** card: for work, personal and your own labels, the cost per mile (or km) and the miles per kWh over the last 90 days. The energy each trip used is priced at what a kWh has cost you lately. It leaves out charging losses and kinds of trip with under 10 miles in total.
+
+### ✅ Ready to go?
+- **More, Road-trip planner** starts with a **Ready to go?** card: the charge against your target, and anything the Health page flags (12 V battery, tires, trouble codes), in one place. It does not look at the weather or the route.
+
 ## 0.92.5
 
 ### 🗺️ Plan a trip: ten places and the way home

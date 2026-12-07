@@ -4,6 +4,7 @@ import { effSpan } from '../energy.js';
 import { speedCard } from '../speedcard.js';
 import { reasonsCard } from '../reasonscard.js';
 import { fillTags } from '../tripwhy.js';
+import { costTypeCard } from '../costtypecard.js';
 
 const monthName = (m) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString([], { month: 'short', year: 'numeric' }); };
 
@@ -33,6 +34,7 @@ export default async function insights(root) {
     d.worst.length ? h('section', { class: 'card' }, h('h2', {}, 'Least efficient trips'), ...d.worst.map(tripRow)) : null].filter(Boolean));
   const sp = await speedCard();
   const rc = await reasonsCard();
+  const ct = await costTypeCard();
   const first = root.querySelector('section.card');
-  for (const c of [rc, sp].filter(Boolean)) { if (first) first.after(c); else root.append(c); } // speed first, then what costs you most, then the rest
+  for (const c of [ct, rc, sp].filter(Boolean)) { if (first) first.after(c); else root.append(c); } // speed first, then what costs you most, then the rest
 }

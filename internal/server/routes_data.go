@@ -55,6 +55,7 @@ func (s *Server) dataRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/trips/{id}", s.auth(false, s.tripDetail))
 	m.HandleFunc("GET /api/trips/{id}/why", s.auth(false, s.tripWhy))
 	m.HandleFunc("GET /api/insights", s.auth(false, s.briefly(s.efficiencyInsights)))
+	m.HandleFunc("GET /api/cost-by-type", s.auth(false, s.briefly(s.costByType)))
 	m.HandleFunc("GET /api/analytics/charging", s.auth(false, s.analyticsCharging))
 	m.HandleFunc("GET /api/analytics/driving", s.auth(false, s.analyticsDriving))
 	m.HandleFunc("GET /api/analytics/records", s.auth(false, s.briefly(s.analyticsRecords)))
