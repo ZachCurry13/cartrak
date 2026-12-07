@@ -53,7 +53,7 @@ To see what it costs, an admin sets **Price per kWh at home** (and, if you like,
 
 ## Road-trip planner
 **More, Road-trip planner** tells you how many charging stops a trip needs. Enter the distance, your starting charge (it starts at the car's current charge) and the average charging power you get over a stop (many cars average well below their peak; 100 kW is a starting guess and is remembered on this device). It uses how far your battery goes per percent, from your own recent driving (or the car's range figure when there is too little driving), your road-trip reserve and your charge target from Display and data and Live.
-On the same page, **Ready to go?** shows the charge against your target and anything the Health page flags (12 V battery, tires, trouble codes). It does not check weather or the route.
+On the same page, **Ready to go?** shows the charge against your target and anything the Health page flags (12 V battery, tires, trouble codes). With Weather warnings on, it also lists road warnings where the car is; it does not check along the route.
 
 
 It lists each stop: about how far into the trip, what charge you arrive with (your reserve), what to charge to (only as much as the rest of the trip needs, up to your target), and about how long it takes, then the charge you arrive with. It is a guide, not a route: hills, highway speed, wind and cold use more battery, and fast chargers slow down above 80%.

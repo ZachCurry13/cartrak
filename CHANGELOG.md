@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.94.0
+
+### 🌨️ Ready to go? includes weather warnings
+- With **Weather warnings** on (More, Integrations), the **Ready to go?** card on the Road-trip planner lists road warnings (winter storm, ice, flood and the like) where the car is. Warnings along the route still show on the planned route itself.
+
 ## 0.93.0
 
 ### 💲 Cost by kind of trip
