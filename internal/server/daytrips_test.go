@@ -114,6 +114,10 @@ func TestALongerTripNeedsAChargerNearTheFarEnd(t *testing.T) {
 	if err := srv.S.SaveNamedPlace(&store.NamedPlace{Name: "Home", Lat: 45.0, Lon: -93.2, RadiusM: 150}); err != nil {
 		t.Fatal(err)
 	}
+	none := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+	if code, b := do(t, admin, "GET", ts.URL+"/api/day-trips?mode=long&date="+none, "", nil); code != 200 || !strings.Contains(b, `"ideas":[]`) {
+		t.Fatalf("nothing found is an empty list, never null: %d %s", code, b)
+	}
 	// three hours north is about 46.66 N: a charger there makes that trip a longer one that works
 	srv.S.SetKV(superKey, `[{"n":"Far North Supercharger","la":46.66,"lo":-93.2,"kw":250,"st":8,"nacs":true}]`)
 	srv.S.SetKV(superAtKey, "daytrip-test-"+time.Now().Format(time.RFC3339Nano))

@@ -137,7 +137,7 @@ func (s *Server) planDayTrips(ctx context.Context, day time.Time, o dayTripOpts)
 	if len(kinds) == 0 {
 		kinds = defaultInterests
 	}
-	var top []dayTripIdea
+	top := []dayTripIdea{} // never nil: the page reads ideas.length
 	perDir := map[float64]int{}
 	seen := map[string]bool{}
 	lookups := 0

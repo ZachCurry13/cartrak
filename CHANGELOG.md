@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.94.1
+
+### 🗺️ Day trips: a search with no places no longer errors
+- When nothing fit the day, reach or kinds of place picked, Day trips showed an error mentioning "null" in place of its explanation. It now says that nothing fits and what to try.
+
 ## 0.94.0
 
 ### 🌨️ Ready to go? includes weather warnings
