@@ -3,7 +3,7 @@
 ## State
 **This file is shared between the owner's two computers. Read it at the start of every session and again after a few hours' gap, and `git fetch` first.** The State lines for 0.78.0 and earlier are in `docs/HANDOFF-ARCHIVE.md`, as they were written.
 
-0.94.1 (release approved by the owner, build not yet confirmed here): Day trips sent "ideas": null when nothing fit, so the page showed an error. Fixed with a server test.
+RELEASED: 0.94.1 (2026-12-08, image :0.94.1 and :latest): Day trips sent "ideas": null when nothing fit, so the page showed an error. Fixed with a server test. Not checked in a browser or on a phone, and not confirmed to be what the owner saw. Workflow and GitHub Release verified; image tags confirmed only by the workflow passing. Branch deleted.
 
 RELEASED: 0.94.0 (2026-12-08, image :0.94.0 and :latest): road weather warnings on the Ready to go card (js/pretripcard.js), checked with a faked warning only. NWS alerts, free plugs (Google) and highway-pace in the long-trip planner already existed, so of the agreed list only the comma 4 endpoint is left.
 
