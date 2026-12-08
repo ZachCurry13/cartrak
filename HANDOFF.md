@@ -3,7 +3,7 @@
 ## State
 **This file is shared between the owner's two computers. Read it at the start of every session and again after a few hours' gap, and `git fetch` first.** The State lines for 0.78.0 and earlier are in `docs/HANDOFF-ARCHIVE.md`, as they were written.
 
-0.94.0 (2026-12-08, approved by the owner): road weather warnings on the Ready to go card (js/pretripcard.js), checked with a faked warning only. NWS alerts, free plugs (Google) and highway-pace in the long-trip planner already existed, so of the agreed list only the comma 4 endpoint is left.
+RELEASED: 0.94.0 (2026-12-08, image :0.94.0 and :latest): road weather warnings on the Ready to go card (js/pretripcard.js), checked with a faked warning only. NWS alerts, free plugs (Google) and highway-pace in the long-trip planner already existed, so of the agreed list only the comma 4 endpoint is left.
 
 RELEASED: 0.93.0 (2026-12-07, image :0.93.0 and :latest): Cost by kind of trip (store/categoryenergy.go, internal/costtype, GET /api/cost-by-type, js/costtypecard.js on Efficiency details) and a Ready to go? card on the Road-trip planner (js/pretripcard.js, built from /api/vehicle-health and the latest charge). Checked: go tests, vet, gofmt, govulncheck, JS syntax, both cards at 360 px in the demo with seeded trips. Not checked: real phone, real data. Efficiency details throws "null.map" when trips have no outside-temperature readings (insights.Bands nil; older than this release, not fixed). Next, agreed with the owner: NWS weather alerts, speed limits in the long-trip planner, live chargers (free key), comma 4 endpoint; not ChargePoint, not paid traffic. 12 V and tire leak detection already existed.
 
