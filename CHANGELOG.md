@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.95.0
+
+### 📊 Work, personal and the rest, now on Insights
+- **Insights** shows **Where your driving goes**: the share of your distance in each category, for 30 days, 90 days, a year or everything. It is still on **Trips** too.
+
 ## 0.94.1
 
 ### 🗺️ Day trips: a search with no places no longer errors

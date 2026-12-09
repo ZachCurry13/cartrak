@@ -5,6 +5,7 @@ import { flowChart, dayRing, ringKey, badgeGrid } from '../funcharts.js';
 import { periodTitle, clockText } from '../funwords.js';
 import { isFuelCar } from '../navlayout.js';
 import { lifetimeCard } from '../lifetimecard.js';
+import { categoryShare } from '../categoryshare.js';
 
 // Insights: Wrapped for a month or the year, everywhere you have driven, achievements, where the energy goes and a typical day.
 // Under them, the detailed charts (#/analytics/charging, driving, records, battery).
@@ -112,6 +113,18 @@ async function placesCard() {
   return card('Most visited, last 12 months', seg, body, h('p', { class: 'muted' }, `Counted from the ${d.trips} trips that ended there.`));
 }
 
+// The share of driving by category (work, personal and the rest), the same card as on Trips with its own range.
+async function splitCard() {
+  const box = h('div');
+  const load = async (days) => {
+    const s = await api(days === '0' ? '/api/summary' : `/api/summary?from=${Math.floor(Date.now() / 1000) - days * 86400}`);
+    box.replaceChildren(categoryShare(s, seg) || card('Where your driving goes', seg, h('p', { class: 'muted' }, 'No driving in this range.')));
+  };
+  const seg = choices([['30', '30 days'], ['90', '90 days'], ['365', 'Year'], ['0', 'All']], '365', load);
+  await load('365').catch(() => {});
+  return box;
+}
+
 export default async function analytics(root, args, session) {
   const tab = args[0];
   const TABS = tabsFor(session);
@@ -125,7 +138,7 @@ export default async function analytics(root, args, session) {
     return;
   }
   root.append(...head, wrappedCards());
-  const [glow, badges, visited] = await Promise.all([glowCard(), badgesCard(), placesCard()]);
+  const [split, glow, badges, visited] = await Promise.all([splitCard(), glowCard(), badgesCard(), placesCard()]);
   const plug = !(session.vehicle && session.vehicle.plug === false);
-  root.append(...[glow, visited, badges, plug ? lifetimeCard() : null, ...(plug ? lifeCards() : []), await careCard(session)].filter(Boolean));
+  root.append(...[split, glow, visited, badges, plug ? lifetimeCard() : null, ...(plug ? lifeCards() : []), await careCard(session)].filter(Boolean));
 }
