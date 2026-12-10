@@ -48,6 +48,7 @@ func (s *Server) dataRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/live-mode", s.auth(true, s.setLiveMode))
 	m.HandleFunc("GET /api/trips", s.auth(false, s.listTrips))
 	m.HandleFunc("GET /api/trips/routes", s.auth(false, s.tripRoutes))
+	m.HandleFunc("GET /api/trips/first", s.auth(false, s.firstTrip))
 	m.HandleFunc("GET /api/trips/estimate-routes", s.auth(true, s.estimateRoutes))
 	m.HandleFunc("POST /api/trips/estimate-routes", s.auth(true, s.estimateRoutes))
 	m.HandleFunc("POST /api/trips/no-route", s.auth(true, s.dismissRoutes))

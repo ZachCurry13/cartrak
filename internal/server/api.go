@@ -64,6 +64,11 @@ func (s *Server) listTrips(w http.ResponseWriter, r *http.Request) {
 	ok(w, out)
 }
 
+// firstTrip says when the earliest recorded trip started (0 when there are none), so All time can name its start.
+func (s *Server) firstTrip(w http.ResponseWriter, r *http.Request) {
+	ok(w, map[string]int64{"ts": s.S.FirstTripTS()})
+}
+
 func (s *Server) tripDetail(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	t, err := s.S.GetTrip(id)
@@ -114,7 +119,7 @@ func (s *Server) patchTrip(w http.ResponseWriter, r *http.Request) {
 // summary totals distance and trip counts per category for a date range.
 func (s *Server) summary(w http.ResponseWriter, r *http.Request) {
 	f := tripFilter(r)
-	f.Category, f.Limit = "", 1000
+	f.Category, f.All = "", true // every trip in the range: All time must reach the first one
 	ts, err := s.S.ListTrips(f)
 	if err != nil {
 		fail(w, 500, "db error")

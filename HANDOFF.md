@@ -3,6 +3,8 @@
 ## State
 **This file is shared between the owner's two computers. Read it at the start of every session and again after a few hours' gap, and `git fetch` first.** The State lines for 0.78.0 and earlier are in `docs/HANDOFF-ARCHIVE.md`, as they were written.
 
+NOT PUSHED, NOT RELEASED: branch feature/v0.95.1 (local, one computer): Trips totals name their dates (GET /api/trips/first for All time), and /api/summary counts every trip in the range instead of the newest 1,000. Waiting for the owner's OK.
+
 RELEASED: 0.95.0 (2026-12-08, image :0.95.0 and :latest): the Where your driving goes card also on Insights. Checked at 360 px in dark theme with made-up numbers; not checked with real data, light theme or a phone. Workflow and GitHub Release verified; image tags confirmed only by the workflow passing. Branch deleted.
 
 RELEASED: 0.94.1 (2026-12-08, image :0.94.1 and :latest): Day trips sent "ideas": null when nothing fit, so the page showed an error. Fixed with a server test. Not checked in a browser or on a phone, and not confirmed to be what the owner saw. Workflow and GitHub Release verified; image tags confirmed only by the workflow passing. Branch deleted.

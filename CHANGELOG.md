@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.95.1
+
+### 📅 Trips says which dates the totals cover
+- The totals on **Trips** now start with the dates they cover, such as "Nov 9, 2026 to Dec 9, 2026". **All time** says the date of the first recorded trip.
+- **All time** now counts every trip. Before, the totals stopped at the newest 1,000 trips.
+
 ## 0.95.0
 
 ### 📊 Work, personal and the rest, now on Insights

@@ -10,6 +10,7 @@ import { monthsCard } from '../rangeband.js';
 import { tripSelect } from '../tripselect.js';
 import { categoryShare } from '../categoryshare.js';
 import { routeEstimateBar } from '../routeestimatebar.js';
+import { dayShort } from '../format.js';
 
 const RANGES = { week: 7, month: 30, year: 365, all: 0 };
 
@@ -35,11 +36,17 @@ export default async function trips(root, _a, session) {
   function seg(el, items, get, set) {
     el.replaceChildren(...items.map(([k, label]) => h('button', { class: get() === k ? 'on' : '', onclick: () => { set(k); draw(); } }, label)));
   }
-  function paintSummary(s) {
+  // The dates the totals cover: the range picked, or from the first recorded trip for All time.
+  function rangeLine(first) {
+    const now = new Date(), days = RANGES[range];
+    if (days) return `${dayShort(new Date(now - days * 86400000))} to ${dayShort(now)}`;
+    return first ? `Since ${dayShort(new Date(first * 1000))}, the first recorded trip` : 'All time';
+  }
+  function paintSummary(s, first) {
     const keys = categoryList().map((c) => c.key).filter((k) => k === 'work' || k === 'personal' || (s[k] && s[k].trips > 0));
     const all = Object.values(s);
     const kwh = all.reduce((n, x) => n + x.kwh, 0), energyKm = all.reduce((n, x) => n + x.energyKm, 0);
-    sum.replaceChildren(h('div', { class: 'grid' }, ...keys.map((k) => stat(catLabel(k), dist(s[k] ? s[k].distanceKm : 0, 0))), ...keys.map((k) => stat(`${catLabel(k)} trips`, s[k] ? s[k].trips : 0)),
+    sum.replaceChildren(h('p', { class: 'muted', style: 'margin:0 0 8px' }, rangeLine(first)), h('div', { class: 'grid' }, ...keys.map((k) => stat(catLabel(k), dist(s[k] ? s[k].distanceKm : 0, 0))), ...keys.map((k) => stat(`${catLabel(k)} trips`, s[k] ? s[k].trips : 0)),
       ...(kwh > 0 ? [stat('Energy used', kwhText(kwh)), stat('Efficiency', effSpan(energyKm, kwh))] : [])),
     categoryShare(s),
     h('p', {}, h('a', { class: 'btn sec', href: `/api/export/trips.csv?${q()}` }, 'Export CSV')));
@@ -48,8 +55,9 @@ export default async function trips(root, _a, session) {
     fill(segCat, [['', 'All trips'], ...categoryList().map((c) => [c.key, c.label])], cat);
     fill(segRange, [['week', 'Last 7 days'], ['month', 'Last 30 days'], ['year', 'Last year'], ['all', 'All time']], range);
     if (mc.enabled) seg(segView, [['list', 'List'], ['map', 'Map']], () => view, (v) => { view = v; });
-    const [ts, s] = await Promise.all([api(`/api/trips?${q()}`), api(`/api/summary?${q().replace(/category=[\w-]+&?/, '')}`)]);
-    paintSummary(s);
+    const [ts, s, first] = await Promise.all([api(`/api/trips?${q()}`), api(`/api/summary?${q().replace(/category=[\w-]+&?/, '')}`),
+      RANGES[range] ? null : api('/api/trips/first').catch(() => null)]);
+    paintSummary(s, first && first.ts);
     lastTs = ts;
     const unlabelled = ts.filter((x) => !x.open && x.categorySource === 'default').length;
     review.replaceChildren(...(admin && unlabelled ? [h('a', { class: 'banner notice', href: '#/review', style: 'display:block' }, `${unlabelled} trip${unlabelled === 1 ? '' : 's'} to review. Tap to label them.`)] : []));
