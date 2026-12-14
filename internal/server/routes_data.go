@@ -141,6 +141,7 @@ func (s *Server) dataRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/integrations/attention", s.auth(true, s.integrationAttention))
 	m.HandleFunc("GET /api/data-updates", s.auth(true, s.dataUpdatesView))
 	m.HandleFunc("POST /api/data-updates/check", s.auth(true, s.dataUpdatesCheck))
+	m.HandleFunc("POST /api/data-updates/auto", s.auth(true, s.setAutoData))
 	m.HandleFunc("POST /api/data-updates/{id}/update", s.auth(true, s.dataUpdatesRun))
 	m.HandleFunc("POST /api/integrations/test", s.auth(true, s.testIntegration))
 	m.HandleFunc("GET /api/bug-reports", s.authSite(true, s.listReports))

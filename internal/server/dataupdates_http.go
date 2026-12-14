@@ -24,7 +24,7 @@ func (s *Server) dataUpdatesView(w http.ResponseWriter, r *http.Request) {
 		info := s.Upd.Info()
 		app = map[string]any{"current": s.Version, "enabled": s.core().GetKV("update_check") != "off", "available": info.Available, "latest": info.Latest, "url": info.URL}
 	}
-	ok(w, map[string]any{"items": items, "app": app, "checkedAt": st.CheckedAt})
+	ok(w, map[string]any{"items": items, "app": app, "checkedAt": st.CheckedAt, "auto": s.autoDataOn()})
 }
 
 // dataUpdatesCheck: POST /api/data-updates/check. Looks now instead of waiting for the daily check.

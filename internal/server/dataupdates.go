@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"sync"
@@ -109,6 +110,9 @@ func (s *Server) datasets() []dataset {
 				if err != nil {
 					return err
 				}
+				if old, _, _ := s.knownList(superKey, superAtKey); !plausibleList(len(sites), old) {
+					return errString(fmt.Sprintf("the new list looks wrong (%d entries, had %d), so the old one is kept", len(sites), old))
+				}
 				b, _ := json.Marshal(sites)
 				_ = s.S.SetKV(superKey, string(b))
 				_ = s.S.SetKV(superAtKey, strconv.FormatInt(time.Now().Unix(), 10))
@@ -127,6 +131,9 @@ func (s *Server) datasets() []dataset {
 				list, err := towns.Fetch(ctx, nil, s.TownsURL, "CarTrak/"+s.Version+" (+https://github.com/ZachCurry13/cartrak)")
 				if err != nil {
 					return err
+				}
+				if old := s.S.TownCount(); !plausibleList(len(list), old) {
+					return errString(fmt.Sprintf("the new list looks wrong (%d entries, had %d), so the old one is kept", len(list), old))
 				}
 				if err := s.S.ReplaceTowns(list); err != nil {
 					return err
@@ -152,6 +159,9 @@ func (s *Server) datasets() []dataset {
 				sites, err := afdc.Fetch(ctx, nil, base, s.Cfg.AFDCKey())
 				if err != nil {
 					return err
+				}
+				if old, _, _ := s.knownList(eaKey, eaAtKey); !plausibleList(len(sites), old) {
+					return errString(fmt.Sprintf("the new list looks wrong (%d entries, had %d), so the old one is kept", len(sites), old))
 				}
 				b, _ := json.Marshal(sites)
 				_ = s.S.SetKV(eaKey, string(b))
@@ -205,6 +215,11 @@ func (s *Server) dueCheck() {
 		defer dataBusy.Unlock()
 		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
-		s.checkDatasets(ctx)
+		st := s.checkDatasets(ctx)
+		if s.autoDataOn() {
+			actx, acancel := context.WithTimeout(context.Background(), autoUpdateTime)
+			defer acancel()
+			s.autoUpdateDatasets(actx, st)
+		}
 	}()
 }
