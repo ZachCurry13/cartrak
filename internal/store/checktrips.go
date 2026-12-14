@@ -55,3 +55,10 @@ func (s *Store) EmptyTrips() ([]int64, error) {
 	}
 	return ids, rows.Err()
 }
+
+// CountUnreviewed is how many finished trips since `from` still have the category CarTrak guessed, not one confirmed or set.
+func (s *Store) CountUnreviewed(from int64) int {
+	var n int
+	_ = s.DB.QueryRow(`SELECT COUNT(*) FROM trips WHERE open=0 AND category_source='default' AND start_ts>=?`, from).Scan(&n)
+	return n
+}

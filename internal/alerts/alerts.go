@@ -105,6 +105,7 @@ func (e *Engine) Handle(st *ford.State) {
 	e.battery12V(st)
 	e.carSilent(st)
 	e.checkTires()
+	e.housekeeping()
 	e.checkTrends()
 	e.carFaults(st)
 	e.maintenance(st.OdometerKm)

@@ -49,6 +49,8 @@ const (
 	LowFuel           = "low_fuel"
 	TireLeak          = "tire_leak"
 	Battery12VSag     = "battery_12v_sag"
+	ReviewReminder    = "review_reminder"
+	DataCheck         = "data_check"
 )
 
 type Kind struct {
@@ -67,6 +69,8 @@ var Kinds = []Kind{
 	{LowBattery, "Low battery", "The battery fell to the car's Battery reserve (More, Charging settings; 20% unless chosen) while the car was not charging."},
 	{ChargeBudget, "Charging budget", "This month's charging cost passed the budget an admin set under More, Settings. At most once a month."},
 	{LeftOpen, "Left open", "The parked car has a door, the tailgate, the hood or a window open for ten minutes."},
+	{ReviewReminder, "Trips to review", "Once a week while trips from the last 30 days still have the category CarTrak guessed, so you can confirm them."},
+	{DataCheck, "Data check", "The nightly check of the last 90 days found something new that looks wrong (an odometer that went back, trips that overlap or run for over a day). It only tells you: nothing is changed or fixed by itself."},
 	{BackupReminder, "Backup reminder", "No backup has been downloaded in the last month. At most once a month, and only after CarTrak has been recording for two weeks."},
 	{LowTire, "Low tire pressure", "The car reports a tire as low."},
 	{CarFault, "Car-reported problem", "The car's own checks report something other than normal: the main battery, the tire pressure system or the 12 V load. At most once a day for each."},
