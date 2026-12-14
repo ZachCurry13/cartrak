@@ -5,28 +5,14 @@ import (
 	"net/http"
 	"strconv"
 	"time"
-
-	"github.com/ZachCurry13/cartrak/internal/store"
 )
 
 // estimateRoutes lists, and on POST makes, estimates for older trips that have only the car's few positions.
 // GET /api/trips/estimate-routes -> how many are waiting. POST does a batch (about 15), slowly, newest first.
 func (s *Server) estimateRoutes(w http.ResponseWriter, r *http.Request) {
-	have := s.S.RouteEstimateIDs()
-	list, err := s.S.ListTrips(store.TripFilter{Limit: 300})
-	if err != nil {
-		fail(w, 500, "db error")
-		return
-	}
-	var pending []*store.Trip
-	for _, t := range list {
-		if t.Open || t.EndTS == nil || t.DistanceKm < 0.5 || have[t.ID] || s.hasPhoneTrack(t) {
-			continue
-		}
-		pending = append(pending, t)
-	}
+	pending := s.pendingRoutes()
 	if r.Method == http.MethodGet || !s.routeLookupOn() {
-		ok(w, map[string]any{"enabled": s.routeLookupOn(), "pending": len(pending)})
+		ok(w, map[string]any{"enabled": s.routeLookupOn(), "pending": len(pending), "auto": s.autoRoutesOn()})
 		return
 	}
 	limit := 15

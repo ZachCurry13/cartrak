@@ -50,6 +50,7 @@ func (s *Server) dataRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/trips/routes", s.auth(false, s.tripRoutes))
 	m.HandleFunc("GET /api/trips/first", s.auth(false, s.firstTrip))
 	m.HandleFunc("GET /api/trips/estimate-routes", s.auth(true, s.estimateRoutes))
+	m.HandleFunc("POST /api/trips/estimate-routes/auto", s.auth(true, s.setAutoRoutes))
 	m.HandleFunc("POST /api/trips/estimate-routes", s.auth(true, s.estimateRoutes))
 	m.HandleFunc("POST /api/trips/no-route", s.auth(true, s.dismissRoutes))
 	m.HandleFunc("GET /api/trips/route-problems", s.auth(true, s.routeProblems))

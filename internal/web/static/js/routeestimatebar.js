@@ -11,6 +11,10 @@ export async function routeEstimateBar() {
   const msg = h('span', {}, d.pending > 0 ? `${d.pending} older trip${d.pending === 1 ? ' is' : 's are'} drawn as a straight line.`
     : `${kept.length} trip${kept.length === 1 ? '' : 's'} ${kept.length === 1 ? 'has' : 'have'} no road, so ${kept.length === 1 ? 'it is' : 'they are'} drawn as a straight line.`);
   const btn = h('button', { class: 'sec', hidden: !(d.pending > 0) }, 'Estimate their roads');
+  const auto = h('input', { type: 'checkbox', id: 'auto-routes' });
+  auto.checked = !!d.auto;
+  auto.addEventListener('change', async () => { try { await api('/api/trips/estimate-routes/auto', { method: 'POST', body: { enabled: auto.checked } }); } catch (e) { auto.checked = !auto.checked; } });
+  const autoRow = h('label', { for: 'auto-routes', style: 'flex-basis:100%;display:flex;gap:8px;align-items:center;min-height:44px' }, auto, 'Do this by itself in the background, a few at a time');
   const list = h('ul', { class: 'muted', style: 'flex-basis:100%;margin:0;padding-left:18px' });
   // One trip that could not get a road. When a road was found but its length is far from the odometer's, the odometer may have
   // updated late, so the owner can choose the road's length instead.
@@ -49,7 +53,7 @@ export async function routeEstimateBar() {
   }
   const failed = new Map(kept.map((f) => [f.id, f]));
   const dismissAll = h('button', { class: 'sec', hidden: true, onclick: () => dismiss([...failed.keys()]) }, 'Dismiss all');
-  const box = h('div', { class: 'banner notice', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, msg, btn, dismissAll, list);
+  const box = h('div', { class: 'banner notice', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, msg, btn, autoRow, dismissAll, list);
   list.replaceChildren(...[...failed.values()].map(failRow));
   dismissAll.hidden = failed.size < 2;
   btn.addEventListener('click', async () => {
