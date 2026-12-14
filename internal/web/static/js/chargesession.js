@@ -68,7 +68,7 @@ export function sessionCard(c, cur, admin, reload) {
         c.open ? chip('ok', 'charging now') : null, c.estimated ? chip('work', 'estimate') : null),
       h('div', { class: 'muted' }, when(c.startTs)),
       h('div', { class: 'muted' }, place),
-      c.warmup ? h('div', { class: 'muted' }, 'Power from the charger warmed the car before a drive: the battery did not rise.') : null,
+      c.warmup ? h('div', { class: 'muted' }, `Power from the charger warmed the car or its battery, often when it is cold: the battery stayed at ${pct(c.endSoc)}.`) : null,
       h('div', { class: 'tline' }, chargeBar(c), h('span', { class: 'muted' }, `${pct(c.startSoc)} → ${pct(c.endSoc)}`)),
       h('div', { class: 'tline' }, c.peakKw > 0 ? h('span', { class: 'pill' }, `peak ${num(c.peakKw, c.peakKw < 20 ? 1 : 0, ' kW')}`) : null, kw ? h('span', { class: 'pill' }, `avg ${num(kw, kw < 10 ? 1 : 0, ' kW')}`) : null,
         c.measured && c.efficiency != null ? h('span', { class: 'pill good' }, `${Math.round(c.efficiency * 100)}% reached the battery`) : null)),

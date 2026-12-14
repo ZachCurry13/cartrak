@@ -26,3 +26,19 @@ func TestAWarmUpFromTheWallIsPricedByThePowerDrawn(t *testing.T) {
 		t.Fatal("a fast charger that added nothing is not a warm-up at home")
 	}
 }
+
+// A cold night at home: the car's energy reading rose 1.8 kWh in 12 minutes (more than the 6.3 kW charger could deliver) while the
+// percent stayed at 95. That is heat, not charge: a warm-up priced by the power drawn, and none of it counted as added.
+func TestAFlatPercentOnAHomeChargerIsAWarmUpEvenWhenTheEnergyReadingRose(t *testing.T) {
+	f := func(v float64) *float64 { return &v }
+	end := int64(720)
+	c := &store.Charge{StartTS: 0, EndTS: &end, StartSoC: f(95), EndSoC: f(95), StartKwh: f(83), EndKwh: f(84.8), PeakKw: 6.3, Kind: "home", PowerKwh: f(1.2)}
+	s := Enrich(c, f(88), nil, Prices{Home: f(0.15), AcEfficiency: 0.9})
+	if !s.Warmup || s.AddedKwh != nil || s.Cost == nil || math.Abs(*s.Cost-1.2/0.9*0.15) > 1e-9 {
+		t.Fatalf("%+v cost %v", s, s.Cost)
+	}
+	real := &store.Charge{StartTS: 0, EndTS: &end, StartSoC: f(80), EndSoC: f(82), StartKwh: f(70), EndKwh: f(71.8), PeakKw: 6.3, Kind: "home", PowerKwh: f(2)}
+	if s := Enrich(real, f(88), nil, Prices{Home: f(0.15), AcEfficiency: 0.9}); s.Warmup || s.AddedKwh == nil {
+		t.Fatalf("a rise of two percent is a charge: %+v", s)
+	}
+}

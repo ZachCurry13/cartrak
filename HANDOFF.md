@@ -3,6 +3,8 @@
 ## State
 **This file is shared between the owner's two computers. Read it at the start of every session and again after a few hours' gap, and `git fetch` first.** The State lines for 0.78.0 and earlier are in `docs/HANDOFF-ARCHIVE.md`, as they were written.
 
+NOT PUSHED, NOT RELEASED: branch feature/v0.96 (local, one computer): a slow-charger session whose percent did not change (under 1 point) is a Warm-up, not a charge (charging.enrichBase). Not done: the weekly digest (alerts/digest.go) still sums raw kWh differences, so it can include these. Waiting for the owner's OK.
+
 RELEASED: 0.95.1 (2026-12-09, image :0.95.1 and :latest): Trips totals name their dates (GET /api/trips/first for All time), and /api/summary counts every trip in the range instead of the newest 1,000. Checked in the demo at 360 px with a faked first-trip date (the demo has no trips); not checked with real data or a phone. Workflow and GitHub Release verified; image tags confirmed only by the workflow passing. Branch deleted.
 
 RELEASED: 0.95.0 (2026-12-08, image :0.95.0 and :latest): the Where your driving goes card also on Insights. Checked at 360 px in dark theme with made-up numbers; not checked with real data, light theme or a phone. Workflow and GitHub Release verified; image tags confirmed only by the workflow passing. Branch deleted.

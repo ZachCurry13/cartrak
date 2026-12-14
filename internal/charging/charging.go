@@ -93,7 +93,10 @@ func enrichBase(c *store.Charge, capacityKwh *float64, home *Point, p Prices) Se
 	s := Session{Charge: c, Where: c.Kind}
 	switch {
 	case c.StartKwh != nil && c.EndKwh != nil:
-		if d := *c.EndKwh - *c.StartKwh; d >= minAddedKwh {
+		// The car's energy reading also rises when the battery warms up. On a slow charger with the percent flat, the wall power
+		// went into heat, not into the battery (cold nights: "+1.8 kWh" at 95% to 95%), so it is a warm-up, priced below.
+		flat := c.StartSoC != nil && c.EndSoC != nil && math.Abs(*c.EndSoC-*c.StartSoC) < 1 && c.PeakKw < acKwLimit
+		if d := *c.EndKwh - *c.StartKwh; d >= minAddedKwh && !flat {
 			s.AddedKwh = &d
 		}
 	case c.StartSoC != nil && c.EndSoC != nil && capacityKwh != nil && *capacityKwh > 0:
