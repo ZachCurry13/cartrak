@@ -115,7 +115,7 @@ func (e *Engine) reportedWhen(stamp string) string {
 func (e *Engine) leftOpen(st *ford.State) {
 	things := openThings(st.Extra)
 	if len(things) == 0 || st.Driving() {
-		e.openFrom, e.openSent = time.Time{}, false
+		e.openFrom, e.openSent, e.openHeld = time.Time{}, false, false
 		if len(things) == 0 && len(ford.ListItems(st.Extra, "doorStatus")) > 0 {
 			// a report of everything closed that is newer than the one alerted about: the next opening is news
 			if _, rest, ok := strings.Cut(e.S.GetKV(kvOpen), "|"); ok {
@@ -132,6 +132,9 @@ func (e *Engine) leftOpen(st *ford.State) {
 	stamp := openStamp(st.Extra)
 	key := strings.Join(things, ",")
 	if !e.openSent && st.TS.Sub(e.openFrom) >= openAfter {
+		if e.carAsleep(st, e.openFrom, "left open", &e.openHeld) {
+			return
+		}
 		e.openSent = true
 		// The same things open: the same report of the car once, and at most one alert in openRepeat, kept across restarts. A
 		// sleeping car repeats its last report for days (and Ford's list of doors sometimes comes without them), which would

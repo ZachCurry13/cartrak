@@ -6,6 +6,10 @@
 - On a cold night the car can draw power from the home charger to warm its battery, and its energy reading rises with the heat. Those short sessions showed as a charge such as "+1.8 kWh" with the battery at 95% before and after, which added energy that never reached the battery and an inflated price.
 - A slow-charger session where the battery percent did not change (less than 1 point) is now a **Warm-up**. It is priced by the power the charger delivered and is no longer counted as energy added.
 
+### 🔕 Fewer false "Left open" and "Car left unlocked" alerts
+- A car often falls asleep a minute after you park, before it reports that you closed the doors and it locked. CarTrak then counted ten minutes of silence as ten minutes open and unlocked. These two alerts are now held until the car reports something again at least ten minutes after it parked, and still shows the doors open or the car unlocked. A held alert is noted in the alert log.
+- Downside: a door really left open on a car that then sleeps is no longer announced. Live still shows the last report, with its age.
+
 ## 0.95.1
 
 ### 📅 Trips says which dates the totals cover

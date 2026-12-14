@@ -61,6 +61,7 @@ type Engine struct {
 	tireProblem            bool
 	unlockedFrom           time.Time
 	unlockedSent           bool
+	unlockedHeld           bool // the alert is held until the car reports again (logged once per spell)
 	silentSent             bool
 	inside                 map[int64]bool // which named places the car is inside
 	posLat, posLon, posOdo float64        // the last position the car reported, and the odometer when it first reported it
@@ -73,6 +74,7 @@ type Engine struct {
 	lowFuelSent            bool
 	openFrom               time.Time
 	openSent               bool
+	openHeld               bool
 }
 
 func (e *Engine) now() time.Time {
