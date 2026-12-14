@@ -11,6 +11,8 @@ CarTrak can send a notification to your phone or computer when something happens
 | Charging interrupted / stopped early | A charge stopped while still plugged in, lower than your sessions usually end. Off by default |
 | Bump while parked | A parked car's motion sensors read above the bump level (More, Settings). Not alerted for five minutes after the car was last in use. Experimental: see Parked watch. Off by default |
 | Car alarm | The car reports its alarm or panic alarm is going off. Off by default |
+| Trips to review | Once a week while trips from the last 30 days still have the category CarTrak guessed. Opens the Review page. Off until you pick it |
+| Data check | A nightly check of the last 90 days that tells you about new things that look wrong (an odometer that went back, overlapping or day-long trips). It never changes anything. Off until you pick it |
 | Left open | The parked car has a door, the tailgate, the hood or a window open for ten minutes. Off by default. Not sent while the car has said nothing since it was parked: a car that falls asleep right after you get out never reports the doors closed, so its last report is not proof (the Alert log says when one is held) |
 | Backup reminder | No backup has been downloaded in the last month. At most once a month, and only after CarTrak has been recording for two weeks |
 | Low fuel | A gas or hybrid car's tank fell to 15% or less. Once, until it has been filled. Off by default |

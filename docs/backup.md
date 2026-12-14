@@ -19,6 +19,10 @@ What is kept: trips, charging, places, journeys, maintenance, the charts and tre
 
 It runs in the background in small steps, so CarTrak stays usable, and you can leave the page. It cannot be undone except by restoring a backup, so make a full backup first if you might want the old detail. The database file does not get smaller by itself; the freed space is reused for new readings, so it stops growing for a long while. To make the file itself compact, make a **full backup** (which is compact) and restore it.
 
+## Weekly copy on the server
+
+An admin can switch on **Weekly copy on the server** on the Backup page. Once a week CarTrak makes a full backup (a zip, the same as a download) in a `backups` folder beside the database and keeps the newest four. It skips a week when the disk is too full. The folder is on the same disk as the database, so it protects against a bad update or a damaged file, not against losing the disk: still download a backup now and then. To use a copy, take it from that folder and restore it as below.
+
 ## Restore
 **More, Backup, Restore a backup** (admins) does it from the app:
 1. Choose the backup file you downloaded (the zip, or a plain `.db`) and press **Upload and check**. A zip of the whole installation ("Every car and every person") is not restored here: its steps are on that card. CarTrak checks that it is a healthy CarTrak database and shows what is in it: how many trips, charging sessions and readings, the dates, and the accounts. Nothing has changed yet.

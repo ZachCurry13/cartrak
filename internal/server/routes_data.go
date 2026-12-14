@@ -81,6 +81,7 @@ func (s *Server) dataRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/remote-starts", s.auth(false, s.remoteStarts))
 	m.HandleFunc("GET /api/fields", s.auth(false, s.fieldWatch))
 	m.HandleFunc("GET /api/named-places", s.auth(false, s.listNamedPlaces))
+	m.HandleFunc("GET /api/place-suggestions", s.auth(true, s.placeSuggestions))
 	m.HandleFunc("GET /api/named-places/search", s.auth(true, s.searchPlaces))
 	m.HandleFunc("POST /api/company-list/resolve", s.auth(true, s.resolveCompanies))
 	m.HandleFunc("POST /api/company-list/remember", s.auth(true, s.rememberCompany))

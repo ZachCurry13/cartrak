@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.97.0
+
+### 🤖 More things CarTrak does by itself
+Each of these is off until you switch it on, and each can be switched off again.
+- **Data lists update themselves.** More, Integrations, Data updates: **Update the lists by itself**. After the daily check, the Supercharger, small town and Electrify America lists that have something newer are downloaded. A list that looks wrong (empty, or under 70 percent of the old size) is not used and the old one stays, whether it came by itself or from the Update button. The decisions log says what happened.
+- **Old trip roads in the background.** On the banner about trips drawn as a straight line: **Do this by itself in the background**. Five trips every ten minutes, ten seconds apart, newest first, only with the road lookup on.
+- **A weekly copy on the server.** More, Backup: **Weekly copy on the server** keeps the newest four copies in a backups folder beside the database. It is on the same disk, so keep downloading a backup now and then.
+- **Name the places you stop at.** More, Places lists up to three unnamed spots where the car ended three or more trips in six months, so you can name each with one tap.
+- **Two new alerts, off until you pick them** (More, Notifications): **Trips to review** (once a week while trips still have a guessed category) and **Data check** (a nightly check that tells you about new problems, such as an odometer that went back or overlapping trips; it changes nothing).
+
 ## 0.96.0
 
 ### 🔥 Cold-night "charges" at home are now warm-ups

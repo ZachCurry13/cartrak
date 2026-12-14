@@ -3,6 +3,7 @@ import { fab } from '../fab.js';
 import { api } from '../api.js';
 import { addressCard } from '../placesearch.js';
 import { moneyInput } from '../inputs.js';
+import { suggestionsCard } from '../placesuggest.js';
 
 // What charging costs at a place: its own price per kWh (0 when it is free), or counts as home. Left alone, a place uses the
 // usual home and public prices from Charging settings.
@@ -84,13 +85,14 @@ export default async function places(root, _a, session) {
     async function here() {
       try { await api('/api/named-places', { method: 'POST', body: { name: name.value, radiusM: Number(size.value), here: true } }); load(); } catch (e) { msg.textContent = e.message; }
     }
+    const suggested = admin ? await suggestionsCard(load) : null;
     box.replaceChildren(...[
       h('section', { class: 'card' }, h('h2', {}, 'Your places'),
         ...(ps.length ? ps.map((p) => h('div', {}, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', {}, p.name), h('span', { class: 'muted' }, ` · within about ${shortDist(p.radiusM)}`)),
           admin ? resize(p) : null,
           admin ? h('button', { class: 'text sm', onclick: async () => { if (confirm(`Remove ${p.name}?`)) { await api(`/api/named-places/${p.id}`, { method: 'DELETE' }); load(); } } }, 'Remove') : null), admin ? chargeBox(p, load, h('div', {}, serviceKind(p, load), roughBox(p, load))) : null))
           : [emptyState('No places yet', 'Drive to Home or the office and use the form below while the car is there.')])),
-      admin ? addCard() : null].filter(Boolean));
+      suggested, admin ? addCard() : null].filter(Boolean));
   }
   await load();
   if (admin) root.append(fab('Add a place', () => openSearch()));

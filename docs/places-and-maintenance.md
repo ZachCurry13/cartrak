@@ -8,6 +8,8 @@ Named places do three things:
 - **Alerts** when the car arrives at or leaves a place (turn on *Arrived at a named place* and *Left a named place* under More, Notifications). The first reading after CarTrak starts only sets the starting point, and the car must get about a quarter farther than the place's size before it counts as left, so a position that wobbles at the edge does not repeat.
 - They are for you: the public share links and the mileage log do not use them (the mileage log names cities, as before).
 
+**Places you stop at often:** under Your places, up to three unnamed spots where the car ended three or more trips in the last six months are listed (admins). Type a name and tap **Add** to save the spot as a place (the usual size), or ignore it.
+
 ## Trips to review
 Trips that no rule matched and that you have not labeled show as **N trips to review** at the top of Trips. The review screen lists them with **Work** and **Personal** buttons (admins). Labeling a trip here is the same as choosing it on the trip page: your choice is never changed by rules.
 

@@ -24,6 +24,8 @@ Each card says what the service is for, **what it sends** (so you can decide), a
 | Push alerts | Alerts on this phone | Its own page |
 
 ## Data updates
+**Update the lists by itself** (off by default, admin) lets CarTrak download a newer list right after its daily check, for lists you have downloaded before. A list that looks wrong, empty or under 70 percent of the old size, is not used and the old one stays; this is also true of the Update button. What happened is in the decisions log.
+
 At the top of the page, **Data updates** lists the lists CarTrak downloads and keeps: the small-town list (GeoNames, fetched only when you tap Update), the Supercharger list (supercharge.info), the Electrify America list (the NLR charger list, needs its key) and the weekly gas prices (EIA, needs its key). Each shows when it was last updated and how many entries it holds. CarTrak checks once a day, when the app is opened, whether something newer is out: the Supercharger list is compared with the server's own identifier for the file, the others by age (a month for chargers, eight days for gas prices). A list with something newer shows **Update available** and puts the red dot on More; **Update** fetches it and **Check now** looks immediately. Nothing is fetched until you tap, except the Supercharger list refreshing itself when you plan a long trip and it is over a week old.
 
 The same card says whether a newer CarTrak is out (this uses the update check switch in More, About). CarTrak cannot update itself: stop and start it on the server.
