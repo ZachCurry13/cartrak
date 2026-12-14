@@ -16,6 +16,7 @@ func (f *Fleet) start(ctx context.Context, r *Runtime) {
 	go r.Srv.CleanupLoop(ctx)
 	go r.Srv.GasPricesRun(ctx)
 	go r.Srv.RouteEstimateLoop(ctx)
+	go r.Srv.BackupLoop(ctx)
 	go r.Srv.ReasonsWarmup(ctx)
 	go r.Srv.WeatherBackfill(ctx)
 	go r.Eng.Run(ctx)

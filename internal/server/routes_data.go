@@ -27,6 +27,7 @@ func (s *Server) dataRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/restore/apply", s.auth(true, s.restoreApply))
 	m.HandleFunc("DELETE /api/restore", s.auth(true, s.restoreDiscard))
 	m.HandleFunc("GET /api/backup/info", s.auth(true, s.backupInfo))
+	m.HandleFunc("POST /api/backup/auto", s.auth(true, s.setAutoBackup))
 	m.HandleFunc("POST /api/backup/start", s.auth(true, s.backupStart))
 	m.HandleFunc("GET /api/backup/status", s.auth(true, s.backupStatus))
 	m.HandleFunc("GET /api/backup/file", s.auth(true, s.backupFile))

@@ -10,7 +10,7 @@ import (
 
 // globalKeys belong to the whole installation: the notification identity, the update check, the connector, the
 // remote-access settings. They always live in the core database.
-var globalKeys = []string{"vapid_private", "vapid_public", "update_check", "auto_data_updates", "auto_route_estimates", "onboarding_dismissed",
+var globalKeys = []string{"vapid_private", "vapid_public", "update_check", "auto_data_updates", "auto_route_estimates", "auto_backups", "onboarding_dismissed",
 	"connector_bin", "connector_prev", "connector_failed",
 	"setting:CARTRAK_TUNNEL_TOKEN", "setting:CARTRAK_PUBLIC_ADDRESS", "setting:CARTRAK_REMOTE_ENABLED"}
 

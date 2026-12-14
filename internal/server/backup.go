@@ -15,7 +15,7 @@ import (
 const kvBackupTaken = "backup_taken_at" // the alerts package reads the same key for the backup reminder
 
 func (s *Server) backupInfo(w http.ResponseWriter, r *http.Request) {
-	ok(w, map[string]any{"dbBytes": s.S.DBSize(), "firstReading": s.S.FirstSampleTS()})
+	ok(w, map[string]any{"dbBytes": s.S.DBSize(), "firstReading": s.S.FirstSampleTS(), "auto": s.autoBackupOn(), "autoCopies": s.autoCopies()})
 }
 
 // backupDownload streams a consistent copy of the database. ?small=1 leaves out the raw Ford readings.
