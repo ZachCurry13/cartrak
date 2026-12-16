@@ -49,6 +49,11 @@ func (s *Server) setAutoData(w http.ResponseWriter, r *http.Request) {
 		v = "on"
 	}
 	_ = s.core().SetKV(autoDataKey, v)
+	if b.Enabled { // an update already waiting is fetched now, not at tomorrow's check
+		ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+		defer cancel()
+		s.autoUpdateDatasets(ctx, s.loadDataState())
+	}
 	ok(w, map[string]bool{"enabled": b.Enabled})
 }
 

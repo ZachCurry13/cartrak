@@ -22,6 +22,7 @@ const (
 func (s *Server) noticeLoop(ctx context.Context) {
 	for {
 		s.noticeOnce(ctx, time.Now())
+		s.dueCheck() // the daily list check must not wait for somebody to open the app
 		select {
 		case <-ctx.Done():
 			return

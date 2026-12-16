@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.97.1
+
+### 🤖 The lists now do update by themselves
+- With **Update the lists by itself** on, a list could stay on "Update available". It now also updates when you tap **Check now** and when you turn the switch on.
+- The daily check no longer waits for somebody to open the app.
+
 ## 0.97.0
 
 ### 🤖 More things CarTrak does by itself

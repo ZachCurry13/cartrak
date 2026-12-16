@@ -38,17 +38,20 @@ func TestListsUpdateThemselvesOnlyWhenSwitchedOnAndNeverToABrokenList(t *testing
 	if c, _ := do(t, admin, "POST", ts.URL+"/api/data-updates/auto", `{"enabled":true}`, xh); c != 200 || !srv.autoDataOn() {
 		t.Fatalf("the admin can switch it on: %d", c)
 	}
-	srv.autoUpdateDatasets(ctx, srv.checkDatasets(ctx))
 	if count() != 12 {
-		t.Fatalf("switched on: the newer list is used, got %d", count())
+		t.Fatalf("switching on fetches the update already waiting, got %d", count())
+	}
+	version, sites = `"v2b"`, superSites(13)
+	if c, _ := do(t, admin, "POST", ts.URL+"/api/data-updates/check", "", xh); c != 200 || count() != 13 {
+		t.Fatalf("Check now updates too when switched on: %d, %d entries", c, count())
 	}
 	version, sites = `"v3"`, superSites(2) // a broken download: far fewer entries
 	srv.autoUpdateDatasets(ctx, srv.checkDatasets(ctx))
-	if count() != 12 {
+	if count() != 13 {
 		t.Fatalf("a list that looks wrong must not replace a good one, got %d", count())
 	}
 	version, sites = `"v4"`, "[]"
-	if c, _ := do(t, admin, "POST", ts.URL+"/api/data-updates/super/update", "", xh); c == 200 || count() != 12 {
+	if c, _ := do(t, admin, "POST", ts.URL+"/api/data-updates/super/update", "", xh); c == 200 || count() != 13 {
 		t.Fatalf("an empty list is refused by hand too: %d, %d entries", c, count())
 	}
 }

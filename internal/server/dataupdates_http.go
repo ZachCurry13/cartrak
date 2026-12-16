@@ -34,7 +34,7 @@ func (s *Server) dataUpdatesCheck(w http.ResponseWriter, r *http.Request) {
 	if s.Upd != nil && s.core().GetKV("update_check") != "off" {
 		_ = s.Upd.Check(ctx)
 	}
-	s.checkDatasets(ctx)
+	s.autoUpdateDatasets(ctx, s.checkDatasets(ctx)) // does nothing unless switched on
 	s.dataUpdatesView(w, r)
 }
 
