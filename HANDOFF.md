@@ -3,7 +3,7 @@
 ## State
 **This file is shared between the owner's two computers. Read it at the start of every session and again after a few hours' gap, and `git fetch` first.** The State lines for 0.78.0 and earlier are in `docs/HANDOFF-ARCHIVE.md`, as they were written.
 
-NOT PUSHED, NOT RELEASED (branch feature/v0.98): 0.98.0 = purpose chip on Day view drives (history.Event carries category and notes; js/pages/day.js withPurpose reuses catpicker.js) and a Days off list for the work-day rule (settings CARTRAK_WORKDAY_OFF, trips.WorkDay.Off). Tests pass; checked in a demo browser at 360 px with made-up trips (chip, save keeps notes, Days off saves). Not checked: real data, Re-apply on real trips.
+PUSHED, RELEASE BUILD STARTED (0.98.0; `gh release view v0.98.0` shows the result): 0.98.0 = purpose chip on Day view drives (history.Event carries category and notes; js/pages/day.js withPurpose reuses catpicker.js) and a Days off list for the work-day rule (settings CARTRAK_WORKDAY_OFF, trips.WorkDay.Off). Tests pass; checked in a demo browser at 360 px with made-up trips (chip, save keeps notes, Days off saves). Not checked: real data, Re-apply on real trips.
 
 RELEASED: 0.97.1 (2026-12-16; the build was started from this push, `gh release view v0.97.1` shows the result): with updating by itself on, lists now also update after Check now and when switched on, and the daily check runs hourly-due from noticeLoop instead of only when the app is opened. Tested with a fake list server only. Open: the owner reports Trips taking about 20 seconds to load, not yet explained.
 
