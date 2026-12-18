@@ -55,3 +55,12 @@ func TestARemoteStartSplitsTheParkedTimeAroundIt(t *testing.T) {
 		t.Fatal("nothing to add")
 	}
 }
+
+func TestADriveCarriesItsPurposeAndNotes(t *testing.T) {
+	trips := []*store.Trip{{ID: 1, StartTS: 1000, EndTS: i64(2000), Category: "work", CategorySource: "manual", Notes: "client visit"}}
+	for _, e := range Build(trips, nil, nil, 0, 5000, 5000) {
+		if e.Kind == "driving" && (e.Category != "work" || e.CatSource != "manual" || e.Notes != "client visit") {
+			t.Fatalf("the Day view needs the purpose and notes to change it without losing them: %+v", e)
+		}
+	}
+}

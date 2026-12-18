@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // The work day rule: the first outing of a work day, from leaving Home until the car is back, is work whatever the clock says.
@@ -11,6 +12,7 @@ const (
 	WorkDayKey     = "CARTRAK_WORKDAY"      // "on" to use the rule
 	WorkDaysKey    = "CARTRAK_WORKDAY_DAYS" // the work days: 1 to 7 for Monday to Sunday, such as "1,2,3,4,5"
 	WorkDayStayKey = "CARTRAK_WORKDAY_STAY" // minutes at Home that still count as the same work day
+	WorkDayOffKey  = "CARTRAK_WORKDAY_OFF"  // dates that are not work days even on a work weekday (holidays), such as "2026-11-26, 2026-12-25"
 )
 
 const defaultWorkDays = "1,2,3,4,5"
@@ -23,6 +25,12 @@ func init() {
 			Help: "The days that are work days, as numbers: 1 Monday to 7 Sunday. Monday to Friday is 1,2,3,4,5."},
 		Def{Key: WorkDayStayKey, Label: "Minutes at Home that do not end the work day", Group: "workday", Placeholder: "45",
 			Help: "Getting home for lunch and going back out within this many minutes is still the same work day."})
+	Defs = append(Defs, Def{Key: WorkDayOffKey, Label: "Days off", Group: "workday", Placeholder: "2026-11-26, 2026-12-25",
+		Help: "Dates that are not work days even though the weekday is, such as holidays: year-month-day, separated by commas. Trips on them are personal."})
+	validators[WorkDayOffKey] = func(v string) error {
+		_, err := parseDaysOff(v)
+		return err
+	}
 	validators[WorkDaysKey] = func(v string) error {
 		_, err := parseWorkDays(v)
 		return err
@@ -33,6 +41,24 @@ func init() {
 		}
 		return nil
 	}
+}
+
+// parseDaysOff turns "2026-11-26, 2026-12-25" into a set of dates.
+func parseDaysOff(v string) (map[string]bool, error) {
+	out := map[string]bool{}
+	for _, f := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' || r == ';' }) {
+		if _, err := time.Parse("2006-01-02", f); err != nil {
+			return nil, fmt.Errorf("write each day off as year-month-day, such as 2026-11-26, separated by commas")
+		}
+		out[f] = true
+	}
+	return out, nil
+}
+
+// WorkDaysOff is the dates that are not work days (holidays); a damaged value gives none.
+func (s *Settings) WorkDaysOff() map[string]bool {
+	off, _ := parseDaysOff(s.Value(WorkDayOffKey))
+	return off
 }
 
 // parseWorkDays turns "1,2,3,4,5" into the weekday bits of a rule (Sunday = 1).

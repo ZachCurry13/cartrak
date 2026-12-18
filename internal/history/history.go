@@ -36,6 +36,9 @@ type Event struct {
 	DistanceKm float64     `json:"distanceKm"`
 	AddedKwh   *float64    `json:"addedKwh"`
 	Cost       *float64    `json:"cost"`
+	Category   string      `json:"category,omitempty"` // a drive's purpose (work, personal, ...), so the Day view can change it
+	CatSource  string      `json:"categorySource,omitempty"`
+	Notes      string      `json:"notes,omitempty"`
 	Place      string      `json:"place"`     // where it happened (the end, for a drive)
 	FromPlace  string      `json:"fromPlace"` // where a drive began, when it differs
 	Where      string      `json:"where"`     // charging: home, public or ""
@@ -73,6 +76,7 @@ func Build(trips []*store.Trip, charges []Charge, named []*store.NamedPlace, fro
 	var all []span
 	for _, t := range trips {
 		e := Event{Kind: "driving", ID: t.ID, Start: t.StartTS, End: t.EndTS, StartSoC: t.StartSoC, EndSoC: t.EndSoC, DistanceKm: t.DistanceKm,
+			Category: t.Category, CatSource: t.CategorySource, Notes: t.Notes,
 			Place: places.Name(t.EndLat, t.EndLon, named), FromPlace: places.Name(t.StartLat, t.StartLon, named)}
 		if e.FromPlace == e.Place {
 			e.FromPlace = ""

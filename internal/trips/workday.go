@@ -13,8 +13,9 @@ import (
 // continues an outing (the car is not at Home between the two) takes the category of the trip before it.
 type WorkDay struct {
 	On      bool
-	Days    int   // the weekdays that are work days, Sunday = bit 1, as in a rule
-	StaySec int64 // a stay at Home shorter than this (lunch) does not end the work day
+	Days    int             // the weekdays that are work days, Sunday = bit 1, as in a rule
+	Off     map[string]bool // dates (YYYY-MM-DD) that are not work days, such as holidays
+	StaySec int64           // a stay at Home shorter than this (lunch) does not end the work day
 }
 
 const (
@@ -86,6 +87,9 @@ func workDayCategory(w WorkDay, spots []spot, loc *time.Location, prior []*store
 		}
 	}
 	at := time.Unix(startTS, 0).In(loc)
+	if w.Off[at.Format("2006-01-02")] {
+		return Personal, true // a day off: personal, whatever the clock or a time rule says
+	}
 	if w.Days&(1<<uint(at.Weekday())) == 0 {
 		return "", false
 	}

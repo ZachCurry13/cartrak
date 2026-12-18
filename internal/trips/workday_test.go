@@ -100,3 +100,14 @@ func TestSecondHomeCountsAsHome(t *testing.T) {
 		}
 	}
 }
+
+func TestADayOffIsPersonalEvenOnAWorkWeekday(t *testing.T) {
+	w := workDays
+	w.Off = map[string]bool{"2026-10-27": true}
+	if c, ok := workDayCategory(w, homeAt, time.UTC, nil, at(tuesday, 9)); !ok || c != Personal {
+		t.Fatalf("a listed holiday is personal: %q %v", c, ok)
+	}
+	if c, ok := workDayCategory(workDays, homeAt, time.UTC, nil, at(tuesday, 9)); !ok || c != Work {
+		t.Fatalf("the same day not listed stays work: %q %v", c, ok)
+	}
+}

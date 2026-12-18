@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.98.0
+
+### 🏷️ Change a trip's purpose right in the Day view
+- Each finished drive in the Day view shows its purpose (Work, Personal, ...). Tap it, pick another, and it is saved at once. Notes on the trip are kept.
+
+### 🎄 Days off
+- **More, Trip rules, Work days** has a new **Days off** list. Dates you list there (holidays, for example) are personal even on a work weekday. Tap **Re-apply** on that page to fix trips already recorded.
+
 ## 0.97.1
 
 ### 🤖 The lists now do update by themselves

@@ -83,6 +83,10 @@ Waiting in a customer's parking lot adds no miles, but it is time on the job. **
 
 **More, Trip rules, Work days** makes the first outing of a work day, from leaving Home until the car is back, count as work whatever the time. Later outings that day are personal. Getting home for lunch and leaving again within the chosen minutes keeps the work day going. A trip that carries on from another away from Home takes its category. Your own labels, vacation and trip modes win, and the time-of-day rules still apply where this rule has nothing to say.
 
+A **Days off** list on the same card holds dates that are not work days even when the weekday is (a holiday): year-month-day, separated by commas. Trips on them are personal. Tap **Re-apply** to sort trips already recorded.
+
+In the Day view, tap the purpose chip on a drive to change Work or Personal on the spot.
+
 For a weekend concert or a happy hour on a non-work day, tap **Work** under **This outing** on Home. It relabels the trips so far and covers the rest of the outing until the car is back at Home. A place named Home (or Home 2) is needed.
 
 ## Matching another mileage app
