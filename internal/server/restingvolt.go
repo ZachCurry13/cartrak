@@ -63,7 +63,7 @@ func (s *Server) restingVoltage() *restingVolts {
 		return e.v
 	}
 	now := time.Now()
-	rows, err := s.S.SamplesBetween(now.AddDate(0, 0, -restDays).Unix(), now.Unix())
+	rows, err := s.S.SmallBetween(now.AddDate(0, 0, -restDays).Unix(), now.Unix())
 	if err != nil || len(rows) == 0 {
 		return nil
 	}

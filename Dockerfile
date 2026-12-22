@@ -22,5 +22,6 @@ USER cartrak
 ENV CARTRAK_ADDR=:8080 CARTRAK_DATA=/data CARTRAK_CONFIG=/config
 VOLUME ["/data", "/config"]
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
+# The first start after an update may prepare a large database for minutes before it answers.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10m CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
 ENTRYPOINT ["cartrak"]

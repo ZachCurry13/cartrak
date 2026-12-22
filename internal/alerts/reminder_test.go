@@ -179,8 +179,26 @@ func TestTheWeeklySummaryComesOnceOnSundayEveningWithTheWeeksNumbers(t *testing.
 	mk(1, 100, 80, 60) // 100 km on 20 kWh
 	mk(3, 60, 60, 50)  // 60 km on 10 kWh
 	mk(20, 500, 80, 10)
+	noEnergy := &store.Trip{StartTS: sunday.AddDate(0, 0, -2).Unix()} // 140 km the car gave no energy for: in the distance, not in the efficiency
+	if err := s.CreateTrip(noEnergy); err != nil {
+		t.Fatal(err)
+	}
+	noEnd := noEnergy.StartTS + 3600
+	noEnergy.EndTS, noEnergy.DistanceKm, noEnergy.Open = &noEnd, 140, false
+	s.UpdateTrip(noEnergy)
+	charge := func(daysAgo int, soc, toSoc, kwh, toKwh float64) {
+		c := &store.Charge{StartTS: sunday.AddDate(0, 0, -daysAgo).Unix(), StartSoC: &soc, StartKwh: &kwh, PeakKw: 9}
+		if err := s.CreateCharge(c); err != nil {
+			t.Fatal(err)
+		}
+		end := c.StartTS + 3600
+		c.EndTS, c.EndSoC, c.EndKwh, c.Open = &end, &toSoc, &toKwh, false
+		s.UpdateCharge(c)
+	}
+	charge(2, 50, 80, 45, 72)
+	charge(4, 95, 95, 85, 86.8) // a cold night: the battery only warmed up, as the Charging page says too
 	e.Tick()
-	if r.kinds() != "weekly_summary" || !strings.Contains(r.got[0].Body, "99 mi in 2 trips") || !strings.Contains(r.got[0].Body, "2 trips") {
+	if r.kinds() != "weekly_summary" || !strings.Contains(r.got[0].Body, "186 mi in 3 trips") || !strings.Contains(r.got[0].Body, "1 charge added 27 kWh") || !strings.Contains(r.got[0].Body, "3.3 mi/kWh") {
 		t.Fatalf("%s %+v", r.kinds(), r.got)
 	}
 	now = now.Add(30 * time.Minute)

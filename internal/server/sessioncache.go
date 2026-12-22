@@ -12,38 +12,38 @@ import (
 // them. The priced sessions are kept for a few seconds and shared, and thrown away when a charge, a place or a setting is saved.
 const sessionsKeep = 20 * time.Second
 
-type sessionsEntry struct {
-	at   time.Time
+type sessionsCache struct {
+	mu   sync.Mutex
+	at   time.Time // zero: nothing is kept
 	ss   []charging.Session
 	info effInfo
 }
 
-type sessionsCache struct {
-	mu sync.Mutex
-	m  map[int]sessionsEntry
+// newest is the first limit sessions of a list that is newest first; 0 is all of them.
+func newest(ss []charging.Session, limit int) []charging.Session {
+	if limit > 0 && len(ss) > limit {
+		return ss[:limit]
+	}
+	return ss
 }
 
 func (c *sessionsCache) get(limit int) ([]charging.Session, effInfo, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	e, ok := c.m[limit]
-	if !ok || time.Since(e.at) > sessionsKeep {
+	if c.at.IsZero() || time.Since(c.at) > sessionsKeep {
 		return nil, effInfo{}, false
 	}
-	return append([]charging.Session(nil), e.ss...), e.info, true // a copy: a caller may reorder it
+	return append([]charging.Session(nil), newest(c.ss, limit)...), c.info, true // a copy: a caller may reorder it
 }
 
-func (c *sessionsCache) put(limit int, ss []charging.Session, info effInfo) {
+func (c *sessionsCache) put(ss []charging.Session, info effInfo) {
 	c.mu.Lock()
-	if c.m == nil {
-		c.m = map[int]sessionsEntry{}
-	}
-	c.m[limit] = sessionsEntry{at: time.Now(), ss: append([]charging.Session(nil), ss...), info: info}
+	c.at, c.ss, c.info = time.Now(), append([]charging.Session(nil), ss...), info
 	c.mu.Unlock()
 }
 
 func (c *sessionsCache) drop() {
 	c.mu.Lock()
-	c.m = nil
+	c.at, c.ss = time.Time{}, nil
 	c.mu.Unlock()
 }

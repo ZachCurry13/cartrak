@@ -28,7 +28,7 @@ function row(c, admin, reload) {
     h('label', {}, 'Name'), label, h('label', {}, 'Color'), color,
     h('label', {}, 'Mileage rate per mile (optional)'), rateBox.el,
     h('p', { class: 'muted' }, 'Used by the Mileage log to put a deduction beside the distance. Work uses the general rate in More, Settings unless you set one here.'),
-    admin ? h('p', { class: 'seg' }, h('button', { onclick: save }, 'Save'), c.builtin ? null : h('button', { class: 'danger', onclick: remove }, 'Remove'), msg) : null);
+    admin ? h('p', { class: 'seg' }, h('button', { class: 'sec', onclick: save }, 'Save'), c.builtin ? null : h('button', { class: 'danger', onclick: remove }, 'Remove'), msg) : null);
 }
 
 export default async function categories(root, _a, session) {

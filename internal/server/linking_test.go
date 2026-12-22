@@ -136,7 +136,7 @@ func TestExchangeFailureIsReportedWithoutSecrets(t *testing.T) {
 	rl.failErr = errors.New("ford token: HTTP 400 (invalid_grant)")
 	state := startLink(t, c, ts.URL)
 	code, body := complete(t, c, ts.URL, "http://localhost/?code=c&state="+state)
-	if code != 502 || !strings.Contains(body, "invalid_grant") {
+	if code != upstreamFailed || !strings.Contains(body, "invalid_grant") {
 		t.Fatalf("exchange error not shown: %d %s", code, body)
 	}
 }

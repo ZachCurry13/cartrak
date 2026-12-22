@@ -58,6 +58,7 @@ type Fleet struct {
 // database), and prepares the shared pieces. Call Run to start the cars.
 func New(cfg *config.Config, version string) (*Fleet, error) {
 	f := &Fleet{Cfg: cfg, Version: version, cars: map[int64]*Runtime{}}
+	removeLeftovers(cfg.DataDir) // before the database may need the room
 	first, err := store.Open(cfg.DataDir)
 	if err != nil {
 		return nil, fmt.Errorf("database: %w", err)

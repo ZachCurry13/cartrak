@@ -46,7 +46,7 @@ func (s *Server) yearSummary(w http.ResponseWriter, r *http.Request) {
 		odoKm = pts[len(pts)-1].Km - pts[0].Km
 	}
 	var ch chargeYear
-	if ss, _, err := s.chargeSessionsEff(1000); err == nil {
+	if ss, _, err := s.chargeSessionsEff(0); err == nil {
 		for _, c := range ss {
 			if c.Open || c.AddedKwh == nil || c.StartTS < from.Unix() || c.StartTS >= to.Unix() {
 				continue

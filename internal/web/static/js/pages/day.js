@@ -10,25 +10,23 @@ import { expandable } from '../daydetail.js';
 import { dayStopsCard } from '../daystops.js';
 import { checkCard } from '../mileagecheck.js';
 import { shareCard } from '../sharecard.js';
-import { hm } from '../format.js';
+import { hm, money, plural } from '../format.js';
 import { catPicker } from '../catpicker.js';
 
 const COLORS = ['#1b5fc4', '#d97706', '#7c3aed', '#0d9488', '#be185d', '#475569'];
 const STOP_COLOR = { charging: '#16a34a', parked: '#64748b' };
-const money = (cur, v) => `${cur}${v.toFixed(2)}`;
 const shift = (date, n) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // A finished drive gets its purpose as a chip right on the row; a tap opens the choices (Work, Personal, ...) and saves at once.
-function withPurpose(row, v, admin) {
+function withPurpose(row, v, admin, onChange) {
   if (!admin || v.kind !== 'driving' || v.end == null || !v.category) return row;
-  const pk = catPicker({ id: v.id, category: v.category, categorySource: v.categorySource, notes: v.notes }, null);
+  const pk = catPicker({ id: v.id, category: v.category, categorySource: v.categorySource, notes: v.notes }, onChange);
   const box = h('div', {}, pk.button, pk.panel); // a plain block: the row classes would squeeze the chip beside the figures
   box.addEventListener('keydown', (e) => e.stopPropagation()); // Enter on the chip must not open the trip's details
   row.append(box);
   return row;
 }
 
-const plural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
 const clock = (ts, tz) => new Date(ts * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: tz });
 
 // The day in words: how long was driven and stood still, how many stops, what was charged and what it cost.
@@ -54,7 +52,7 @@ function summaryCard(x, road) {
       const src = sv.sources && sv.sources.length ? ` (${sv.sources.join(', ')})` : '';
       lines.push(`The ${num(e.addedKwh, 0, ' kWh')} would go about ${dist(sv.equivKm || 0, 0)}. In the gas car that range would have cost about ${money(cur, sv.gasCost)}${src}, so charging ${sv.saved >= 0 ? `saved about ${money(cur, sv.saved)}` : `cost about ${money(cur, -sv.saved)} more`}.`);
     }
-    if (s.unpriced) lines.push(`${plural(s.unpriced, 'session')} could not be priced. Set your price per kWh in More, Settings, or enter what you paid on the Charging page.`);
+    if (s.unpriced) lines.push(`${plural(s.unpriced, 'session')} could not be priced. Set your price per kWh under Charging, Charging settings, or enter what you paid on the Charging page.`);
   }
   const bits = [
     s.firstStart ? `Out from ${clock(s.firstStart, x.tz)} to ${clock(s.lastEnd, x.tz)}` : null,
@@ -96,7 +94,7 @@ export default async function day(root, [date, action], session) {
     let map = null;
     if (mc.enabled && x.routes.length) {
       const m = createMap(mc, { height: 340 });
-      const tripNo = new Map(); // a trip's recorded line and its dotted gaps share one colour
+      const tripNo = new Map(); // a trip's recorded line and its dotted gaps share one color
       for (const r of x.routes) if (!tripNo.has(r.tripId)) tripNo.set(r.tripId, tripNo.size);
       const routes = x.routes.map((r) => ({ points: r.points, color: COLORS[tripNo.get(r.tripId) % COLORS.length], width: 5,
         ...(r.kind === 'estimate' ? { dash: '0.1 9', cap: 'round', opacity: 0.85 } : {}) }));
@@ -106,8 +104,10 @@ export default async function day(root, [date, action], session) {
       m.show({ routes, markers });
       map = h('div', {}, m.el, x.routes.some((r) => r.kind === 'estimate') ? h('div', { class: 'legend' }, h('span', {}, h('i'), 'recorded route'), h('span', {}, h('i', { class: 'dot' }), 'estimated road')) : null);
     } else if (x.routes.length) map = h('p', { class: 'muted' }, 'Maps are switched off, so only the list is shown.');
-    const list = x.events.length ? x.events.filter((v) => !road.hidden.has(v)).flatMap((v) => [road.legBefore.get(v), ...expandable(withPurpose(eventRow(v, x.tz, x.currency, stopNo.get(v), road.extra.get(v)), v, admin), v, x.currency, admin)].filter(Boolean)).concat(road.lastLeg ? [road.lastLeg] : []) : [emptyState('Nothing on this day', carWords(session).fuel ? 'No trips were recorded.' : 'No trips or charging were recorded.')];
-    const parked = await dayStopsCard(x.date, admin);
+    let parked = null; // a stop counts as work when the drive to it did, so its total follows the drives' purposes
+    const purposeChanged = async () => { const c = parked && await dayStopsCard(x.date, admin); if (c) { parked.replaceWith(c); parked = c; } };
+    const list = x.events.length ? x.events.filter((v) => !road.hidden.has(v)).flatMap((v) => [road.legBefore.get(v), ...expandable(withPurpose(eventRow(v, x.tz, x.currency, stopNo.get(v), road.extra.get(v)), v, admin, purposeChanged), v, x.currency, admin)].filter(Boolean)).concat(road.lastLeg ? [road.lastLeg] : []) : [emptyState('Nothing on this day', carWords(session).fuel ? 'No trips were recorded.' : 'No trips or charging were recorded.')];
+    parked = await dayStopsCard(x.date, admin);
     const adds = admin ? checkCard(new URLSearchParams({ from: x.date, to: x.date }), () => load(x.date), 'Day mileage') : null; // the odometer against the trips, for this one day
     const finished = x.events.some((v) => v.kind === 'driving') && !x.events.some((v) => v.kind === 'driving' && v.end == null);
     const share = admin && finished ? shareCard('day', x.date.replace(/-/g, ''), label) : null;

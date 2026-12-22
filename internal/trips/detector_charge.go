@@ -68,7 +68,7 @@ func (d *Detector) charge(st *ford.State) error {
 // Reclassify re-runs the rules over every trip that was not set by hand.
 func (d *Detector) Reclassify() error {
 	_ = d.S.FillTripStarts() // so the trips read as places, not as "…"
-	ts, err := d.S.ListTrips(store.TripFilter{Limit: 1000})
+	ts, err := d.S.ListTrips(store.TripFilter{All: true})
 	if err != nil {
 		return err
 	}
@@ -82,6 +82,9 @@ func (d *Detector) Reclassify() error {
 			from--
 		}
 		cat, rid, src := d.classifyAfter(t.StartTS, t.StartLat, t.StartLon, d.tripZone(t), ts[from:i])
+		if cat == t.Category && src == t.CategorySource && (rid == nil) == (t.RuleID == nil) && (rid == nil || *rid == *t.RuleID) {
+			continue // the person is waiting, and a hard disk is slow at writing every trip again
+		}
 		t.Category, t.RuleID, t.CategorySource = cat, rid, src
 		if err := d.S.UpdateTrip(t); err != nil {
 			return err

@@ -5,11 +5,25 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
 	"time"
 )
+
+// removeLeftovers deletes the backup copies that were being made, or waiting to be downloaded, when CarTrak last stopped. Nothing knows
+// about them any more, and each can be as large as the database. Finished weekly copies are not touched.
+func removeLeftovers(dataDir string) {
+	for _, p := range []string{"backup-*.tmp", "backup-*.tmp.zip", "site-*.tmp", "backups/making-*", "cars/*/backups/making-*"} {
+		files, _ := filepath.Glob(filepath.Join(dataDir, p))
+		for _, f := range files {
+			if os.Remove(f) == nil {
+				log.Printf("backup: removed %s, left behind when CarTrak last stopped", filepath.Base(f))
+			}
+		}
+	}
+}
 
 // BackupAll writes a zip of the whole installation: the core database (the people, without their sign-in sessions),
 // every car's database (without accounts), and a list saying which file is which car. tmpDir is where each copy is made

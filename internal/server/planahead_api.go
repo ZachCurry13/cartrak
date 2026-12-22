@@ -30,7 +30,7 @@ func (s *Server) planAhead(w http.ResponseWriter, r *http.Request) {
 		ok(w, map[string]any{"ready": false})
 		return
 	}
-	ts, err := s.S.ListTrips(store.TripFilter{From: start.Unix(), Limit: 5000})
+	ts, err := s.S.ListTrips(store.TripFilter{From: start.Unix(), All: true})
 	if err != nil {
 		fail(w, 500, "db error")
 		return

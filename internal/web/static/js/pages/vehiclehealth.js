@@ -7,7 +7,7 @@ import { tireCard } from '../tirecard.js';
 import { softwareCard } from '../softwarecard.js';
 
 const SOURCE = {
-  setting: 'chosen in Admin settings',
+  setting: 'chosen in Settings',
   garage: "from Ford's vehicle record",
   detected: 'worked out from the data the car reports',
   unknown: 'not known yet',

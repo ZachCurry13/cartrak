@@ -53,8 +53,9 @@ func (s *Server) liveChargers(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
 	list, err := googleplaces.Chargers(ctx, nil, s.PlacesURL, s.Cfg.GooglePlacesKey(), lat, lon, radius)
+	s.noteUse("places", err)
 	if err != nil {
-		fail(w, http.StatusBadGateway, err.Error())
+		fail(w, upstreamFailed, err.Error())
 		return
 	}
 	now := time.Now()

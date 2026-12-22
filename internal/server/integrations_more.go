@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/ZachCurry13/cartrak/internal/calendar"
+	"github.com/ZachCurry13/cartrak/internal/nps"
 	"github.com/ZachCurry13/cartrak/internal/nws"
 	"github.com/ZachCurry13/cartrak/internal/settings"
 )
@@ -21,7 +22,7 @@ func (s *Server) calendarCard() integration {
 			if s.cal.err != "" {
 				note = "The last check failed: " + s.cal.err
 			} else {
-				note = fmt.Sprintf("%d appointments read, checked %s.", len(s.cal.events), agoText(s.cal.at.Unix()))
+				note = fmt.Sprintf("Appointments read: %d, checked %s.", len(s.cal.events), agoText(s.cal.at.Unix()))
 			}
 		}
 		s.cal.mu.Unlock()
@@ -52,6 +53,12 @@ func (s *Server) testMore(ctx context.Context, id string) (handled bool, err err
 		return true, nil
 	case "nws":
 		return true, nws.Ping(ctx, nil, s.NWSURL)
+	case "nps":
+		if s.Cfg.NPSKey() == "" {
+			return true, fmt.Errorf("add the key first")
+		}
+		_, _, err := nps.Alerts(ctx, nil, s.NPSURL, s.Cfg.NPSKey(), "Yellowstone")
+		return true, err
 	}
 	return false, nil
 }

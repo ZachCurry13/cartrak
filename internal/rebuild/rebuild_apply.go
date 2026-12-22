@@ -69,7 +69,7 @@ func Apply(s *store.Store, d *trips.Detector, p *Plan) error {
 	return s.FillTripStarts() // the replay had no positions of its own to start the new trips from
 }
 
-// Fill turns missing lists into empty ones so the plan always serialises as lists, never null.
+// Fill turns missing lists into empty ones so the plan always serializes as lists, never null.
 func (p *Plan) Fill() {
 	if p.OldTrips == nil {
 		p.OldTrips = []*store.Trip{}

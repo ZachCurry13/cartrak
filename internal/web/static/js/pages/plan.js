@@ -17,16 +17,18 @@ const toKm = (v) => (isMetric() ? v : v * 1.609344);
 // How many charging stops does a trip need, and about where?
 export default async function plan(root, args, session) {
   if (session && isFuelCar(session)) return (await import('./planfuel.js')).default(root); // a gas or hybrid car plans fuel stops, not charging
-  const latest = await api('/api/latest?summary=1').catch(() => null);
   const low = getReserve();
   const high = getTarget();
-  const spd = await api('/api/speed-efficiency').catch(() => null); // your energy use at each speed, for the best-speed card
+  const ask = (u) => api(u).catch(() => null);
+  // Asked all together: one after another, the page stayed blank for the sum of them.
+  const [latest, spd, fast, win, band] = await Promise.all([ask('/api/latest?summary=1'),
+    ask('/api/speed-efficiency'), // your energy use at each speed, for the best-speed card
+    ask('/api/charging/fast-average'), // what the car really averages at fast chargers
+    high - low >= 10 ? ask(`/api/charging/window?from=${low}&to=${high}`) : null, // how long your own fast charges took between the reserve and the target
+    ask(`/api/range-band?low=${low}&high=${high}&days=60`)]);
   const speedModel = spd ? fitSpeedModel(spd.bands) : null;
-  const fast = await api('/api/charging/fast-average').catch(() => null); // what the car really averages at fast chargers
   const histKw = fast && fast.avgKw ? Math.round(fast.avgKw) : 0;
-  const win = high - low >= 10 ? await api(`/api/charging/window?from=${low}&to=${high}`).catch(() => null) : null; // how long your own fast charges took between the reserve and the target
   const winKw = win && win.minutesPerPct && latest && latest.capacityKwh ? Math.round((latest.capacityKwh / 100) * 60 / win.minutesPerPct) : 0;
-  const band = await api(`/api/range-band?low=${low}&high=${high}&days=60`).catch(() => null);
   const avgKmPerPct = band && band.bandKm ? band.bandKm / (high - low) : null;
   // Cold weather uses much more battery, so the plan can use what you really get at the temperature you choose.
   const weather = h('select', { id: 'pw' },
@@ -66,7 +68,8 @@ export default async function plan(root, args, session) {
 
   // the route planner comes first, as the main thing on this page; the quick distance estimate sits below it
   const planner = session && session.me.role === 'admin' ? await multiStopCard(() => ({ startPct: Number(start.value) || 100, reservePct: low, targetPct: high, chargeKw: Number(kw.value) || 100 }), latest, args && args[0] === 'trips' ? 'trips' : 'stops') : null; // #/plan/trips opens the Day trips tab
-  const ready = await pretripCard(latest);
+  const ready = h('div', { hidden: true }); // filled in when the car's health and the weather service have answered: the page does not wait for them
+  pretripCard(latest).then((c) => (c ? ready.replaceWith(c) : ready.remove())).catch(() => ready.remove());
   root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Road-trip planner')), planner,
     ready,
     h('section', { class: 'card' }, h('h2', {}, planner ? 'Quick estimate' : 'Your trip'), planner ? h('p', { class: 'muted' }, 'Just a distance: will one charge do it, and when would you need to stop?') : null,

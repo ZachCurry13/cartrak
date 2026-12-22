@@ -101,7 +101,9 @@ func (s *Server) dayTripOpen(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
 		var err error
-		if info, err = googleplaces.Details(ctx, nil, s.PlacesURL, s.Cfg.GooglePlacesKey(), name, lat, lon); err != nil {
+		info, err = googleplaces.Details(ctx, nil, s.PlacesURL, s.Cfg.GooglePlacesKey(), name, lat, lon)
+		s.noteUse("places", err)
+		if err != nil {
 			fail(w, upstreamFailed, err.Error())
 			return
 		}
@@ -126,7 +128,7 @@ func (s *Server) dayTripOpen(w http.ResponseWriter, r *http.Request) {
 func (s *Server) dayTripPark(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.URL.Query().Get("name"))
 	if s.Cfg == nil || s.Cfg.NPSKey() == "" {
-		fail(w, 400, "Park alerts need a free National Park Service key: add it under More, Settings")
+		fail(w, 400, "Park alerts need a free National Park Service key: add it under More, Integrations")
 		return
 	}
 	var res struct {
@@ -138,7 +140,9 @@ func (s *Server) dayTripPark(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
 		var err error
-		if res.Park, res.Alerts, err = nps.Alerts(ctx, nil, s.NPSURL, s.Cfg.NPSKey(), name); err != nil {
+		res.Park, res.Alerts, err = nps.Alerts(ctx, nil, s.NPSURL, s.Cfg.NPSKey(), name)
+		s.noteUse("nps", err)
+		if err != nil {
 			fail(w, upstreamFailed, err.Error())
 			return
 		}

@@ -31,12 +31,12 @@ func (s *Server) historyFeed(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "the month must look like 2026-10")
 		return
 	}
-	trips, err := s.S.ListTrips(store.TripFilter{From: from.Unix(), To: to.Unix(), Limit: 1000})
+	trips, err := s.S.ListTrips(store.TripFilter{From: from.Unix(), To: to.Unix(), All: true})
 	if err != nil {
 		fail(w, 500, "db error")
 		return
 	}
-	sessions, err := s.chargeSessions(2000)
+	sessions, err := s.chargeSessions(0)
 	if err != nil {
 		fail(w, 500, "db error")
 		return

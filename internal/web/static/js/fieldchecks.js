@@ -32,7 +32,7 @@ export const CHECKS = [
     expect: 'A Weather where the car is card shows now and the next twelve hours. On a cold night a heads-up about warming the car and the tires.' },
   { id: 'day-trips', title: 'Day trips', steps: 'Plan a route → Day trips → What can we do today?. Open Show more, drop one with Not this one, and tap Plan this trip on another.',
     expect: 'Five places, best first, none wet or stormy. The charge-to figure is the round trip plus your buffer. Plan this trip fills the planner starting from where the car is, leaving at the time shown.' },
-  { id: 'small-towns', title: 'Small towns', steps: 'More → Data updates → Small towns → Update (a download of about 14 MB). Then Day trips with only Small town ticked.',
+  { id: 'small-towns', title: 'Small towns', steps: 'More → Integrations → Data updates → Small towns → Update (a download of about 14 MB). Then Day trips with only Small town ticked.',
     expect: 'The download finishes and suggestions are towns such as a Main Street weekend. Note how long the first search took.' },
   { id: 'is-it-open', title: 'Is it open? (needs the Google key)', steps: 'On a suggestion, tap What else is near? and Is it open? (one Google lookup is billed to your key).',
     expect: 'Other kinds of place and nearby towns are listed. Is it open? shows that day\'s hours, or Temporarily closed, or says Google has no such place.' },

@@ -33,10 +33,10 @@ export default async function backup(root, _a, session) {
     autoCard(d),
     session.me.siteRole === 'admin' && session.cars.length > 1 ? h('section', { class: 'card' }, h('h2', {}, 'Every car and every person'),
       h('p', { class: 'muted' }, 'One zip with the people and every car’s database. To restore it, stop CarTrak, replace core.db and each car’s database file in the data folder with the ones in the zip, and start it again. A backup of one car (above) has no accounts.'),
-      h('p', { class: 'seg' }, link('/api/backup/site', 'Download everything (all cars)')),
+      h('p', { class: 'seg' }, link('/api/backup/site', 'Download everything (all cars)', true)),
       h('p', { class: 'banner' }, 'It contains the password hash of every account and the Ford sign-in of every car. Keep it private.')) : '',
     h('section', { class: 'card' }, h('h2', {}, 'Export to spreadsheets'),
       h('p', { class: 'muted' }, 'Every trip, charging session, named place and service reminder as spreadsheets (CSV) for Excel or Sheets. It is not a backup and cannot be restored. It shows where the car has been, so keep it private.'),
-      h('p', { class: 'seg' }, link('/api/export/all.zip', 'Download everything as a zip'))),
+      h('p', { class: 'seg' }, link('/api/export/all.zip', 'Download everything as a zip', true))),
     storageCard(), restoreCard());
 }

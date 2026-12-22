@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"net/http"
 	"strings"
 )
@@ -21,9 +22,20 @@ func secHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// asJSON writes a list with nothing in it as [], never as null: a page that asks a null for its length stops with an error, and a list
+// that is empty is the case nobody tries (a trip where nothing stands out, a car with no charges yet).
+func asJSON(v any) ([]byte, error) {
+	return jsonv2.Marshal(v, json.DefaultOptionsV1(), jsonv2.FormatNilSliceAsNull(false))
+}
+
 func ok(w http.ResponseWriter, v any) {
+	b, err := asJSON(v)
+	if err != nil { // a number that is none, from a division by nothing
+		fail(w, 500, "the answer could not be written")
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(v)
+	_, _ = w.Write(append(b, '\n'))
 }
 
 func fail(w http.ResponseWriter, code int, msg string) {

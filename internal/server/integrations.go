@@ -1,8 +1,11 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ZachCurry13/cartrak/internal/alerts"
@@ -40,6 +43,27 @@ func (s *Server) lastTest(id string) *testResult {
 		return &t
 	}
 	return nil
+}
+
+// saveTest keeps what happened when a service was asked: its Test button, or a real use of it.
+func (s *Server) saveTest(id string, err error) testResult {
+	res := testResult{TS: time.Now().Unix(), OK: err == nil, Msg: "It answered."}
+	if err != nil && err.Error() != "" {
+		res.Msg = strings.ToUpper(err.Error()[:1]) + err.Error()[1:]
+	}
+	b, _ := json.Marshal(res)
+	_ = s.S.SetKV(integTestKey+id, string(b))
+	return res
+}
+
+// noteUse keeps how a real question to a service went, so one that stops working shows on More and Integrations without anyone pressing
+// Test. While it keeps working nothing is written, and a page closed before the answer came says nothing about the service.
+func (s *Server) noteUse(id string, err error) {
+	last := s.lastTest(id)
+	if errors.Is(err, context.Canceled) || (err == nil && (last == nil || last.OK)) {
+		return
+	}
+	s.saveTest(id, err)
 }
 
 func agoText(ts int64) string {
@@ -101,11 +125,13 @@ func (s *Server) integrations() []integration {
 			State: onOff(sites > 0), Note: chargeNote},
 		{ID: "ea", Name: "Electrify America (NLR charger list)", Purpose: "Adds Electrify America chargers to long trips.", Sends: "Your key, to download the public list.",
 			State: onOff(eaOn), Note: eaNote, Keys: []string{settings.AFDCKeyKey}, Testable: eaOn},
-		{ID: "places", Name: "Google Places (companies and free chargers)", Purpose: "Finding the businesses in a pasted company list the way Google does, and how many plugs are free at a charger right now.", Sends: "A company name and Home's rough area, or a charger's position when you tap Check now, with your key.",
+		{ID: "places", Name: "Google Places (companies and free chargers)", Purpose: "Finding companies and addresses in the planner and under Places the way Google does, and how many plugs are free at a charger right now.", Sends: "What you type in a place search and Home's rough area, or a charger's position when you tap Check now, with your key.",
 			State: onOff(c.GooglePlacesKey() != ""), Note: "Without it the map's own search is used, which does not list many small businesses.", Keys: []string{settings.GooglePlacesKeyKey}, Testable: c.GooglePlacesKey() != ""},
 		s.calendarCard(),
 		{ID: "nws", Name: "Weather warnings (National Weather Service)", Purpose: "Warnings such as winter storms, ice, floods and high wind where the car is, on planned routes and at tomorrow's appointments.", Sends: "A rounded area (about 10 km), with no account or name.",
 			State: onOff(c.WeatherAlerts()), Note: "US only.", Keys: []string{settings.WeatherAlertsKey}, Testable: true},
+		{ID: "nps", Name: "National parks (National Park Service)", Purpose: "The closures and alerts at a national park among the day trips, when you tap Park alerts.", Sends: "The park's name, with your key.",
+			State: onOff(c.NPSKey() != ""), Note: "US only. The key is free.", Keys: []string{settings.NPSKeyKey}, Testable: c.NPSKey() != ""},
 		{ID: "uptime", Name: "Uptime monitor", Purpose: "Telling you when CarTrak itself is down, and when it is back. It cannot announce its own outage, so it asks an outside monitor every five minutes; the monitor alerts you when that stops.", Sends: "Only a request to the address you give, every five minutes.",
 			State: onOff(c.HeartbeatURL() != ""), Note: "Without it, CarTrak still tells you when it is back after being offline for over five minutes.", Keys: []string{settings.HeartbeatURLKey}, Testable: c.HeartbeatURL() != ""},
 		{ID: "push", Name: "Push alerts", Purpose: "Alerts on this phone when something happens.", Sends: "The alert text, through your phone's own push service.", State: "info", Link: "#/notifications", LinkText: "Open Notifications"},
@@ -139,7 +165,7 @@ func (s *Server) gasLiveStatus() gasprice.Status {
 	return s.gasLive.svc.Status()
 }
 
-// attentionReasons says in words what the red dot on More is for: a service that needs setting up or failed its last test, a downloaded
+// attentionReasons says in words what the red dot on More is for: a service that needs setting up or did not answer last time, a downloaded
 // list with something newer, or a newer CarTrak.
 func (s *Server) attentionReasons() []string {
 	out := []string{}
@@ -148,7 +174,7 @@ func (s *Server) attentionReasons() []string {
 		case x.State == "needs":
 			out = append(out, x.Name+" needs setting up")
 		case x.Last != nil && !x.Last.OK && x.State == "on":
-			out = append(out, x.Name+" failed its last test")
+			out = append(out, x.Name+" did not work last time")
 		}
 	}
 	s.dueCheck()

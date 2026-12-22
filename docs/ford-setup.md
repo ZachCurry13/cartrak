@@ -24,7 +24,7 @@ credentials, including the author's.
 - A **redirect URI** registered for your app: `https://<your hostname>/ford/callback`
 
 That is all CarTrak needs for FordConnect 2.0. Enter them in CarTrak under
-**More -> Admin settings** (easiest), or put them in `config.yaml` or environment
+**More -> Settings** (easiest), or put them in `config.yaml` or environment
 variables; see [Configuration](configuration.md). Treat the secret like a password.
 Do not commit it, post it, or paste it into chat.
 
@@ -53,12 +53,12 @@ app**, and CarTrak must ask for exactly that address. There are two setups:
 
 | You registered | Set the redirect URL in CarTrak to | How linking finishes |
 |---|---|---|
-| `http://localhost` (common for personal apps) | exactly `http://localhost` | After you sign in, the page that opens (on your own device) shows an error or nothing: that is expected. Copy the whole address from the browser's address bar (it contains `code=…`) and paste it into **More -> Connect Ford -> step 2**. |
+| `http://localhost` (common for personal apps) | exactly `http://localhost` | After you sign in, the page that opens (on your own device) shows an error or nothing: that is expected. Copy the whole address from the browser's address bar (it contains `code=…`) and paste it into **More -> Ford connection -> Connect Ford -> step 2**. |
 | `https://<your hostname>/ford/callback`, or just `https://<your hostname>` with no path (needs a [Cloudflare tunnel](cloudflare.md)) | exactly what you registered, with or without the path | Automatic: you land back in CarTrak and you are connected. CarTrak accepts Ford returning to either address. |
 
-Admin settings has buttons for both. If Ford shows `redirect_uri_mismatch` (or
+The Settings page has buttons for both. If Ford shows `redirect_uri_mismatch` (or
 `AADB2C90006`, "not registered"), the address CarTrak sent is not one registered
-on your Ford app: fix the redirect URL in Admin settings so it matches exactly,
+on your Ford app: fix the redirect URL under More -> Settings so it matches exactly,
 including `http` or `https` and any path.
 
 ## Linking your car
@@ -74,11 +74,11 @@ a long period), More shows "not linked": press **Reconnect Ford**.
 **If the sign-in page does not open correctly:** Ford's FordConnect 2.0 sign-in
 address is not listed in the developer collection, so CarTrak uses the standard
 pattern for Ford's login service. If Ford's documentation gives a different
-sign-in (authorize) address, paste it into **Admin settings -> Ford sign-in
+sign-in (authorize) address, paste it into **More -> Settings -> Ford sign-in
 address (advanced)**.
 
 ## Check the connection (Ford diagnostics)
-**More -> Admin settings -> Ford diagnostics -> Test Ford connection** calls each
+**More -> Settings -> Ford diagnostics -> Test Ford connection** calls each
 Ford endpoint once and shows whether it answered (HTTP 200 is good). **Copy
 responses** copies the answers with **location and VIN values removed**, which is
 safe to paste into a bug report. Tokens are never included.

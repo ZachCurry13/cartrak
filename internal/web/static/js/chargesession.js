@@ -66,7 +66,7 @@ export function sessionCard(c, cur, admin, reload) {
     h('div', { class: 'tmain' },
       h('div', { class: 'tline' }, h('span', { class: 'tbig' }, c.remote ? 'Remote start' : c.warmup ? 'Warm-up' : c.addedKwh != null ? `+${num(c.addedKwh, 1, ' kWh')}` : 'Charging'), h('span', { class: 'muted' }, duration(c.startTs, c.endTs || Math.floor(Date.now() / 1000))),
         c.open ? chip('ok', 'charging now') : null, c.estimated ? chip('work', 'estimate') : null),
-      h('div', { class: 'muted' }, when(c.startTs)),
+      h('div', { class: 'muted' }, when(c.startTs, c.tz)),
       h('div', { class: 'muted' }, place),
       c.warmup ? h('div', { class: 'muted' }, `Power from the charger warmed the car or its battery, often when it is cold: the battery stayed at ${pct(c.endSoc)}.`) : null,
       h('div', { class: 'tline' }, chargeBar(c), h('span', { class: 'muted' }, `${pct(c.startSoc)} → ${pct(c.endSoc)}`)),

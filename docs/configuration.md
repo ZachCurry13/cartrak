@@ -4,7 +4,8 @@ Settings come from three places. Highest wins:
 
 1. **Environment variables** (for example in the TrueNAS YAML)
 2. **`config.yaml`** in the config folder (`/config` in Docker, `./config` otherwise)
-3. Built-in defaults
+3. **The app** (More, Settings), kept in the database
+4. Built-in defaults
 
 `config.yaml` uses the same names as the environment variables. CarTrak writes
 a fully commented [`config.example.yaml`](../internal/config/config.example.yaml)
@@ -35,9 +36,12 @@ Restart the app after editing.
 | `CARTRAK_POLL_CHARGING_SEC` | while charging | `120` |
 | `CARTRAK_POLL_LIVE_SEC` | while driving in Road trip mode (minimum 30) | `30` |
 | `CARTRAK_POLL_PARKED_SEC` | while parked (minimum 60) | `600` |
+| `CARTRAK_ADDR` | listen address | `:8080` |
+| `CARTRAK_DATA` | data folder | `./data` (`/data` in Docker) |
+| `CARTRAK_CONFIG` | config folder | `./config` (`/config` in Docker) |
 
 ## Prices, alerts and estimates
-These are set in More, Settings (or as environment variables with the same names) and are all optional:
+The prices, the battery reserve and the budget are set under Charging, Charging settings, the other two under More, Settings (or as environment variables with the same names). All are optional:
 
 | Setting | What it does |
 |---|---|
@@ -45,22 +49,19 @@ These are set in More, Settings (or as environment variables with the same names
 | `CARTRAK_PRICE_OFFPEAK`, `CARTRAK_OFFPEAK_WINDOW` | A cheaper home price for certain hours (for example `22:00-06:00`); home sessions are priced by the share inside the window |
 | `CARTRAK_CHARGE_EFFICIENCY` | Share of wall energy reaching the battery on slow charging (default 90 percent) until your own sessions measure it |
 | `CARTRAK_MILEAGE_RATE` | Deduction per mile for the estimates in the Mileage log and Year in review |
-| `CARTRAK_LOW_BATTERY` | Battery level for the Low battery alert (10 to 30 percent, empty is off) |
+| `CARTRAK_LOW_BATTERY` | Battery reserve: the level you like to keep in hand, also used by the Low battery alert (20 percent unless chosen) |
 | `CARTRAK_CHARGE_BUDGET` | Monthly charging amount for the Charging budget alert |
 | `CARTRAK_BUMP_THRESHOLD` | Size of a jump on a parked car's motion sensors that counts as a bump (`off` to switch the watch off) |
-| `CARTRAK_ADDR` | listen address | `:8080` |
-| `CARTRAK_DATA` | data folder | `./data` (`/data` in Docker) |
-| `CARTRAK_CONFIG` | config folder | `./config` (`/config` in Docker) |
 
 Things set inside the app (people, rules, units, theme, update-check) are
 stored in the database in `/data`, not in `config.yaml`.
 
-## The Admin settings page
-More -> Admin settings (admins only) edits these keys and stores them in the
-database: `FORD_CLIENT_ID`, `FORD_CLIENT_SECRET`, `FORD_APPLICATION_ID`,
-`FORD_REDIRECT_URL`, `FORD_VIN`, `CARTRAK_TZ`, `CARTRAK_POWERTRAIN` and `CARTRAK_TRACK_KEEP_DAYS`. Changes apply right away, no restart.
+## The Settings page
+More -> Settings (admins only) edits the Ford credentials, the time zone, the vehicle type and the other settings
+above, and stores them in the database. Charging prices and remote access have pages of their own. Changes apply
+right away, no restart.
 
-- Precedence is environment variable, then `config.yaml`, then the Admin page. A key set by the first two shows as **locked** on the page: change it where it is set.
+- Precedence is environment variable, then `config.yaml`, then the Settings page. A key set by the first two shows as **locked** on the page: change it where it is set.
 - The Ford secret is write-only: the page never shows it again, and a blank secret field keeps the saved one.
 - If the redirect URL is empty, CarTrak uses the address you are browsing from plus `/ford/callback` when you press Connect Ford.
 - Saved values live in `cartrak.db` in the `data` folder, so protect backups of it.
@@ -68,7 +69,7 @@ database: `FORD_CLIENT_ID`, `FORD_CLIENT_SECRET`, `FORD_APPLICATION_ID`,
 ## Time zones
 CarTrak works out each trip's time zone from **where the trip starts** (boundary data is built in,
 so this needs no internet). Work and personal rules, and the times shown for the trip, use that local time:
-"Mon-Fri 8am-5pm" means 8 to 5 wherever you are driving. The `CARTRAK_TZ` setting (Admin settings, "Default
+"Mon-Fri 8am-5pm" means 8 to 5 wherever you are driving. The `CARTRAK_TZ` setting (More, Settings, "Default
 time zone") is only the fallback when a reading has no location. Each trip stores its zone, so old trips keep
-the zone they were recorded in. On a device, More -> **Show trip times in** chooses between the trip's local
+the zone they were recorded in. On a device, More -> Display and data -> **Show trip times in** chooses between the trip's local
 time (default) and the device's own time.

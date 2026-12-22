@@ -10,7 +10,7 @@ export default async function connect(root, _a, session) {
   root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Connect Ford')));
   if (!admin) return root.append(h('p', { class: 'muted' }, 'Ask the admin to connect the Ford account.'));
   if (!st.configured) {
-    return root.append(h('div', { class: 'banner' }, 'Enter your Ford client ID and secret first. ', h('a', { class: 'btn', href: '#/admin', style: 'margin-top:8px' }, 'Open Admin settings')));
+    return root.append(h('div', { class: 'banner' }, 'Enter your Ford client ID and secret first. ', h('a', { class: 'btn', href: '#/admin', style: 'margin-top:8px' }, 'Open Settings')));
   }
   const s = await api('/api/admin/settings');
   const redirect = (s.settings.find((x) => x.key === 'FORD_REDIRECT_URL') || {}).value || s.suggestedRedirect;

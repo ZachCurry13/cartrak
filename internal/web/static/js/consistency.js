@@ -14,6 +14,8 @@ function tidy(root) {
   }
   for (const i of root.querySelectorAll('input[type=number][data-unit]')) { // the same box as a price: the number, then what it counts in
     if (i.closest('.fieldbox')) continue;
+    const hint = i.placeholder; // a word such as "miles" only repeats the unit shown after the field: keep it as the field's name, not as text in the box
+    if (hint && !/\d/.test(hint)) { if (!i.getAttribute('aria-label')) i.setAttribute('aria-label', hint); i.removeAttribute('placeholder'); }
     const box = document.createElement('span');
     box.className = 'fieldbox';
     const suf = document.createElement('span');
@@ -42,8 +44,10 @@ function tidy(root) {
   }
 }
 
+document.addEventListener('focusin', (e) => { const t = e.target; if (t && t.matches && t.matches('input[type=number]') && t.select) t.select(); });
+
+// Called for each page's area as it opens.
 export function startConsistency(view) {
-  document.addEventListener('focusin', (e) => { const t = e.target; if (t && t.matches && t.matches('input[type=number]') && t.select) t.select(); });
   let timer = null;
   new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => tidy(view), 200); }).observe(view, { childList: true, subtree: true });
 }

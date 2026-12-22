@@ -24,7 +24,7 @@ func (s *Server) trackRecords(file func(string, func(io.Writer)), from, to int64
 		}
 	})
 	file("charges.jsonl", func(f io.Writer) {
-		cs, _ := s.S.ListCharges(300)
+		cs, _ := s.S.ListCharges(100000)
 		for i := len(cs) - 1; i >= 0; i-- {
 			c := *cs[i]
 			if c.StartTS > to || (c.EndTS != nil && *c.EndTS < from) {

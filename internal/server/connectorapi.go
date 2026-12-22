@@ -26,7 +26,7 @@ func (s *Server) connectorCheck(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 	if err := s.Conn.Check(ctx); err != nil {
-		fail(w, http.StatusBadGateway, "could not reach GitHub: "+err.Error())
+		fail(w, upstreamFailed, "Could not reach GitHub: "+err.Error())
 		return
 	}
 	ok(w, s.Conn.Info())

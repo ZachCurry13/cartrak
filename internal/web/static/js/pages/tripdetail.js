@@ -18,6 +18,7 @@ import { whyCard } from '../tripwhy.js';
 import { tireSets, tireAt, KIND_LABEL } from '../tiresets.js';
 import { battery, fuelBar } from '../tripcard.js';
 import { economy, volText } from '../fuelunits.js';
+import { money } from '../format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -93,7 +94,7 @@ function fuelStats(t) {
     t.fuelGal != null ? stat('Fuel used (estimate)', `≈ ${volText(t.fuelGal)}`) : null,
     t.fuelGal != null ? stat('Fuel economy (estimate)', `≈ ${economy(t.distanceKm, t.fuelGal) || '—'}`) : null,
     t.kmPerTank != null ? stat('Range on a full tank at this pace', dist(t.kmPerTank, 0)) : null,
-    t.estCost != null ? stat('Fuel cost (estimate)', `≈ ${cur}${t.estCost.toFixed(2)}${t.distanceKm >= 1.6 ? ` (${cur}${(t.estCost / t.distanceKm * (isMetric() ? 1 : 1.609344)).toFixed(2)}/${isMetric() ? 'km' : 'mi'})` : ''}`) : null].filter(Boolean);
+    t.estCost != null ? stat('Fuel cost (estimate)', `≈ ${money(cur, t.estCost)}${t.distanceKm >= 1.6 ? ` (${money(cur, t.estCost / t.distanceKm * (isMetric() ? 1 : 1.609344))}/${isMetric() ? 'km' : 'mi'})` : ''}`) : null].filter(Boolean);
 }
 
 function placesBold(t) {
@@ -158,7 +159,7 @@ export default async function tripDetail(root, [id, action], session) {
     admin && !t.open ? shareCard('trip', t.id) : null,
     admin ? h('section', { class: 'card' }, h('h2', {}, 'Classify this trip'),
       h('label', { for: 'nt' }, 'Notes'), (notes.id = 'nt', notes),
-      h('p', { class: 'seg' }, ...categoryList().map((c) => h('button', { class: c.key === t.category ? '' : 'sec', onclick: set(c.key) }, c.label))),
+      h('p', { class: 'seg' }, ...categoryList().map((c) => h('button', { class: c.key === t.category ? 'on' : '', 'aria-pressed': String(c.key === t.category), onclick: set(c.key) }, c.label))),
       h('p', { class: 'muted' }, t.categorySource === 'manual' ? 'Set by you; rules will not change it.' : t.categorySource === 'rule' ? 'Set by a rule. Choosing here overrides it.' : t.categorySource === 'workday' ? 'Set by the work day rule (⌂): the first outing of a work day is work, later ones are personal. Choosing here overrides it.' : t.categorySource === 'outing' ? 'Set by This outing (⇄) on Home. Choosing here overrides it.' : t.categorySource === 'mode' || t.categorySource === 'vacation' ? 'Set by a trip mode or vacation. Choosing here overrides it.' : 'Default. Choose to override.'), msg) : null,
     admin && !shortOdometer(t) ? tripDistanceCard(t) : null,
     admin ? tripFixCard(t) : null].filter(Boolean));

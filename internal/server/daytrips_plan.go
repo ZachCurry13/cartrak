@@ -77,7 +77,7 @@ func (s *Server) planDayTrips(ctx context.Context, day time.Time, o dayTripOpts)
 	here := stopPoint{Name: oName, Lat: oLat, Lon: oLon}
 	homeDay, known := dayWeather(fc, oLat, oLon, leaveAt.Add(time.Hour))
 	if !known {
-		return nil, 502, "The weather service did not answer for that day: try again in a moment"
+		return nil, upstreamFailed, "The weather service did not answer for that day: try again in a moment"
 	}
 	skipped := 0
 	sites := s.knownChargers()
@@ -169,7 +169,7 @@ func (s *Server) planDayTrips(ctx context.Context, day time.Time, o dayTripOpts)
 		notes = append(notes, "Only some of the places were checked this time. Search again and it carries on from what it already knows.")
 	}
 	if long && len(sites) == 0 {
-		notes = append(notes, "No charger list yet: download the Supercharger list (More, Data updates) so longer trips can be matched to a charger.")
+		notes = append(notes, "No charger list yet: download the Supercharger list (More, Integrations, Data updates) so longer trips can be matched to a charger.")
 	}
 	return &dayTripResult{Date: day.Format("2006-01-02"), Mode: map[bool]string{true: "long", false: "one"}[long], Buffer: buffer, Roads: o.Roads.Name, Wanted: wanted, Leave: fmt.Sprintf("%02d:%02d", leaveMin/60, leaveMin%60),
 		Home: map[string]any{"day": homeDay, "score": daytrip.Score(homeDay), "name": oName}, Ideas: top, Notes: notes, Needs: needs}, 0, ""

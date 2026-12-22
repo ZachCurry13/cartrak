@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -87,7 +88,7 @@ func Search(ctx context.Context, hc *http.Client, base, key, query, region strin
 	req.Header.Set("X-Goog-FieldMask", "places.displayName,places.formattedAddress,places.location,places.primaryTypeDisplayName")
 	resp, err := hc.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, unreached(err)
 	}
 	defer resp.Body.Close()
 	var out response
@@ -110,6 +111,14 @@ func Search(ctx context.Context, hc *http.Client, base, key, query, region strin
 		found = append(found, m)
 	}
 	return found, nil
+}
+
+// unreached is a call that got no answer, in words. A request the person gave up on stays recognizable as that.
+func unreached(err error) error {
+	if errors.Is(err, context.Canceled) {
+		return context.Canceled
+	}
+	return errors.New("Google could not be reached")
 }
 
 // Ping asks for one common place, to check the key works.

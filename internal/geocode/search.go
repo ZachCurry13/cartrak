@@ -3,6 +3,7 @@ package geocode
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -64,11 +65,11 @@ func (c *Client) SearchIn(ctx context.Context, query string, near *[2]float64, c
 	}
 	resp, err := hc.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, errors.New("the service could not be reached") // the error itself carries the whole address, with what was typed
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("the address lookup answered HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("the service answered HTTP %d", resp.StatusCode)
 	}
 	var raw []struct {
 		Lat, Lon    string

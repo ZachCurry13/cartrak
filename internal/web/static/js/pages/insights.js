@@ -5,6 +5,7 @@ import { speedCard } from '../speedcard.js';
 import { reasonsCard } from '../reasonscard.js';
 import { fillTags } from '../tripwhy.js';
 import { costTypeCard } from '../costtypecard.js';
+import { plural } from '../format.js';
 
 const monthName = (m) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString([], { month: 'short', year: 'numeric' }); };
 
@@ -20,16 +21,16 @@ export default async function insights(root) {
     const tags = h('div', { class: 'tags' }); // the reasons arrive a moment later
     fillTags(tags, t.id);
     return h('a', { class: 'row', href: `#/trip/${t.id}` },
-      h('div', { class: 'grow' }, h('b', {}, effSpan(t.km, t.km / t.kmPerKwh)), h('div', { class: 'muted' }, `${dist(t.km, 1)} · ${when(t.startTs)}${t.tempC != null ? ` · ${temp(t.tempC)}` : ''}`), tags));
+      h('div', { class: 'grow' }, h('b', {}, effSpan(t.km, t.km / t.kmPerKwh)), h('div', { class: 'muted' }, `${dist(t.km, 1)} · ${when(t.startTs, t.tz)}${t.tempC != null ? ` · ${temp(t.tempC)}` : ''}`), tags));
   };
   root.append(...[
     h('p', { class: 'muted' }, `Based on ${d.trips} trips from the last year. Cold weather, highway speed and heating use more energy; gentle city driving and mild weather use less.`),
     d.bands.length ? h('section', { class: 'card' }, h('h2', {}, 'By temperature'),
       ...d.bands.map((b) => h('div', { style: 'padding:6px 0' },
-        h('div', { class: 'row', style: 'border:0;padding:0' }, h('span', { class: 'grow' }, tempBandLabel(b.name), ' ', h('span', { class: 'muted' }, `${b.trips} trips`)), h('b', {}, effSpan(b.km, b.km / b.kmPerKwh))),
+        h('div', { class: 'row', style: 'border:0;padding:0' }, h('span', { class: 'grow' }, tempBandLabel(b.name), ' ', h('span', { class: 'muted' }, plural(b.trips, 'trip'))), h('b', {}, effSpan(b.km, b.km / b.kmPerKwh))),
         h('div', { class: 'bar', style: 'margin-top:4px' }, h('i', { style: `width:${Math.round((b.kmPerKwh / best) * 100)}%` }))))) : null,
     h('section', { class: 'card' }, h('h2', {}, 'By month'),
-      ...d.months.map((m) => h('div', { class: 'row' }, h('span', { class: 'grow' }, monthName(m.month), ' ', h('span', { class: 'muted' }, `${m.trips} trips${m.avgTempC != null ? ` · ${temp(m.avgTempC)}` : ''}`)), h('b', {}, effSpan(m.km, m.kwh))))),
+      ...d.months.map((m) => h('div', { class: 'row' }, h('span', { class: 'grow' }, monthName(m.month), ' ', h('span', { class: 'muted' }, `${plural(m.trips, 'trip')}${m.avgTempC != null ? ` · ${temp(m.avgTempC)}` : ''}`)), h('b', {}, effSpan(m.km, m.kwh))))),
     d.best.length ? h('section', { class: 'card' }, h('h2', {}, 'Most efficient trips'), ...d.best.map(tripRow)) : null,
     d.worst.length ? h('section', { class: 'card' }, h('h2', {}, 'Least efficient trips'), ...d.worst.map(tripRow)) : null].filter(Boolean));
   const sp = await speedCard();

@@ -150,7 +150,7 @@ func (s *Server) carName() string {
 // the energy they added, so it follows what you really paid. With no priced session it is the home price, else 0.
 func (s *Server) periodKwhPrice(from, to int64) float64 {
 	var cost, kwh float64
-	if ss, err := s.chargeSessions(100000); err == nil {
+	if ss, err := s.chargeSessions(0); err == nil {
 		for _, c := range ss {
 			if c.StartTS < from || c.StartTS >= to || c.Cost == nil || c.AddedKwh == nil || *c.AddedKwh <= 0 {
 				continue

@@ -38,7 +38,7 @@ async function refreshApp(btn, msg) {
 // These choices apply to this device only.
 export default async function display(root, _a, session) {
   const msg = h('p', { class: 'muted', role: 'status' });
-  const btn = h('button', { onclick: () => refreshApp(btn, msg) }, 'Refresh the app');
+  const btn = h('button', { class: 'sec', onclick: () => refreshApp(btn, msg) }, 'Refresh the app');
   const server = session && session.about ? session.about.version : '';
   const stale = server && loadedVersion !== server;
   const now = autoTheme();

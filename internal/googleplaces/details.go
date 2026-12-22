@@ -46,7 +46,7 @@ func Details(ctx context.Context, hc *http.Client, base, key, name string, lat, 
 	req.Header.Set("X-Goog-FieldMask", "places.displayName,places.formattedAddress,places.businessStatus,places.regularOpeningHours.weekdayDescriptions,places.currentOpeningHours.openNow,places.websiteUri,places.googleMapsUri")
 	resp, err := hc.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, unreached(err)
 	}
 	defer resp.Body.Close()
 	var out struct {

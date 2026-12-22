@@ -1,4 +1,4 @@
-import { h, chip, when, ago } from '../ui.js';
+import { h, chip, when, ago, num } from '../ui.js';
 import { api } from '../api.js';
 
 // Parked watch (experimental): jolts and alarms on a parked car, and how often the car reports at all.
@@ -16,7 +16,7 @@ export default async function parkedwatch(root, _a, session) {
         h('p', {}, d.on ? chip('ok', `Watching: bump level ${d.level} m/s²`) : chip('work', 'Switched off in Settings'), ' ',
           h('span', { class: 'muted' }, 'Turn on the alerts under More, Notifications (Bump while parked, Car alarm). Change the level in More, Settings.')),
         h('div', { class: 'grid' },
-          h('div', { class: 'stat' }, h('div', { class: 'v' }, String(st.checked)), h('div', { class: 'l' }, `parked readings checked${st.since ? ` since ${when(st.since)}` : ''}`)),
+          h('div', { class: 'stat' }, h('div', { class: 'v' }, num(st.checked, 0)), h('div', { class: 'l' }, `parked readings checked${st.since ? ` since ${when(st.since)}` : ''}`)),
           h('div', { class: 'stat' }, h('div', { class: 'v' }, st.maxSeen ? `${st.maxSeen.toFixed(2)}` : '—'), h('div', { class: 'l' }, st.maxTs ? `strongest m/s², ${ago(st.maxTs)}` : 'strongest motion seen (m/s²)'))),
         admin ? h('p', {}, h('button', { class: 'sec', onclick: async () => { if (confirm('Clear the totals and the list and start again?')) { await api('/api/parked-watch/reset', { method: 'POST' }); load(); } } }, 'Start a fresh trial')) : null),
       h('section', { class: 'card' }, h('h2', {}, 'What it noticed'),

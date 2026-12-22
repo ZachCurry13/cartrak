@@ -49,6 +49,19 @@ func TestIntegrationsListEveryServiceAndTestAKey(t *testing.T) {
 		t.Fatalf("no %s card", id)
 		return -1
 	}
+	fields := map[string]bool{}
+	for _, group := range []string{"", "charging"} { // the two lists the page reads
+		for _, sv := range srv.settingsView(group) {
+			fields[sv.Key] = true
+		}
+	}
+	for _, it := range srv.integrations() {
+		for _, k := range it.Keys {
+			if !fields[k] {
+				t.Errorf("the card %q has no field for %s", it.Name, k)
+			}
+		}
+	}
 	o := get()
 	if o.Items[find(o, "ea")].State != "off" || o.Items[find(o, "ea")].Testable || o.Items[find(o, "weather")].State != "off" {
 		t.Fatalf("nothing is on yet: %+v", o.Items)
@@ -76,7 +89,7 @@ func TestIntegrationsListEveryServiceAndTestAKey(t *testing.T) {
 	if c, _ := do(t, admin, "POST", ts.URL+"/api/integrations/test", `{"id":"nope"}`, xh); c != 400 {
 		t.Fatalf("an unknown service gave %d", c)
 	}
-	if _, b := do(t, admin, "GET", ts.URL+"/api/integrations/attention", "", nil); !strings.Contains(b, `"attention":`) || !strings.Contains(b, `failed its last test`) {
+	if _, b := do(t, admin, "GET", ts.URL+"/api/integrations/attention", "", nil); !strings.Contains(b, `"attention":`) || !strings.Contains(b, `did not work last time`) {
 		t.Fatalf("the dot says why: %s", b)
 	}
 }

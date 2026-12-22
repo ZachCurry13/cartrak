@@ -3,9 +3,8 @@ import { api } from '../api.js';
 import { createMap, mapConfig } from '../map.js';
 import { effSpan, kwhText } from '../energy.js';
 import { shareCard } from '../sharecard.js';
-import { hm } from '../format.js';
+import { hm, money, plural } from '../format.js';
 
-const money = (cur, v) => `${cur}${v.toFixed(2)}`;
 
 // Several trips as one: totals, the legs, the stops between them, what it used and what charging cost.
 export default async function journey(root, args, session) {
@@ -23,14 +22,14 @@ export default async function journey(root, args, session) {
     const save = h('button', { class: 'sec', onclick: async () => { await api(`/api/journeys/${id}`, { method: 'PATCH', body: { name: name.value } }); load(); } }, 'Save name');
     const map = mc.enabled ? createMap(mc, { height: 320 }) : null;
     box.replaceChildren(
-      h('div', { class: 'page-title' }, h('h2', {}, d.journey.name), chip('work', `${s.trips} trips`)),
-      h('p', { class: 'muted' }, `${when(s.startTs)} to ${when(s.endTs)}`),
+      h('div', { class: 'page-title' }, h('h2', {}, d.journey.name), chip('work', plural(s.trips, 'trip'))),
+      h('p', { class: 'muted' }, `${when(s.startTs, s.tz)} to ${when(s.endTs, s.tz)}`),
       h('section', { class: 'card' }, h('div', { class: 'grid' },
         stat('Distance', dist(s.distanceKm, 1)), stat('Driving time', hm(s.movingSec)), stat('Elapsed', hm(s.elapsedSec)),
         ...(s.kwhUsed != null ? [stat('Energy used', `${s.kwhEstimated ? '≈ ' : ''}${kwhText(s.kwhUsed)}`), stat('Efficiency', effSpan(s.distanceKm, s.kwhUsed))] : []),
         ...(s.chargedKwh > 0 ? [stat('Charged on the way', kwhText(s.chargedKwh))] : []),
         ...(s.cost != null ? [stat(s.costEstimate ? 'Cost (estimate)' : 'Charging cost', money(cur, s.cost))] : []))),
-      s.cost == null ? h('p', { class: 'muted' }, 'Add your price per kWh in More, Settings to see what this journey cost.') : s.costEstimate ? h('p', { class: 'muted' }, 'No priced charging sessions were recorded, so the cost is the energy used (plus charging losses) at your price per kWh.') : null,
+      s.cost == null ? h('p', { class: 'muted' }, 'Add your price per kWh under ', h('a', { href: '#/charging-settings' }, 'Charging settings'), ' to see what this journey cost.') : s.costEstimate ? h('p', { class: 'muted' }, 'No priced charging sessions were recorded, so the cost is the energy used (plus charging losses) at your price per kWh.') : null,
       map ? h('section', { class: 'card' }, h('h2', {}, 'Route'), map.el) : null,
       h('section', { class: 'card' }, h('h2', {}, 'Legs and stops'),
         ...d.trips.flatMap((t, i) => {

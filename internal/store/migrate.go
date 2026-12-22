@@ -53,6 +53,7 @@ func migrate(db *sql.DB) error {
 			}
 		}
 	}
+	addSlimIndex(db) // after the columns it names exist
 	return nil
 }
 

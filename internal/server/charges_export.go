@@ -14,7 +14,7 @@ import (
 // exportChargesCSV is every charging session as a spreadsheet: energy added, what the charger reported, the
 // efficiency where known, where it was, and the cost.
 func (s *Server) exportChargesCSV(w http.ResponseWriter, r *http.Request) {
-	ss, err := s.chargeSessions(1000)
+	ss, err := s.chargeSessions(0)
 	if err != nil {
 		fail(w, 500, "db error")
 		return

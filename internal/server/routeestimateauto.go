@@ -20,7 +20,7 @@ func (s *Server) autoRoutesOn() bool { return s.core().GetKV(autoRoutesKey) == "
 // pendingRoutes lists the older trips that are still a straight line and could get an estimated road, newest first.
 func (s *Server) pendingRoutes() []*store.Trip {
 	have := s.S.RouteEstimateIDs()
-	list, err := s.S.ListTrips(store.TripFilter{Limit: 300})
+	list, err := s.S.ListTrips(store.TripFilter{All: true})
 	if err != nil {
 		return nil
 	}
@@ -41,9 +41,12 @@ func (s *Server) estimateRound(ctx context.Context, gap time.Duration) int {
 		return 0
 	}
 	n := 0
-	for i, t := range s.pendingRoutes() {
-		if i >= autoRoutesBatch {
+	for _, t := range s.pendingRoutes() {
+		if n >= autoRoutesBatch {
 			break
+		}
+		if s.failedLately(t.ID) {
+			continue // it must not hold up the trips behind it
 		}
 		s.estimateFor(t, true)
 		n++

@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { withCar } from '../car.js';
 import { runControls, standardTab, customTab, download } from '../reportbuilder.js';
 import { reportEditor } from '../reporteditor.js';
+import { money, plural } from '../format.js';
 
 const tile = (href, title, text, extra) => h('a', { class: 'card cardlink', href, style: 'margin:0' },
   h('b', {}, title), h('div', { class: 'muted' }, text), extra ? h('div', { style: 'margin-top:6px' }, extra) : null);
@@ -16,9 +17,9 @@ export default async function reports(root, _a, session) {
   const W = carWords(session);
   const admin = session.me.role === 'admin';
   const [year, sum, opts] = await Promise.all([api('/api/report/year').catch(() => null), api('/api/charges/summary').catch(() => null), api('/api/reports/options')]);
-  const yearLine = year && year.driving ? `${dist(year.odometerKm || year.driving.km, 0)} in ${year.driving.trips} trips so far` : W.year;
+  const yearLine = year && year.driving ? `${dist(year.odometerKm || year.driving.km, 0)} in ${plural(year.driving.trips, 'trip')} so far` : W.year;
   const m = sum && sum.thisMonth;
-  const monthLine = m && m.kwh > 0 ? `${num(m.kwh, 0, ' kWh')} charged this month${m.cost > 0 ? `, ${sum.currency}${m.cost.toFixed(2)}` : ''}` : 'Cost and energy by month, and by where you charge';
+  const monthLine = m && m.kwh > 0 ? `${num(m.kwh, 0, ' kWh')} charged this month${m.cost > 0 ? `, ${money(sum.currency, m.cost)}` : ''}` : 'Cost and energy by month, and by where you charge';
 
   const builder = h('section', { class: 'card' });
   const controls = runControls(opts.categories, W.fuel);
@@ -30,7 +31,7 @@ export default async function reports(root, _a, session) {
     for (let i = 0; i < 80; i++) {
       const r = await api(`/api/reports/lookup?${p}`, { method: 'POST' }).catch((e) => ({ pending: 0, error: e.message }));
       if (!r.pending) return r.error ? `Some places could not be named (${r.error}). They are left blank.` : '';
-      status.textContent = `Looking up the cities of ${r.pending} places…`;
+      status.textContent = `Looking up the cities of ${plural(r.pending, 'place')}…`;
       if (!r.looked) return `${r.pending} places could not be named${r.error ? ` (${r.error})` : ''}. They are left blank.`;
     }
     return '';

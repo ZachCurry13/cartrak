@@ -37,6 +37,7 @@ func TestChargingSessionsShowEnergyAndTheOwnerCanMarkHome(t *testing.T) {
 		AddedKwh *float64 `json:"addedKwh"`
 		Where    string   `json:"where"`
 		Kind     string   `json:"kind"`
+		TZ       string   `json:"tz"`
 	}
 	list := func() []sess {
 		code, b := do(t, admin, "GET", ts.URL+"/api/charges", "", nil)
@@ -47,6 +48,9 @@ func TestChargingSessionsShowEnergyAndTheOwnerCanMarkHome(t *testing.T) {
 		return out
 	}
 	got := list()
+	if len(got) == 2 && got[0].TZ == "" {
+		t.Fatalf("a charging session says which time zone its times are in, as a trip does: %+v", got[0])
+	}
 	if len(got) != 2 || got[0].AddedKwh == nil || math.Abs(*got[0].AddedKwh-18) > 1e-6 || got[0].Where != "" {
 		t.Fatalf("before home is known the place is unknown: %+v", got)
 	}

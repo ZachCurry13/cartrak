@@ -77,7 +77,7 @@ func Chargers(ctx context.Context, hc *http.Client, base, key string, lat, lon, 
 	req.Header.Set("X-Goog-FieldMask", "places.displayName,places.formattedAddress,places.location,places.evChargeOptions")
 	resp, err := hc.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("Google could not be reached")
+		return nil, unreached(err)
 	}
 	defer resp.Body.Close()
 	var out struct {

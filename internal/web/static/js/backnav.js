@@ -11,6 +11,8 @@ const load = () => { try { const v = JSON.parse(sessionStorage.getItem(KEY)); if
 const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ stack, titles })); } catch (e) { /* ignore */ } };
 const here = () => location.hash || '#/';
 const name = (hash) => TABS[hash] || titles[hash] || '';
+// What a tab page is called: Home and Live have no heading of their own, only cards with one.
+export const tabName = () => TABS[here()] || '';
 
 // Called once as the app starts, and again by every change of page.
 function arrive() {

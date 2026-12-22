@@ -8,7 +8,7 @@ export async function suggestionsCard(reload) {
   const row = (s) => {
     const name = h('input', { placeholder: 'Name, for example Gym', maxlength: 40, 'aria-label': 'Name for this place', style: 'flex:1 1 10em;min-width:0' });
     const msg = h('span', { class: 'muted', role: 'status' });
-    const add = h('button', { type: 'button', onclick: async () => {
+    const add = h('button', { class: 'sec', type: 'button', onclick: async () => {
       if (!name.value.trim()) { msg.textContent = 'Type a name first.'; return; }
       add.disabled = true;
       try { await api('/api/named-places', { method: 'POST', body: { name: name.value.trim(), lat: s.lat, lon: s.lon } }); reload(); } catch (e) { msg.textContent = e.message; add.disabled = false; }

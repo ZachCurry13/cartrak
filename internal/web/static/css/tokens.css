@@ -1,6 +1,6 @@
 /* THE design tokens: the one file to edit when the design language changes (see docs/DESIGN.md).
-   Shape, type, space, motion and state live here. The theme colours (--bg, --card, --accent ...) live in look.css and are set
-   by the season code; everything here that needs a colour derives it from those. Components (material.css) only use var(--...). */
+   Shape, type, space, motion and state live here. The theme colors (--bg, --card, --accent ...) live in look.css and are set
+   by the season code; everything here that needs a color derives it from those. Components (material.css) only use var(--...). */
 :root{
   /* shape: corner radii, small to large */
   --r-xs:8px;--r-sm:12px;--r-md:20px;--r-lg:28px;--r-full:999px;

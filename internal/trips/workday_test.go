@@ -111,3 +111,16 @@ func TestADayOffIsPersonalEvenOnAWorkWeekday(t *testing.T) {
 		t.Fatalf("the same day not listed stays work: %q %v", c, ok)
 	}
 }
+
+func TestADayOffIsPersonalEvenWhenTheCarsLastPositionIsNotKnown(t *testing.T) {
+	last := trip(tuesday, 8, 8.5, false, Work)
+	last.EndLat, last.EndLon = nil, nil
+	w := workDays
+	if c, ok := workDayCategory(w, homeAt, time.UTC, []*store.Trip{last}, at(tuesday, 10)); ok {
+		t.Fatalf("on a work day the rule has nothing to say then: %q", c)
+	}
+	w.Off = map[string]bool{"2026-10-27": true}
+	if c, ok := workDayCategory(w, homeAt, time.UTC, []*store.Trip{last}, at(tuesday, 10)); !ok || c != Personal {
+		t.Fatalf("a day off must not fall through to a time rule that says work: %q %v", c, ok)
+	}
+}

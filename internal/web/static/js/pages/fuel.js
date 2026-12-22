@@ -1,6 +1,7 @@
 import { h, when, pct } from '../ui.js';
 import { api } from '../api.js';
 import { volText, priceText, economy, volUnit, toDisplayVol, fromDisplayVol, toDisplayPrice, fromDisplayPrice } from '../fuelunits.js';
+import { money } from '../format.js';
 
 // Fuel, for a gas or hybrid car: the fill-ups, what each cost, and the tank size CarTrak works out from them. A jump in the fuel
 // gauge is noticed as a fill-up; you enter the gallons and the price per gallon each time.
@@ -64,7 +65,7 @@ function fillRow(f, cur, admin, reload) {
   return h('div', { class: 'row', style: 'align-items:flex-start;flex-wrap:wrap' },
     h('span', { class: 'grow', style: 'flex-basis:12em;min-width:0' }, h('b', {}, volText(f.gallons)), ' ', h('span', { class: 'muted' }, f.pricePerGal != null ? priceText(cur, f.pricePerGal) : 'no price'),
       h('div', { class: 'muted' }, `${when(f.ts)}${f.startPct || f.endPct ? ` · ${pct(f.startPct)} → ${pct(f.endPct)}` : ''}`), eco ? h('div', { class: 'muted' }, eco) : null, vsArea(f) ? h('div', { class: 'muted' }, vsArea(f)) : null),
-    h('span', {}, f.cost != null ? h('b', {}, `${cur}${f.cost.toFixed(2)}`) : null), del);
+    h('span', {}, f.cost != null ? h('b', {}, money(cur, f.cost)) : null), del);
 }
 
 export default async function fuel(root, _a, session) {
@@ -81,9 +82,9 @@ export default async function fuel(root, _a, session) {
         ? [h('p', { class: 'bigfig' }, h('b', {}, volText(d.tankGal)), ' ', h('span', { class: 'muted' }, `worked out from ${d.tankFills} fill-up${d.tankFills === 1 ? '' : 's'}`)),
           h('p', { class: 'muted' }, 'It turns the fuel gauge into gallons: how much each drive burned and what it cost. It gets better with every fill-up that starts well below full.')]
         : h('p', { class: 'muted' }, 'Not known yet. When the fuel gauge jumps up, CarTrak keeps a fill-up and asks how many gallons you put in and what a gallon cost. From the gallons and how far the gauge climbed it works out the size of the tank. Until then trips show how far a full tank would go.')),
-      m ? card('This month', h('div', { class: 'bigfig' }, h('div', {}, h('b', {}, `${cur}${m.cost.toFixed(2)}`), h('span', {}, `${m.fills} fill-up${m.fills === 1 ? '' : 's'}`)),
+      m ? card('This month', h('div', { class: 'bigfig' }, h('div', {}, h('b', {}, money(cur, m.cost)), h('span', {}, `${m.fills} fill-up${m.fills === 1 ? '' : 's'}`)),
         h('div', {}, h('b', {}, volText(m.gallons)), h('span', {}, 'bought')), h('div', {}, h('b', {}, m.gallons > 0 ? priceText(cur, m.cost / m.gallons) : '—'), h('span', {}, 'average price'))),
-        h('p', { class: 'muted', style: 'margin-top:8px' }, d.months.length > 1 ? `Last month: ${cur}${d.months[1].cost.toFixed(2)} for ${volText(d.months[1].gallons)}.` : ''),
+        h('p', { class: 'muted', style: 'margin-top:8px' }, d.months.length > 1 ? `Last month: ${money(cur, d.months[1].cost)} for ${volText(d.months[1].gallons)}.` : ''),
         h('p', {}, h('a', { href: '#/analytics/fuel' }, 'Fuel in Insights'))) : null,
       admin ? card('Add one', addForm(draw)) : null,
       fills.length ? card('Fill-ups', ...fills.slice().map((f) => fillRow(f, cur, admin, draw))) : h('p', { class: 'muted' }, 'No fill-ups yet.'),

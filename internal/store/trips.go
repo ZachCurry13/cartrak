@@ -97,10 +97,11 @@ func (s *Store) SetTripCategory(id int64, cat, notes string) error {
 }
 
 type TripFilter struct {
-	From, To int64
-	Category string
-	Limit    int
-	All      bool // every matching trip, for analysis that looks at the whole history (Limit is ignored)
+	From, To  int64
+	Category  string
+	Unlabeled bool // only finished trips that no rule matched and nobody labeled
+	Limit     int  // 0 means the newest 200
+	All       bool // every matching trip, for analysis that looks at the whole history (Limit is ignored)
 }
 
 func (s *Store) ListTrips(f TripFilter) ([]*Trip, error) {
@@ -118,10 +119,13 @@ func (s *Store) ListTrips(f TripFilter) ([]*Trip, error) {
 		q = append(q, `AND category=?`)
 		a = append(a, f.Category)
 	}
+	if f.Unlabeled {
+		q = append(q, `AND category_source='default' AND open=0`)
+	}
 	q = append(q, `ORDER BY start_ts DESC LIMIT ?`)
 	if f.All {
 		f.Limit = -1 // no limit
-	} else if f.Limit <= 0 || f.Limit > 1000 {
+	} else if f.Limit <= 0 { // asking for a lot must not quietly return a few
 		f.Limit = 200
 	}
 	a = append(a, f.Limit)

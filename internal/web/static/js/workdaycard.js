@@ -28,5 +28,5 @@ export async function workDayCard() {
     h('p', { class: 'seg' }, ...boxes),
     h('p', {}, 'Getting home for lunch and leaving again within ', stay, ' minutes is still the same work day.'),
     h('p', {}, h('label', { for: 'wd-off' }, 'Days off (holidays): trips on these dates are personal'), off, h('span', { class: 'muted' }, 'Year-month-day, separated by commas.')),
-    h('p', {}, h('button', { onclick: save }, 'Save')), msg);
+    h('p', {}, h('button', { class: 'sec', onclick: save }, 'Save')), msg);
 }

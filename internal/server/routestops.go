@@ -44,11 +44,7 @@ func cleanStops(in []store.Via) ([]store.Via, bool) {
 		if v.Lat < -90 || v.Lat > 90 || v.Lon < -180 || v.Lon > 180 || (v.Lat == 0 && v.Lon == 0) {
 			return nil, false
 		}
-		name := strings.TrimSpace(v.Name)
-		if len(name) > 60 {
-			name = name[:60]
-		}
-		out = append(out, store.Via{Name: name, Lat: v.Lat, Lon: v.Lon})
+		out = append(out, store.Via{Name: clip(strings.TrimSpace(v.Name), 60), Lat: v.Lat, Lon: v.Lon})
 	}
 	return out, true
 }

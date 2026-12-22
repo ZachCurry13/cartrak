@@ -1,7 +1,9 @@
 package insights
 
 import (
+	"encoding/json"
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -45,5 +47,12 @@ func TestEfficiencyByMonthTemperatureAndBestAndWorstTrips(t *testing.T) {
 	few := Build(ts[:3], nil, temps, time.UTC)
 	if len(few.Best) != 0 {
 		t.Fatal("too few trips to rank")
+	}
+}
+
+func TestAFewTripsGiveEmptyListsTheEfficiencyPageCanRead(t *testing.T) {
+	b, _ := json.Marshal(Build(nil, nil, nil, time.UTC))
+	if strings.Contains(string(b), "null") {
+		t.Fatalf("a list that is null stops the page: %s", b)
 	}
 }

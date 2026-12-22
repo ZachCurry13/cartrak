@@ -1,6 +1,6 @@
 import { h, dist } from './ui.js';
 import { catColor, catLabel } from './categories.js';
-import { hm } from './format.js';
+import { hm, plural } from './format.js';
 
 const share = (part, total) => (total > 0 ? (part / total) * 100 : 0);
 
@@ -18,6 +18,6 @@ export function categoryShare(s, picker) {
     ...rows.map((r) => h('div', { class: 'row', style: 'align-items:baseline;gap:8px' },
       h('span', { style: `flex:0 0 10px;height:10px;border-radius:50%;background:${catColor(r.key)}` }),
       h('div', { class: 'grow', style: 'min-width:0' }, h('b', {}, `${catLabel(r.key)} ${Math.round(share(r.distanceKm, km))}%`),
-        h('div', { class: 'muted' }, `${dist(r.distanceKm, 0)} · ${r.trips} trip${r.trips === 1 ? '' : 's'} (${Math.round(share(r.trips, trips))}%)${sec > 0 && r.seconds ? ` · ${hm(r.seconds)} driving (${Math.round(share(r.seconds, sec))}%)` : ''}`)))),
+        h('div', { class: 'muted' }, `${dist(r.distanceKm, 0)} · ${plural(r.trips, 'trip')} (${Math.round(share(r.trips, trips))}%)${sec > 0 && r.seconds ? ` · ${hm(r.seconds)} driving (${Math.round(share(r.seconds, sec))}%)` : ''}`)))),
     h('p', { class: 'muted' }, 'The percentage is the share of the distance in the range you chose above. The brackets are the share of trips and of the time spent driving.'));
 }

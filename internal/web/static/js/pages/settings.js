@@ -5,6 +5,7 @@ import { forgetOffline } from '../offlinestore.js';
 import { notices } from '../notice.js';
 import { buildIndex, search } from '../searchindex.js';
 import { isFuelCar } from '../navlayout.js';
+import { attentionReasons } from '../attention.js';
 
 // The More page: a short, grouped menu. Each row opens its own page.
 // Signing out takes two taps, a few seconds apart, so a stray tap never does it.
@@ -39,6 +40,8 @@ export default async function settings(root, _a, session) {
 
   const remoteChip = remote && (remote.status.state === 'connected' ? chip('ok', 'On') : remote.enabled ? chip('bad', remote.status.state === 'not-installed' ? 'Unavailable' : 'Connecting') : chip('work', 'Off'));
 
+  const days = [item('#/day', 'Day view', 'All of a day on one map: every trip and the stops between them'), item('#/stops', 'Work stops', 'How long the car sat at a customer between two trips')];
+
   root.append(
     h('div', { class: 'page-title' }, h('h2', {}, 'More')),
     h('div', { class: 'profile' },
@@ -51,13 +54,18 @@ export default async function settings(root, _a, session) {
         group('Reports', item('#/analytics', 'Insights', 'Wrapped, everywhere you have been, achievements and charts'), item('#/reports', 'Reports', 'Year in review, statistics, efficiency, mileage and exports'),
           item('#/trophies', 'Trophies', 'Your collection, with what is still to earn'),
           isFuelCar(session) ? item('#/fuel', 'Fuel', 'Fill-ups, price per gallon and the size of the tank') : null),
+        group('The car', item('#/live', 'Live', 'One screen that follows the car: driving, charging or parked'),
+          admin ? item('#/health', 'Health', 'Batteries, tires, trouble codes and parked drain') : null,
+          admin ? item('#/data', 'Data', 'Everything the car reports, in plain words') : null,
+          item('#/tires', 'Tires', 'Your tire sets, and the pressure with the best range')),
         !admin && session.me.ownCar ? group('Cars', item('#/cars', 'Cars', `${session.cars.length} ${session.cars.length === 1 ? 'car' : 'cars'}`)) : null,
         admin ? group('Connections',
           item('#/ford', 'Ford connection', p.linked ? `Updated ${ago(p.lastOk)}` : 'Not linked yet', chip(p.linked ? 'ok' : 'bad', p.linked ? 'Linked' : 'Not linked')),
+          item('#/integrations', 'Integrations', 'Maps, weather, gas prices, Google Places, the calendar and the lists CarTrak downloads', attentionReasons().length ? chip('bad', 'Check') : null),
           site ? item(remote && remote.connectorUpdate ? '#/remote/connector' : '#/remote', 'Remote access', remote && remote.connectorUpdate ? 'A newer Cloudflare connector is available' : 'Cloudflare tunnel for use away from home', remoteChip) : null,
           admin ? item('#/phone', 'Phone tracking', 'Automatic trip start and a finer route from your phone', phones && phones.devices.length ? chip('ok', String(phones.devices.length)) : chip('work', 'Optional')) : null) : null,
-        admin ? group('Trips', item('#/plan', 'Road-trip planner', W.plan), item('#/maintenance', 'Maintenance', 'Service reminders by distance or time'), item('#/places', 'Places', 'Name Home, the office and other places'), item('#/insights', 'Efficiency details', W.insights), item('#/year', 'Year in review', W.year), item('#/history', 'History', W.history), item('#/stats', 'Statistics', W.stats), item('#/time', 'Time', W.time), item('#/parkedwatch', 'Parked watch', 'Bumps and alarms on a parked car (experimental)'), item('#/rules', 'Trip rules', 'Label trips work or personal automatically'),
-          admin ? item('#/mileage', 'Mileage log', 'Copy a business mileage log by week') : null) : group('Trips', item('#/plan', 'Road-trip planner', W.plan), item('#/insights', 'Efficiency details', W.insights), item('#/year', 'Year in review', W.year), item('#/history', 'History', W.history), item('#/stats', 'Statistics', W.stats), item('#/time', 'Time', W.time)),
+        admin ? group('Trips', ...days, item('#/plan', 'Road-trip planner', W.plan), item('#/maintenance', 'Maintenance', 'Service reminders by distance or time'), item('#/places', 'Places', 'Name Home, the office and other places'), item('#/insights', 'Efficiency details', W.insights), item('#/year', 'Year in review', W.year), item('#/history', 'History', W.history), item('#/stats', 'Statistics', W.stats), item('#/time', 'Time', W.time), item('#/parkedwatch', 'Parked watch', 'Bumps and alarms on a parked car (experimental)'), item('#/rules', 'Trip rules', 'Label trips work or personal automatically'),
+          admin ? item('#/mileage', 'Mileage log', 'Copy a business mileage log by week') : null) : group('Trips', ...days, item('#/plan', 'Road-trip planner', W.plan), item('#/insights', 'Efficiency details', W.insights), item('#/year', 'Year in review', W.year), item('#/history', 'History', W.history), item('#/stats', 'Statistics', W.stats), item('#/time', 'Time', W.time)),
         group('This device', item('#/display', 'Display and data', 'Units, theme, trip times, data use'),
           item('#/notifications', 'Notifications', (W.fuel ? 'Alerts for fuel, tires, trips and more' : 'Alerts for charging, tires, trips and more')))),
       h('div', {},

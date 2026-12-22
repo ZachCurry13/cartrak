@@ -15,7 +15,7 @@ async function finish() {
   if (!has('code') && !has('error')) {
     show(h('div', { class: 'banner' }, h('b', {}, 'Ford sent you back without a code.'),
       h('p', {}, names.length ? `Ford sent these fields: ${names.join(', ')}.` : 'Ford sent no fields at all.'),
-      h('p', { class: 'muted' }, 'Start again from More → Connect Ford. If it keeps happening, check that the redirect URL in CarTrak matches the one registered on your Ford app exactly.'),
+      h('p', { class: 'muted' }, 'Start again from More → Ford connection → Connect Ford. If it keeps happening, check that the redirect URL in CarTrak matches the one registered on your Ford app exactly.'),
       h('a', { class: 'btn', href: '/#/connect' }, 'Back to Connect Ford')));
     return;
   }
@@ -33,7 +33,7 @@ async function finish() {
     setTimeout(() => location.replace('/#/'), 2500);
   } else if (r.status === 401) {
     show(h('div', { class: 'banner' }, h('b', {}, 'Sign in to CarTrak first. '),
-      'This browser is not signed in to CarTrak. Sign in as admin, then either press Connect Ford again, or paste the address of this page into More → Connect Ford, step 2 (copy it from the address bar first).',
+      'This browser is not signed in to CarTrak. Sign in as admin, then either press Connect Ford again, or paste the address of this page into More → Ford connection → Connect Ford, step 2 (copy it from the address bar first).',
       h('p', {}, h('a', { class: 'btn', href: '/' }, 'Open CarTrak'))));
   } else {
     show(h('div', { class: 'banner' }, h('b', {}, 'Could not finish connecting. '), body.error || `HTTP ${r.status}`,

@@ -117,6 +117,14 @@ func (s *Server) recordedPoints(t *store.Trip) []routeest.Point {
 	return recorded
 }
 
+// failedLately says whether the road of a trip was asked for within the last hour and did not come.
+func (s *Server) failedLately(id int64) bool {
+	s.routeMu.Lock()
+	defer s.routeMu.Unlock()
+	f, bad := s.routeFail[id]
+	return bad && time.Since(f.At) < time.Hour
+}
+
 // estimateFor is the estimated road for a finished trip that has no phone GPS track. It uses the kept estimate when there
 // is one. With fetch set, and the lookup switched on, it asks the routing service and keeps the answer; a failure is
 // remembered for an hour so a page view never keeps hammering the service.
@@ -134,12 +142,9 @@ func (s *Server) estimateFor(t *store.Trip, fetch bool) *estimateOut {
 	if !fetch || !s.routeLookupOn() || t.DistanceKm < 0.5 || s.hasPhoneTrack(t) {
 		return nil
 	}
-	s.routeMu.Lock()
-	if f, bad := s.routeFail[t.ID]; bad && time.Since(f.At) < time.Hour {
-		s.routeMu.Unlock()
+	if s.failedLately(t.ID) {
 		return nil
 	}
-	s.routeMu.Unlock()
 	recorded := s.recordedPoints(t)
 	fail := func(f routeFailure) *estimateOut {
 		f.At = time.Now()

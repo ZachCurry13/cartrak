@@ -26,7 +26,7 @@ func (s *Server) stretchPrice(st store.TimeOff) *float64 {
 	b, e2 := time.ParseInLocation("2006-01-02", st.To, loc)
 	if e1 == nil && e2 == nil {
 		var cost, kwh float64
-		if ss, _, err := s.chargeSessionsEff(1000); err == nil {
+		if ss, _, err := s.chargeSessionsEff(0); err == nil {
 			for _, c := range ss {
 				if c.Open || c.Cost == nil || c.WallKwh == nil || c.StartTS < a.Unix() || c.StartTS >= b.AddDate(0, 0, 1).Unix() {
 					continue
@@ -64,7 +64,7 @@ func (s *Server) dayCosts(sum *daySummary, day time.Time, used, usedKm float64, 
 	from, _ := time.ParseInLocation("2006-01-02", st.From, loc)
 	to, _ := time.ParseInLocation("2006-01-02", st.To, loc)
 	end := min(to.AddDate(0, 0, 1).Unix(), time.Now().Unix())
-	ts, _ := s.S.ListTrips(store.TripFilter{From: from.Unix(), To: end, Limit: 2000})
+	ts, _ := s.S.ListTrips(store.TripFilter{From: from.Unix(), To: end, All: true})
 	capacity := s.capacityKwh()
 	out := &tripSoFar{Label: st.Label, From: st.From, To: st.To, Base: b.Name}
 	var kwh, km float64

@@ -88,7 +88,7 @@ func (s *Server) detectRedirect(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	res, err := s.detect(ctx, r)
 	if err != nil {
-		fail(w, 502, "Could not reach Ford to check: "+err.Error())
+		fail(w, upstreamFailed, "Could not reach Ford to check: "+err.Error())
 		return
 	}
 	ok(w, res)

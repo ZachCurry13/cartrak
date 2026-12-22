@@ -13,7 +13,7 @@ import (
 
 func (s *Server) exportCSV(w http.ResponseWriter, r *http.Request) {
 	f := tripFilter(r)
-	f.Limit = 1000
+	f.All = true
 	ts, err := s.S.ListTrips(f)
 	if err != nil {
 		fail(w, 500, "db error")

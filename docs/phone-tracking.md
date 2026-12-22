@@ -88,7 +88,7 @@ A phone that reports traveling faster than walking pace also makes CarTrak check
 
 ## Privacy and housekeeping
 - Tokens are stored only as a hash. Removing a phone makes its token stop working at once; points it already sent are kept.
-- Location points are stored in your CarTrak database only. To delete old points automatically set **Delete phone GPS points after (days)** in Admin settings (or `CARTRAK_TRACK_KEEP_DAYS`). It is empty by default, which keeps everything. Trips are never deleted by it.
+- Location points are stored in your CarTrak database only. To delete old points automatically set **Delete phone GPS points after (days)** under More, Settings (or `CARTRAK_TRACK_KEEP_DAYS`). It is empty by default, which keeps everything. Trips are never deleted by it.
 - Five wrong tokens from one address lock it out for a minute, and each phone is limited to 300 messages a minute.
 
 ## Troubleshooting

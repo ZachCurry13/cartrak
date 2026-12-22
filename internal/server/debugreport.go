@@ -28,11 +28,7 @@ func allFields(extra json.RawMessage) []string {
 		if containsAny(strings.ToLower(k), neverWords) {
 			continue
 		}
-		val := strings.ReplaceAll(strings.TrimSpace(toString(v)), "\n", " ")
-		if len(val) > 60 {
-			val = val[:60]
-		}
-		out = append(out, k+" = "+val)
+		out = append(out, k+" = "+clip(strings.ReplaceAll(strings.TrimSpace(toString(v)), "\n", " "), 60))
 	}
 	sort.Strings(out)
 	if len(out) > 800 {

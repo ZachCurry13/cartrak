@@ -20,7 +20,7 @@ by hand or with rules like "Mon-Fri 8am-5pm is work".
 - A full-screen **Live view** and **Road trip mode** for fast updates while driving, with pushed updates instead of polling
 - A per-device **Data saver** mode for limited plans, and layouts for phone, tablet and desktop
 - Getting-started guide, the version shown in the app, update notices, and the changelog built in
-- Settings in an **Admin page** in the app, or in `config.yaml`, or environment variables
+- Settings on a **page in the app**, or in `config.yaml`, or environment variables
 - Built-in login with admin and read-only viewer roles (viewers get a simpler set of tabs and menu)
 - **Seasonal themes**: Halloween, Thanksgiving, Christmas, New Year, Valentine's, St. Patrick's, Easter and the Fourth of July, each with its own colors and a little effect, a birthday theme on you, and CarTrak blue the rest of the year (or when you turn themes off)r own birthday, and holiday touches on friendly alerts ([details](docs/live-and-data-saver.md#seasonal-themes))
 - **Insights**: Wrapped for a month or the year with a shareable infographic, every route you drove glowing on a map, achievements, where every kWh went, and charts of charging, driving and the battery ([details](docs/insights.md))
@@ -30,7 +30,7 @@ by hand or with rules like "Mon-Fri 8am-5pm is work".
 - **Weather** along each trip (wind, rain, snow) to explain why a trip used more energy, from a free weather service you switch on yourself
 - **Integrations**: every outside service (Ford, maps, weather, gas prices, chargers and more) in one place, with its keys, what it sends and a test button ([details](docs/integrations.md))
 - **Long trips**: give a destination, the longest leg and the longest day, and CarTrak picks Superchargers your car can use and splits the trip into days
-- **Paste a list of companies** into the route planner: names are matched to your saved places or found by address search, the ones you pick are remembered by account number (and recognised by name), listed under **Your accounts** to change or forget, and the round trip is planned
+- **Paste a list of companies** into the route planner: names are matched to your saved places or found by address search, the ones you pick are remembered by account number (and recognized by name), listed under **Your accounts** to change or forget, and the round trip is planned
 - **Calendar link**: paste your calendar's private ICS address and Home lists today's appointments, the planner fills them in as stops, trips that go to them are named after them, and an evening alert says what tomorrow holds ([details](docs/calendar-and-weather.md))
 - **Weather warnings** from the National Weather Service (winter storms, ice, floods, high wind) where the car is, on a planned route and at tomorrow's appointments
 - **Free plugs now**: how many plugs are free at chargers near the car or at a planned charging stop, from Google (needs the Google Places key)
@@ -72,7 +72,7 @@ Use **Apps -> Discover Apps -> Custom App** and fill the form. Full field-by-fie
 Give the **apps** user (UID 568) read/write access to both folders, install, open the app and:
 
 1. Create the admin account.
-2. Go to **More -> Admin settings** and enter your Ford client ID, secret,
+2. Go to **More -> Settings** and enter your Ford client ID, secret,
    redirect URL and time zone, then **Connect Ford**. ([Ford setup](docs/ford-setup.md): we recommend a
    **separate FordPass account** for CarTrak.)
 3. Follow the **Getting started** page (install on your phone, add a work rule, add family).
@@ -94,12 +94,12 @@ Settings come from three places. Highest wins:
 
 1. **Environment variables**
 2. **`config.yaml`** in the config folder (same names as the variables; CarTrak writes a commented `config.example.yaml` next to it)
-3. **Admin settings** in the app (More -> Admin settings), stored in the database
+3. **Settings** in the app (More -> Settings), stored in the database
 
-A value set by 1 or 2 shows as *locked* in the Admin page. Everything else (people, trip rules, units,
+A value set by 1 or 2 shows as *locked* on that page. Everything else (people, trip rules, units,
 theme, update checks) is edited in the app and stored in the database.
 
-| Variable | Default | Description | In Admin page |
+| Variable | Default | Description | In the app |
 |---|---|---|---|
 | `CARTRAK_PROVIDER` | `fordconnect` | `fordconnect` (FordConnect 2.0, your car), `fordconnect1` (older API) or `demo` (simulated car) | |
 | `CARTRAK_ADDR` | `:8080` | Listen address | |
@@ -115,7 +115,7 @@ theme, update checks) is edited in the app and stored in the database.
 | `CARTRAK_POWERTRAIN` | (auto) | Vehicle type: `ev`, `phev`, `hev` or `gas`. Empty works it out from Ford. See [vehicle health](docs/vehicle-health.md) | yes |
 | `CARTRAK_TRACK_KEEP_DAYS` | (empty = keep all) | Delete phone GPS points older than this many days. Trips are always kept. See [phone tracking](docs/phone-tracking.md) | yes |
 | `FORD_CLIENT_ID` | (empty) | From Ford's developer portal | yes |
-| `FORD_CLIENT_SECRET` | (empty) | Keep it private; the Admin page never shows it again | yes |
+| `FORD_CLIENT_SECRET` | (empty) | Keep it private; the app never shows it again | yes |
 | `FORD_APPLICATION_ID` | (empty) | Only for the older `fordconnect1` provider; not needed for FordConnect 2.0 | yes |
 | `FORD_AUTH_URL` | (built-in) | Ford sign-in (authorize) address, only if Ford documents a different one | yes |
 | `FORD_REDIRECT_URL` | address you browse from + `/ford/callback` | Must match the redirect URI registered with Ford | yes |
@@ -152,7 +152,7 @@ More detail in [docs/configuration.md](docs/configuration.md).
 - Phone tracking tokens are stored only as a hash and can be removed at any time (More -> Phone tracking); phones can only send data, never read it.
 
 ## Guided tour
-Tap the **?** at the top of the app (or **More, How to use CarTrak**) for a two-minute guided tour: each step opens a page and lights up the part it explains, with Back, Next and Skip. The Help page, under More, has quick settings and a checklist.
+Tap the **?** at the top of the app (or **More, Help and tour**) for a two-minute guided tour: each step opens a page and lights up the part it explains, with Back, Next and Skip. The Help page, under More, has quick settings and a checklist.
 
 ## Documentation
 [TrueNAS](docs/truenas.md) · [Integrations](docs/integrations.md) · [Uptime](docs/uptime.md) · [Tires](docs/tires.md) · [Bug reports](docs/bug-reports.md) · [Design](docs/DESIGN.md) · [Cloudflare tunnel](docs/cloudflare.md) · [Ford setup](docs/ford-setup.md) ·

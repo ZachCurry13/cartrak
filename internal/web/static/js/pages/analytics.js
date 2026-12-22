@@ -6,6 +6,7 @@ import { periodTitle, clockText } from '../funwords.js';
 import { isFuelCar } from '../navlayout.js';
 import { lifetimeCard } from '../lifetimecard.js';
 import { categoryShare } from '../categoryshare.js';
+import { money, plural } from '../format.js';
 
 // Insights: Wrapped for a month or the year, everywhere you have driven, achievements, where the energy goes and a typical day.
 // Under them, the detailed charts (#/analytics/charging, driving, records, battery).
@@ -54,7 +55,7 @@ async function glowCard() {
     note.textContent = 'Drawing…';
     const d = await api(`/api/analytics/everywhere?days=${days}`);
     map.show({ routes: d.routes.map((points) => ({ points, color: '#5eead4', width: 2.2, opacity: 0.28 })), fit: mostOf(d.routes) });
-    note.textContent = `${d.trips.toLocaleString()} trips · ${dist(d.km, 0)} · brightest where you drive most. Drag and pinch to explore.`;
+    note.textContent = `${plural(d.trips, 'trip')} · ${dist(d.km, 0)} · brightest where you drive most. Drag and pinch to explore.`;
   };
   const c = card('Everywhere you’ve been', choices([['90', '90 days'], ['365', 'Year'], ['0', 'All time']], '365', load), map.el, note);
   load(365);
@@ -91,8 +92,8 @@ async function careCard(session) {
   const since = Date.now() / 1000 - 365 * 86400;
   const vs = svc.visits.filter((v) => v.status === 'logged' && v.start >= since);
   const cur = svc.currency || '$', spent = vs.reduce((a, v) => a + (v.cost || 0), 0);
-  return card('Car care and running cost', h('div', { class: 'bigfig' }, h('div', {}, h('b', {}, `${cur}${Math.round(ch.cost + spent).toLocaleString()}`), h('span', {}, `${fuelCar ? 'fuel' : 'charging'} and service, 12 months`)),
-    h('div', {}, h('b', {}, String(vs.length)), h('span', {}, `service visit${vs.length === 1 ? '' : 's'} · ${cur}${Math.round(spent)}`))),
+  return card('Car care and running cost', h('div', { class: 'bigfig' }, h('div', {}, h('b', {}, money(cur, ch.cost + spent, 0)), h('span', {}, `${fuelCar ? 'fuel' : 'charging'} and service, 12 months`)),
+    h('div', {}, h('b', {}, String(vs.length)), h('span', {}, `service visit${vs.length === 1 ? '' : 's'} · ${money(cur, spent, 0)}`))),
     h('p', { style: 'margin-top:10px' }, h('a', { href: '#/service' }, 'Service history')));
 }
 
@@ -110,7 +111,7 @@ async function placesCard() {
   const seg = h('div', { class: 'seg', style: 'margin-bottom:10px' });
   const pick = (which) => { seg.replaceChildren(...[['places', 'Your places'], ['towns', 'Towns']].map(([k, t]) => h('button', { type: 'button', class: k === which ? 'on' : '', 'aria-pressed': String(k === which), onclick: () => pick(k) }, t))); draw(which); };
   pick(d.places.length ? 'places' : 'towns');
-  return card('Most visited, last 12 months', seg, body, h('p', { class: 'muted' }, `Counted from the ${d.trips} trips that ended there.`));
+  return card('Most visited, last 12 months', seg, body, h('p', { class: 'muted' }, `Counted from the ${plural(d.trips, 'trip')} that ended there.`));
 }
 
 // The share of driving by category (work, personal and the rest), the same card as on Trips with its own range.

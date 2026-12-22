@@ -32,8 +32,9 @@ type Client struct {
 	HTTP      *http.Client  // optional
 	MinGap    time.Duration // between requests; defaults to 1.1 s
 
-	mu   sync.Mutex
-	last time.Time
+	mu    sync.Mutex // held for a whole lookup, the pause before it and the answer included: only a lookup may take it
+	last  time.Time
+	urlMu sync.Mutex // guards BaseURL, which every page sets
 }
 
 // Key is the rounded place a lookup is made and cached for.
@@ -156,11 +157,12 @@ func (c *Client) Lookup(ctx context.Context, lat, lon float64) (string, error) {
 	return c.City(ctx, lat, lon)
 }
 
-// SetBaseURL changes the service address (settings can change while the server runs).
+// SetBaseURL changes the service address (settings can change while the server runs). It never waits for a lookup under way: it did once, and
+// while new places were being named in the background, or the service was slow, every page of the app waited with them.
 func (c *Client) SetBaseURL(u string) {
-	c.mu.Lock()
+	c.urlMu.Lock()
 	c.BaseURL = u
-	c.mu.Unlock()
+	c.urlMu.Unlock()
 }
 
 // pace waits until the service may be asked again. The caller holds c.mu.
@@ -180,8 +182,10 @@ func (c *Client) pace(ctx context.Context) error {
 	return nil
 }
 
-// base is the service address without a trailing slash. The caller holds c.mu.
+// base is the service address without a trailing slash.
 func (c *Client) base() string {
+	c.urlMu.Lock()
+	defer c.urlMu.Unlock()
 	if b := strings.TrimRight(c.BaseURL, "/"); b != "" {
 		return b
 	}

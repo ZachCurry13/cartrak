@@ -16,10 +16,10 @@ Each card says what the service is for, **what it sends** (so you can decide), a
 | Gas prices (EIA) | Comparing charges with gas prices | A free key |
 | Superchargers (supercharge.info) | Which Tesla sites other cars can use | Nothing: the public list is downloaded |
 | Electrify America (NLR charger list) | Adds Electrify America chargers to long trips | A free key from developer.nlr.gov/signup |
-| National Park Service (park closures and alerts) | The current closures and alerts at a national park among the day trips, when you tap | A free NPS key (More, Settings) |
-| Google Places (companies and free chargers) | Finding the businesses in a pasted company list the way Google does, how many plugs are free at a charger right now, and whether a day-trip place is open | A Google Places API key (optional; without it the map's own search is used and there is no live charger check) |
+| Google Places (companies and free chargers) | Finding companies and addresses in the planner and under Places the way Google does, how many plugs are free at a charger right now, and whether a day-trip place is open | A Google Places API key (optional; without it the map's own search is used and there is no live charger check) |
 | Calendar (ICS link) | Today's appointments on Home and in the route planner, trips named after them, the evening heads-up ([details](calendar-and-weather.md)) | The calendar's private ICS address |
 | Weather warnings (National Weather Service) | Road warnings where the car is, on planned routes and at tomorrow's appointments | On or off (US only) |
+| National parks (National Park Service) | The current closures and alerts at a national park among the day trips, when you tap **Park alerts** | A free key from the Park Service (US only) |
 | Uptime monitor | Telling you when CarTrak itself is down and when it is back ([guide](uptime.md)) | An address from a monitoring service |
 | Push alerts | Alerts on this phone | Its own page |
 
@@ -31,7 +31,7 @@ At the top of the page, **Data updates** lists the lists CarTrak downloads and k
 The same card says whether a newer CarTrak is out (this uses the update check switch in More, About). CarTrak cannot update itself: stop and start it on the server.
 
 ## Test connection
-Weather, road estimates, city names, gas prices, Electrify America, Google Places, the calendar and weather warnings have **Test connection**: it asks the service once and says whether it answered and the key works. The last result stays on the card.
+Weather, road estimates, city names, gas prices, Electrify America, Google Places, the calendar, weather warnings and national parks have **Test connection**: it asks the service once and says whether it answered and the key works. The last result stays on the card.
 
 ## Needs attention
-A small red dot appears on the **More** tab (administrators only) when Ford is not set up, or when the last test of a service that is on failed. It clears when the problem is fixed or a new test works.
+A small red dot appears on the **More** tab (administrators only) when Ford is not set up, or when a service that is on did not work the last time: a **Test connection** that failed, or a Google Places search or Park alerts that the service refused (an expired key, a used-up quota, billing switched off) or did not answer. It clears when a new test or a new search works.

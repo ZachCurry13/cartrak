@@ -55,7 +55,7 @@ export const fromMeters = (m) => (metric ? Math.round(m) : Math.round(m * 3.2808
 export const toMeters = (v) => (metric ? v : v / 3.28084);
 export const pressure = (kpa) => n(kpa) ? dash : metric ? `${Math.round(kpa)} kPa` : `${(kpa * 0.145038).toFixed(0)} psi`;
 export const pct = (v) => n(v) ? dash : `${Math.round(v)}%`;
-export const num = (v, d = 1, u = '') => n(v) ? dash : `${(+v).toFixed(d)}${u}`;
+export const num = (v, d = 1, u = '') => n(v) ? dash : `${grouped(v, d)}${u}`;
 
 export function ago(ts) {
   if (!ts) return 'never';
@@ -81,7 +81,7 @@ export function setCategories(list) { cats = Object.fromEntries(list.map((c) => 
 export const catChip = (t) => {
   const c = cats[t.category];
   const e = chip(t.category, (c ? c.label : t.category) + (t.categorySource === 'manual' ? ' ✎' : t.categorySource === 'rule' ? ' ⚙' : t.categorySource === 'workday' ? ' ⌂' : t.categorySource === 'outing' ? ' ⇄' : t.categorySource === 'vacation' ? ' · vacation' : t.categorySource === 'mode' ? ' · mode' : ''));
-  // the category colour stays on the border; the words lean on the theme's text colour so they stay readable on any colour
+  // the category color stays on the border; the words lean on the theme's text color so they stay readable on any color
   if (c && c.color) { e.style.color = `color-mix(in srgb, ${c.color} 45%, var(--text))`; e.style.borderColor = c.color; }
   return e;
 };

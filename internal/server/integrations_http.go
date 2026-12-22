@@ -2,9 +2,7 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/ZachCurry13/cartrak/internal/afdc"
@@ -90,11 +88,5 @@ func (s *Server) testIntegration(w http.ResponseWriter, r *http.Request) {
 		}
 		err = e
 	}
-	res := testResult{TS: time.Now().Unix(), OK: err == nil, Msg: "It answered."}
-	if err != nil {
-		res.Msg = strings.ToUpper(err.Error()[:1]) + err.Error()[1:]
-	}
-	b, _ := json.Marshal(res)
-	_ = s.S.SetKV(integTestKey+in.ID, string(b))
-	ok(w, res)
+	ok(w, s.saveTest(in.ID, err))
 }

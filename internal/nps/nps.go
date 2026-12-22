@@ -77,7 +77,7 @@ func Alerts(ctx context.Context, hc *http.Client, base, key, name string) (*Park
 	}
 	for i := range al.Data {
 		if len(al.Data[i].Description) > 400 {
-			al.Data[i].Description = al.Data[i].Description[:400] + "…"
+			al.Data[i].Description = strings.ToValidUTF8(al.Data[i].Description[:400], "") + "…"
 		}
 	}
 	return p, al.Data, nil

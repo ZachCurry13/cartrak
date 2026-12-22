@@ -32,7 +32,7 @@ export async function vacationCard(admin) {
         admin && x.to >= d.today ? baseSelect(x, named) : null,
         admin ? h('button', { class: 'sec', onclick: async () => { await api(`/api/time-off/${x.id}`, { method: 'DELETE' }); draw(); } }, x.from <= d.today && x.to >= d.today ? 'End now' : 'Remove') : null)),
       admin ? h('div', {}, h('label', { for: 'vk' }, 'Mode'), kind, h('label', { for: 'vf' }, 'First day'), from, h('label', { for: 'vt' }, 'Last day'), to, label,
-        h('p', {}, h('button', { onclick: async () => {
+        h('p', {}, h('button', { class: 'sec', onclick: async () => {
           try { await api('/api/time-off', { method: 'POST', body: { kind: kind.value, from: from.value, to: to.value, label: label.value } }); draw(); } catch (e) { msg.textContent = e.message; }
         } }, 'Start mode')), msg,
         h('p', { class: 'muted' }, 'If two modes cover the same day, the one you added last wins. On a trip away, CarTrak finds your base from where the car spends the nights: time parked there is not a stop, and drives start from and return to it. Choose one of your places as the base if you prefer.')) : null,

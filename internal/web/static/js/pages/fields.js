@@ -1,5 +1,6 @@
 import { h, chip, emptyState } from '../ui.js';
 import { api } from '../api.js';
+import { plural } from '../format.js';
 
 const FILTERS = [['all', 'All'], ['changing', 'Changing'], ['still', 'Never changed'], ['unused', 'Not used']];
 const WINDOWS = [[24, '24 h'], [48, '2 days'], [168, '7 days']];
@@ -37,7 +38,7 @@ export default async function fields(root) {
 
   function row(f, now) {
     const more = h('div', { class: 'muted', hidden: true, style: 'margin-top:6px;font-size:.85rem' },
-      [f.min != null ? `Range ${f.min} to ${f.max}.` : null, f.parts > 1 ? `Made of ${f.parts} values.` : null, f.reportedAt ? `The car's own time for it: ${f.reportedAt}.` : null, `Seen in ${f.samples} readings.`].filter(Boolean).join(' '));
+      [f.min != null ? `Range ${f.min} to ${f.max}.` : null, f.parts > 1 ? `Made of ${f.parts} values.` : null, f.reportedAt ? `The car's own time for it: ${f.reportedAt}.` : null, `Seen in ${plural(f.samples, 'reading')}.`].filter(Boolean).join(' '));
     const tag = f.usedFor ? chip('ok', f.usedFor) : f.shown ? chip('work', 'Car data only') : chip('bad', 'Not used');
     const el = h('button', { class: 'row rowbtn', 'aria-expanded': 'false' },
       h('div', { style: 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap' }, h('b', {}, pretty(f.metric)), h('span', { class: 'muted' }, f.last || '—')),

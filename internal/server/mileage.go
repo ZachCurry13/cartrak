@@ -64,7 +64,7 @@ func (s *Server) mileageReport(w http.ResponseWriter, r *http.Request) {
 	case cat == "all" || !s.S.CategoryExists(cat):
 		cat = "" // all trips
 	}
-	trips, err := s.S.ListTrips(store.TripFilter{From: start.Unix(), To: end.Unix(), Category: cat, Limit: 1000})
+	trips, err := s.S.ListTrips(store.TripFilter{From: start.Unix(), To: end.Unix(), Category: cat, All: true})
 	if err != nil {
 		fail(w, 500, "db error")
 		return

@@ -13,7 +13,7 @@ export default async function tires(root, _a, session) {
   const admin = session.me.role === 'admin';
   const box = h('div', { class: 'pagecols' });
   root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Tires')),
-    h('p', { class: 'muted' }, 'Log each set and the day it went on, and every trip is labelled with the tires it was on. The comparison separates the tires from the weather.'), box);
+    h('p', { class: 'muted' }, 'Log each set and the day it went on, and every trip is labeled with the tires it was on. The comparison separates the tires from the weather.'), box);
 
   async function load() {
     const [d, cmp, fresh, psi] = await Promise.all([api('/api/tire-sets'), tireCompareCard(), tireReplaceCard(), tirePressureCard()]);

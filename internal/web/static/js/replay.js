@@ -19,7 +19,7 @@ function at(pts, ts) {
 
 export function replayCard(t, color) {
   const box = h('div');
-  const start = h('button', { type: 'button', onclick: () => open() }, '▶ Replay this trip');
+  const start = h('button', { class: 'sec', type: 'button', onclick: () => open() }, '▶ Replay this trip');
   const card = h('section', { class: 'card' }, h('h2', {}, 'Replay'), h('p', { class: 'muted' }, 'Watch the trip play back on the map, with its speed and battery.'), h('p', {}, start), box);
   async function open() {
     start.disabled = true;

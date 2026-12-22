@@ -1,5 +1,6 @@
 import { h, when } from './ui.js';
 import { api } from './api.js';
+import { plural } from './format.js';
 
 const size = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
 
@@ -36,7 +37,7 @@ export function restoreCard() {
     box.replaceChildren(...[h('h2', {}, 'Restore a backup'),
       h('p', { class: 'muted' }, 'Choose a backup you downloaded here (the zip or the plain .db file). CarTrak checks it first and shows what is in it before anything changes.'),
       h('label', { for: 'rf' }, 'Backup file'), input,
-      h('p', {}, h('button', { onclick: upload }, 'Upload and check')),
+      h('p', {}, h('button', { class: 'sec', onclick: upload }, 'Upload and check')),
       files.length ? h('div', {}, h('p', { class: 'muted' }, 'Or use a file you copied into the restore folder in CarTrak\'s data folder (best for very large backups):'),
         ...files.map((n) => h('p', {}, h('button', { class: 'sec', onclick: use(n) }, `Check ${n}`)))) : null,
       msg,
@@ -61,7 +62,7 @@ export function restoreCard() {
       }, 2000);
     }
     box.replaceChildren(...[h('h2', {}, 'Ready to restore'),
-      h('p', {}, `This backup is ${size(b.bytes)} with ${b.trips} trips, ${b.charges} charging sessions and ${b.readings} readings${b.firstReading ? `, from ${when(b.firstReading)} to ${when(b.lastReading)}` : ''}.`),
+      h('p', {}, `This backup is ${size(b.bytes)} with ${plural(b.trips, 'trip')}, ${plural(b.charges, 'charging session')} and ${plural(b.readings, 'reading')}${b.firstReading ? `, from ${when(b.firstReading)} to ${when(b.lastReading)}` : ''}.`),
       h('p', {}, `Accounts in it: ${b.users.join(', ')}. After restoring, everyone signs in with these accounts and their passwords from that time.`),
       h('p', { class: 'banner' }, 'Restoring replaces everything now in CarTrak and signs everyone out. Your current data is not deleted: it is kept in the data folder as cartrak.db.before-restore-<time>, and you can delete it later.'),
       h('label', { for: 'rw' }, 'To confirm, type RESTORE'), word,

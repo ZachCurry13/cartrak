@@ -73,7 +73,7 @@ export async function whyCard(id) {
       : [h('p', { class: 'muted' }, 'Nothing stands out: speed and weather were typical for you.')]),
     d.smooth ? h('p', {}, h('b', {}, { firm: 'Firmer than your usual. ', smooth: 'Smoother than your usual. ', usual: 'About as firm as your usual. ' }[d.smooth.verdict] || ''), h('span', { class: 'muted' }, `Acceleration was firm in ${Math.round(d.smooth.accelShare)}% of the readings and braking in ${Math.round(d.smooth.brakeShare)}% (about 10% each is your usual, from the car's torque readings).`)) : null,
     f.wind == null ? h('p', { class: 'muted' }, noWind(f)) : (!d.factors.some((x) => x.key === 'wind') && (f.wind.crossKph >= 15 || f.wind.gustKph >= 40) ? h('p', { class: 'muted' }, `Wind: ${speed(Math.abs(f.wind.headKph))} ${f.wind.headKph >= 0 ? 'head' : 'tail'}wind on average, ${speed(f.wind.crossKph)} of crosswind, gusts to ${speed(f.wind.gustKph)}. It made little difference to the energy used.`) : null),
-    h('p', { class: 'muted' }, [f.stops ? `${f.stops} stop${f.stops === 1 ? '' : 's'}${f.stoppedPct >= 1 ? `, ${Math.round(f.stoppedPct)}% of the time stopped` : ''}` : null, `top speed ${speed(f.maxKph)}`].filter(Boolean).join(' · ') + '. Percentages are against your own driving over the last few months.'));
+    h('p', { class: 'muted' }, [f.stops ? `${f.stops} stop${f.stops === 1 ? '' : 's'}${f.stoppedPct >= 1 ? `, ${Math.round(f.stoppedPct)}% of the time stopped` : ''}` : null, `${f.stops ? 'top' : 'Top'} speed ${speed(f.maxKph)}`].filter(Boolean).join(' · ') + '. Percentages are against your own driving over the last few months.'));
 }
 
 // Short reason chips for a trip ("Cold weather", "Hard braking", …): red for what cost energy, green for what helped.

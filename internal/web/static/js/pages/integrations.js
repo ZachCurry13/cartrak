@@ -24,10 +24,16 @@ export default async function integrations(root, _a, session) {
     h('p', { class: 'muted' }, 'The outside services CarTrak uses, all in one place. Keys stay on your server and are never shown again. A value set in an environment variable shows as locked.'), dataUpdatesCard(refreshAttention), box);
 
   async function load() {
-    const [d, st] = await Promise.all([api('/api/integrations'), api('/api/admin/settings')]);
-    const byKey = Object.fromEntries(st.settings.map((s) => [s.key, s]));
+    const [d, ...st] = await Promise.all([api('/api/integrations'), api('/api/admin/settings'), api('/api/admin/settings?group=charging')]); // the gas price key belongs to Charging settings
+    const byKey = Object.fromEntries(st.flatMap((x) => x.settings).map((s) => [s.key, s]));
     box.replaceChildren(...d.items.map((it) => card(it, it.keys ? it.keys.map((k) => byKey[k]).filter(Boolean) : [])));
     refreshAttention();
+  }
+
+  async function remove(s) {
+    if (!confirm(`Remove what is saved for "${s.label}"? What needs it stops working until you enter it again.`)) return;
+    await api('/api/admin/settings', { method: 'PUT', body: { clear: [s.key] } });
+    load();
   }
 
   function card(it, settings) {
@@ -35,7 +41,8 @@ export default async function integrations(root, _a, session) {
     const inputs = {};
     const rows = settings.map((s) => {
       inputs[s.key] = field(s);
-      return h('div', {}, h('label', { for: `i-${s.key}` }, s.label.replace(' (advanced)', ''), ' ', s.locked ? chip('work', 'locked') : null), inputs[s.key], h('div', { class: 'muted', style: 'margin-top:4px' }, s.help));
+      return h('div', {}, h('label', { for: `i-${s.key}` }, s.label.replace(' (advanced)', ''), ' ', s.locked ? chip('work', 'locked') : null), inputs[s.key], h('div', { class: 'muted', style: 'margin-top:4px' }, s.help),
+        s.secret && s.isSet && !s.locked ? h('button', { class: 'sec', type: 'button', style: 'margin-top:6px', onclick: () => remove(s) }, 'Remove what is saved') : null);
     });
     const [kind, label] = STATE[it.state] || STATE.off;
     const test = it.testable ? h('button', { class: 'sec', type: 'button', onclick: async () => {
@@ -52,8 +59,8 @@ export default async function integrations(root, _a, session) {
     return h('section', { class: 'card' },
       h('div', { class: 'row' }, h('h3', { class: 'grow' }, it.name), chip(kind, label)),
       h('p', { class: 'muted' }, it.purpose), h('p', { class: 'muted' }, h('b', {}, 'Sends: '), it.sends), it.note ? h('p', {}, it.note) : null, last,
-      settings.length ? h('details', { open }, h('summary', {}, 'Settings'), ...rows) : null,
-      h('p', { class: 'seg' }, save, test, it.link ? h('a', { class: 'btn sec', href: it.link }, it.linkText || 'Open') : null), msg);
+      settings.length ? h('details', { open }, h('summary', {}, 'Settings'), ...rows, h('p', { class: 'seg' }, save)) : null,
+      h('p', { class: 'seg' }, test, it.link ? h('a', { class: 'btn sec', href: it.link }, it.linkText || 'Open') : null), msg);
   }
   await load();
 }

@@ -21,7 +21,7 @@ const maxSteps = 5000 // a rule is never followed further than this, so a broken
 
 // Between lists the appointments that overlap [from, to), sorted by start. Repeating appointments are expanded for the rules
 // calendars write: daily, weekly (with days and every other week), monthly (by date or "the second Tuesday") and yearly, with a
-// count or an end date, dates taken out and single occurrences moved or cancelled.
+// count or an end date, dates taken out and single occurrences moved or canceled.
 func Between(events []Event, from, to time.Time) []Occurrence {
 	moved := map[string]bool{}
 	var out []Occurrence

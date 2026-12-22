@@ -19,7 +19,7 @@ import { silentNote } from '../silentnote.js';
 import { setupCards } from '../setup.js';
 import { serviceCards } from '../servicecard.js';
 import { shortOdometer } from '../tripdistance.js';
-import { isCharging } from '../chargestate.js';
+import { chargeWord, isCharging, isPlugged, plugWord } from '../chargestate.js';
 import { bandRow } from '../rangeband.js';
 import { batteryRing } from '../ring.js';
 import { googleMapsUrl, mapButtons } from '../maplinks.js';
@@ -27,6 +27,7 @@ import { effSpan, kwhText } from '../energy.js';
 import { greeting } from '../seasons.js';
 import { isFuelCar } from '../navlayout.js';
 import { pick } from '../pick.js';
+import { catLabel } from '../categories.js';
 import { chargeAmps, weekCard, placesLine, card, wrappedTeaser, oldNote, kv } from '../homeparts.js';
 
 export { pick };
@@ -55,13 +56,12 @@ export default async function dashboard(root, _args, session) {
   // Everything Home shows besides the latest reading, asked for at once. They used to be asked for one after another, which is
   // why Home took so long over a slow connection: each answer had to arrive before the next question was sent.
   const sideData = async () => {
-    const [status, trips, ob, health, week, maint, fuelInfo, recent] = await Promise.all([api('/api/status'), api('/api/trips?limit=1'),
+    const [status, trips, ob, health, week, maint, fuelInfo, recent, unlabeled] = await Promise.all([api('/api/status'), api('/api/trips?limit=1'),
       admin ? api('/api/onboarding') : null, api('/api/health').catch(() => null),
       api(`/api/summary?from=${Math.floor(Date.now() / 1000) - 7 * 86400}`).catch(() => null), api('/api/maintenance').catch(() => null),
       isFuelCar(session) ? api('/api/fuel').catch(() => null) : null, // fill-ups found, waiting for the gallons and price
-      admin ? api('/api/trips?limit=200').catch(() => []) : []]);
-    return { status, trips, ob, health, week, maint, fuelPending: (fuelInfo || {}).pending || 0, unlabelled: recent.filter((x) => !x.open && x.categorySource === 'default').length,
-      short: recent.filter((x) => x.startTs > Date.now() / 1000 - 30 * 86400 && shortOdometer(x)) };
+      admin ? api(`/api/trips?from=${Math.floor(Date.now() / 1000) - 30 * 86400}&limit=1000`).catch(() => []) : [], admin ? api('/api/trips?unlabeled=1&limit=1000').catch(() => []) : []]);
+    return { status, trips, ob, health, week, maint, fuelPending: (fuelInfo || {}).pending || 0, unlabeled: unlabeled.length, short: recent.filter(shortOdometer) };
   };
   async function load() {
     const fresh = !cache || effective() === 'normal';
@@ -75,7 +75,7 @@ export default async function dashboard(root, _args, session) {
     const { value: latest, staleSince } = await cachedEx(`latest${full ? '' : '-s'}`, () => api(`/api/latest${full ? '' : '?summary=1'}`));
     if (staleSince) cache = cache || { status: { poller: { linked: true }, canLink: false }, trips: [], ob: null }; // offline: nothing to refetch
     else if (sideP) cache = await sideP;
-    const { status, trips, ob, health, week, maint, unlabelled, short = [], fuelPending = 0 } = cache;
+    const { status, trips, ob, health, week, maint, unlabeled, short = [], fuelPending = 0 } = cache;
     const out = [...(staleSince ? [h('div', { class: 'banner' }, h('b', {}, 'You are offline. '), `Showing the last readings saved on this device (${ago(Math.floor(staleSince / 1000))}).`)] : []), ...notices(session)];
     const quiet = staleSince ? null : silentNote(status); // the car has said nothing for a day
     if (quiet) out.push(quiet);
@@ -103,10 +103,10 @@ export default async function dashboard(root, _args, session) {
     const t0 = trips[0];
     const driving = (t0 && t0.open) || latest.speedKph > 1;
     const isChargingNow = isCharging(latest);
-    const plugged = veh.plug && latest.plug ? /^connected$/i.test(latest.plug) : null;
+    const plugged = veh.plug && latest.plug ? isPlugged(latest) : null;
     const chips = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:-4px 0 12px' },
       chip(driving ? 'personal' : isChargingNow ? 'ok' : 'work', driving ? 'Driving' : isChargingNow ? 'Charging' : 'Parked'),
-      plugged == null ? null : chip(plugged ? 'ok' : 'work', plugged ? 'Plugged in' : 'Not plugged in'),
+      plugged == null ? null : chip(plugged ? 'ok' : 'work', plugWord(latest)),
       latest.locked == null ? null : chip(latest.locked ? 'ok' : 'work', latest.locked ? 'Locked' : 'Unlocked'),
       remoteChip(latest));
     if (fuelFirst) {
@@ -117,8 +117,8 @@ export default async function dashboard(root, _args, session) {
       const ring = batteryRing();
       ring.set(soc, latest.rangeKm != null ? `${dist(latest.rangeKm, 0)} range` : '');
       out.push(card('Battery', ring.el, chips,
-        h('div', { class: 'grid' }, stat('Energy left', num(pick(x, 'XEV_BATTERY_ENERGY_REMAINING'), 1, ' kWh')),
-          stat('Battery temp', temp(pick(x, 'XEV_BATTERY_TEMPERATURE'))),
+        h('div', { class: 'grid' }, stat('Energy left', num(latest.energyKwh ?? pick(x, 'XEV_BATTERY_ENERGY_REMAINING'), 1, ' kWh')), // Data saver sends these two, but not x
+          stat('Battery temp', temp(latest.batteryTempC ?? pick(x, 'XEV_BATTERY_TEMPERATURE'))),
           pick(x, 'xevBatteryMaximumRange') != null ? stat('Range at 100%', dist(pick(x, 'xevBatteryMaximumRange'), 0)) : null,
           reserveKm(latest) != null ? stat(`Until ${getReserve()}%`, reserveKm(latest) > 0 ? dist(reserveKm(latest), 0) : 'already below') : null),
         bandRow(),
@@ -128,11 +128,11 @@ export default async function dashboard(root, _args, session) {
     if (!staleSince) out.push(weatherCard());
     if (!staleSince) out.push(todayCard(session.me.role === 'admin')); // the calendar and the weather warnings, when there are any
     const due = ((maint && maint.items) || []).filter((m) => m.state !== 'ok');
-    if (due.length || unlabelled || short.length || fuelPending) {
+    if (due.length || unlabeled || short.length || fuelPending) {
       out.push(card('Needs attention',
         ...due.map((m) => h('a', { class: 'row', href: '#/maintenance' }, h('span', { class: 'grow' }, m.name), chip(m.state === 'overdue' ? 'bad' : 'work', m.state === 'overdue' ? 'service due' : 'due soon'))),
         fuelPending ? h('a', { class: 'row', href: '#/fuel' }, h('span', { class: 'grow' }, `${fuelPending} fill-up${fuelPending === 1 ? '' : 's'} to complete`), chip('work', 'add gallons')) : null,
-        unlabelled ? h('a', { class: 'row', href: '#/review' }, h('span', { class: 'grow' }, `${unlabelled} trip${unlabelled === 1 ? '' : 's'} to label`), chip('work', 'review')) : null,
+        unlabeled ? h('a', { class: 'row', href: '#/review' }, h('span', { class: 'grow' }, `${unlabeled} trip${unlabeled === 1 ? '' : 's'} to label`), chip('work', 'review')) : null,
         ...short.slice(0, 3).map((x) => h('a', { class: 'row', href: `#/trip/${x.id}` }, h('span', { class: 'grow' }, `${when(x.startTs, x.tz)}: the distance looks too short`), chip('work', 'check')))));
     }
     // The cards under the battery (service, setup, the day, the month) arrive on their own and fill their places when they do, so the
@@ -147,7 +147,7 @@ export default async function dashboard(root, _args, session) {
     }
     if (week && Object.values(week).reduce((n, x) => n + x.trips, 0) > 0) out.push(weekCard(week));
     const lastTrip = trips[0];
-    if (lastTrip) out.push(card(lastTrip.open ? 'Trip in progress' : 'Last trip', h('a', { href: `#/trip/${lastTrip.id}` }, `${dist(lastTrip.distanceKm)} · ${lastTrip.category}`),
+    if (lastTrip) out.push(card(lastTrip.open ? 'Trip in progress' : 'Last trip', h('a', { href: `#/trip/${lastTrip.id}` }, `${dist(lastTrip.distanceKm)} · ${catLabel(lastTrip.category)}`),
       h('p', { class: 'muted' }, `${placesLine(lastTrip)}${when(lastTrip.startTs, lastTrip.tz)} · ${duration(lastTrip.startTs, lastTrip.endTs)}`),
       session.me.role === 'admin' && !lastTrip.open ? h('p', {}, h('a', { class: 'btn sec', href: `#/trip/${lastTrip.id}/share` }, 'Share this trip')) : null));
     if (veh.engine && latest.fuelPct != null && !fuelFirst) {
@@ -156,14 +156,14 @@ export default async function dashboard(root, _args, session) {
         h('div', { class: 'bar', style: 'margin-top:10px' }, h('i', { style: `width:${Math.max(0, Math.min(100, latest.fuelPct))}%` }))));
     }
 
-    const charging = isCharging(latest);
-    if (veh.plug) (charging ? out : extra).push(card('Charging', h('div', { style: 'margin-bottom:8px' }, chip(charging ? 'ok' : 'work', nice(latest.chargeState) || 'Unknown'), ' ', chip(/^connected$/i.test(latest.plug || '') ? 'ok' : 'work', nice(latest.plug) || 'Unknown')),
+    const charging = isCharging(latest), toFull = latest.timeToFullMin ?? pick(x, 'XEV_BATTERY_TIME_TO_FULL_CHARGE');
+    if (veh.plug) (charging ? out : extra).push(card('Charging', h('div', { style: 'margin-bottom:8px' }, chip(charging ? 'ok' : 'work', chargeWord(latest)), ' ', plugged == null ? null : chip(plugged ? 'ok' : 'work', plugWord(latest))),
       kv([['Power', latest.chargeKw != null ? num(latest.chargeKw, 1, ' kW') : null],
         ['Voltage', pick(x, 'XEV_BATTERY_CHARGER_VOLTAGE_OUTPUT') > 50 ? num(pick(x, 'XEV_BATTERY_CHARGER_VOLTAGE_OUTPUT'), 0, ' V') : null], // an idle charger reads about 1 V
         ['Current', chargeAmps(latest, x)],
-        ['Time to full', pick(x, 'XEV_BATTERY_TIME_TO_FULL_CHARGE') != null ? duration(0, pick(x, 'XEV_BATTERY_TIME_TO_FULL_CHARGE') * 60) : null],
+        ['Time to full', toFull != null ? duration(0, toFull * 60) : null],
         ['Station type', chargerType(pick(x, 'XEV_CHARGE_STATION_POWER_TYPE'))]]),
-      charging ? chargeEtaBox(latest, pick(x, 'XEV_BATTERY_TIME_TO_FULL_CHARGE')) : null));
+      charging ? chargeEtaBox(latest, toFull) : null));
 
     extra.push(card('Vehicle',
       kv([['Ignition', nice(latest.ignition) || '—'], ['Gear', nice(pick(x, 'GEAR_LEVER_POSITION'))], ['Odometer', dist(latest.odometerKm, 0)],

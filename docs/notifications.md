@@ -17,15 +17,15 @@ CarTrak can send a notification to your phone or computer when something happens
 | Backup reminder | No backup has been downloaded in the last month. At most once a month, and only after CarTrak has been recording for two weeks |
 | Low fuel | A gas or hybrid car's tank fell to 15% or less. Once, until it has been filled. Off by default |
 | Filled up | The fuel gauge jumped up, so CarTrak kept a fill-up for you to complete with the gallons and the price per gallon. Off by default |
-| Low battery | The battery fell to the car's **Battery reserve** (More, Charging settings; 20% unless chosen) while the car was not charging. Once, then again after it has recovered five points |
-| Charging budget | This month's charging cost passed the budget an admin set under More, Settings. Once a month. Needs your price per kWh |
+| Low battery | The battery fell to the car's **Battery reserve** (Charging, Charging settings; 20% unless chosen) while the car was not charging. Once, then again after it has recovered five points |
+| Charging budget | This month's charging cost passed the budget an admin set under Charging, Charging settings. Once a month. Needs your price per kWh |
 | Low disk space | The disk CarTrak stores its data on is nearly full (under 5 GB or 8 percent free). At most once every three days. Off by default |
 | Achievement earned | A new badge in Insights, such as a 1,000-mile month or the 150 kW club. Off by default |
 | Your month, wrapped | On the first of the month from 9 am, when last month's Wrapped is ready. Off by default |
 | Weekly summary | On Sunday evening (6 pm, car time zone): distance, trips, charging and efficiency for the last seven days. Off by default |
 | Service due | A reminder from More, Maintenance came due by distance or time |
 | Arrived at / Left a named place | The car arrived at or left a place named under More, Places |
-| Plug in tonight? | One reminder in the evening (9 pm by default) when the car is parked, not plugged in and below 60 percent. Off by default for each device: turn it on in Notifications. An admin can change the time and the level in Settings (Plug-in reminder). At most once a day, and only if the car has reported in the last two hours |
+| Plug in tonight? | One reminder in the evening (9 pm by default) when the car is parked, not plugged in and below 60 percent. Off by default for each device: turn it on in Notifications. An admin can change the time and the level under Charging, Charging settings (Plug-in reminder). At most once a day, and only if the car has reported in the last two hours |
 | Weather warning | The National Weather Service issued a road warning (winter storm, ice, flood, fog, high wind) where the car is. Each warning once. Needs Weather warnings on under More, Integrations. Off by default |
 | Tomorrow's appointments | At 7 pm, when the calendar has appointments tomorrow: the first one, the low temperature and snow there (with Weather on), any warnings at them, and how much battery the day takes. Off by default |
 | Low 12 V battery | The 12 V battery is below 11.8 V or under 50 percent charge. At most once a day. A 0 percent beside a healthy voltage is ignored: some cars never fill the percent in |

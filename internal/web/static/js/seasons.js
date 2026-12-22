@@ -84,7 +84,7 @@ const KEY = 'season';
 export const getSeasonPref = () => { try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; } };
 export const setSeasonPref = (v) => { try { localStorage.setItem(KEY, v); } catch (e) { /* storage blocked */ } };
 
-// Outside the holidays the app wears its own colours (CarTrak blue). The four plain seasons are still there to choose by hand.
+// Outside the holidays the app wears its own colors (CarTrak blue). The four plain seasons are still there to choose by hand.
 const PLAIN = new Set(['winter', 'spring', 'summer', 'autumn']);
 const holiday = (t) => (t && PLAIN.has(t.key) ? null : t);
 

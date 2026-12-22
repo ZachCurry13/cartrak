@@ -108,8 +108,8 @@ func TestDetectNoneAcceptedLockedAndErrors(t *testing.T) {
 	fc3 := &fakeChecker{err: errors.New("dial tcp: no route")}
 	ts3, _ := detectServer(t, nil, fc3)
 	c3 := adminClient(t, ts3.URL)
-	if code, _ := do(t, c3, "POST", ts3.URL+"/api/admin/ford/detect-redirect", "", xh); code != 502 {
-		t.Fatalf("unreachable Ford should be 502, got %d", code)
+	if code, _ := do(t, c3, "POST", ts3.URL+"/api/admin/ford/detect-redirect", "", xh); code != upstreamFailed {
+		t.Fatalf("unreachable Ford should give its own reason (not 502, which the app reads as a restart), got %d", code)
 	}
 }
 

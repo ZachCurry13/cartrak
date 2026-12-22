@@ -20,6 +20,7 @@ type Longest struct {
 	ID int64   `json:"id"`
 	Km float64 `json:"km"`
 	TS int64   `json:"ts"`
+	TZ string  `json:"tz"`
 }
 
 // Report is the driving half of the yearly summary.
@@ -58,7 +59,7 @@ func Build(ts []*store.Trip, capacityKwh *float64, loc *time.Location) Report {
 			r.OtherKm[t.Category] += t.DistanceKm
 		}
 		if r.Longest == nil || t.DistanceKm > r.Longest.Km {
-			r.Longest = &Longest{ID: t.ID, Km: t.DistanceKm, TS: t.StartTS}
+			r.Longest = &Longest{ID: t.ID, Km: t.DistanceKm, TS: t.StartTS, TZ: t.TZ}
 		}
 		if e, ok := trips.EnergyUsed(t, capacityKwh); ok && t.DistanceKm >= 1.6 {
 			r.EnergyKwh += e.Kwh

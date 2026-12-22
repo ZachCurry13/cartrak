@@ -29,7 +29,8 @@ export function catPicker(t, onChange) {
       t.category = key;
       t.categorySource = 'manual';
       setOpen(false);
-      if (onChange) onChange(t); else draw();
+      draw();
+      if (onChange) onChange(t);
     } catch (err) { msg.textContent = err.message; }
   }
   button.addEventListener('click', (e) => {

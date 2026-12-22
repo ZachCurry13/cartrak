@@ -1,7 +1,7 @@
 # Places, trip review and maintenance
 
 ## Places
-**More, Places** lists the places you have named, such as Home or the office. To add one by its address, use **Add a business or address**: type a business name (such as "flexible circuits"), or a street and town, tap **Search**, and pick the right match from the list (nearest first, with its short address and distance). Give it a name, or keep the business's, and save. A business has to be listed in OpenStreetMap to be found; if it is not, add the town to the name or type the street address. The address is sent to OpenStreetMap to find the spot (the same service as city names, and it stops when **City names** is off in Settings), and only the spot is saved, not the address. Or do it while the car is there (**Save this place** uses the car's last reported position), or open any trip and use **Name the start** or **Name the end**. Pick how close counts as being there (100 m to 600 m).
+**More, Places** lists the places you have named, such as Home or the office. To add one by its address, use **Add a business or address**: type a business name (such as "flexible circuits"), or a street and town, tap **Search**, and pick the right match from the list (nearest first, with its short address and distance). Give it a name, or keep the business's, and save. With a **Google Places** key (More, Integrations) Google is asked first, and it knows most companies; when it finds nothing or does not work, and when there is no key, OpenStreetMap is asked (the same service as city names, and it stops when **City names** is off in Settings). OpenStreetMap lists few small businesses: if one is not found, add the town to the name or type the street address. When Google refuses the key the search says so, and why. What you type is sent to the service that is asked, and only the spot is saved, not the address. Or do it while the car is there (**Save this place** uses the car's last reported position), or open any trip and use **Name the start** or **Name the end**. Pick how close counts as being there (100 m to 600 m).
 
 Named places do three things:
 - **Trips read "Home → Office"** in the trip list and on the trip page, wherever a trip started or ended inside a place.
@@ -11,7 +11,7 @@ Named places do three things:
 **Places you stop at often:** under Your places, up to three unnamed spots where the car ended three or more trips in the last six months are listed (admins). Type a name and tap **Add** to save the spot as a place (the usual size), or ignore it.
 
 ## Trips to review
-Trips that no rule matched and that you have not labeled show as **N trips to review** at the top of Trips. The review screen lists them with **Work** and **Personal** buttons (admins). Labeling a trip here is the same as choosing it on the trip page: your choice is never changed by rules.
+Trips that no rule matched and that you have not labeled show as **N trips to review** at the top of Trips, however old they are. The review screen lists them with **Work** and **Personal** buttons (admins). Labeling a trip here is the same as choosing it on the trip page: your choice is never changed by rules.
 
 ## Maintenance
 **More, Maintenance** keeps service reminders by distance, by time, or both, for example a tire rotation every 6,000 miles or 6 months, or a cabin air filter every 2 years. The preset buttons are only starting points: use the intervals in your car's service schedule.

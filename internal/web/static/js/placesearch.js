@@ -39,5 +39,5 @@ export function addressCard(onSaved, bare = false) {
     h('label', { for: 'pa' }, 'Business or address'), q, h('p', {}, h('button', { class: 'sec', onclick: search }, 'Search')), list,
     h('label', { for: 'pan' }, 'Name'), name, h('label', { for: 'pas' }, 'How close counts as there'), size,
     h('p', {}, h('button', { onclick: save }, 'Save this place')), msg,
-    h('p', { class: 'muted' }, 'Searches OpenStreetMap (off when City names is off). Only the spot is saved.'));
+    h('p', { class: 'muted' }, 'Searches Google when a Google Places key is set, otherwise OpenStreetMap (More, Integrations). Only the spot is saved.'));
 }

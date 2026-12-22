@@ -83,7 +83,7 @@ func (s *Server) dayView(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "db error")
 		return
 	}
-	sessions, err := s.chargeSessions(1000)
+	sessions, err := s.chargeSessions(0)
 	if err != nil {
 		fail(w, 500, "db error")
 		return

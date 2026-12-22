@@ -15,6 +15,7 @@ type Journey struct {
 	StartTS    int64   `json:"startTs"`
 	EndTS      int64   `json:"endTs"`
 	DistanceKm float64 `json:"distanceKm"`
+	TZ         string  `json:"tz"` // time zone of the first trip
 }
 
 func (s *Store) CreateJourney(name string) (int64, error) {
@@ -25,12 +26,13 @@ func (s *Store) CreateJourney(name string) (int64, error) {
 	return r.LastInsertId()
 }
 
-const journeyQuery = `SELECT j.id,j.name,j.created,COUNT(t.id),COALESCE(MIN(t.start_ts),0),COALESCE(MAX(t.end_ts),0),COALESCE(SUM(t.distance_km),0)
+const journeyQuery = `SELECT j.id,j.name,j.created,COUNT(t.id),COALESCE(MIN(t.start_ts),0),COALESCE(MAX(t.end_ts),0),COALESCE(SUM(t.distance_km),0),
+	COALESCE((SELECT tz FROM trips WHERE journey_id=j.id ORDER BY start_ts LIMIT 1),'')
 	FROM journeys j LEFT JOIN trips t ON t.journey_id=j.id`
 
 func scanJourney(r interface{ Scan(...any) error }) (*Journey, error) {
 	var j Journey
-	err := r.Scan(&j.ID, &j.Name, &j.Created, &j.Trips, &j.StartTS, &j.EndTS, &j.DistanceKm)
+	err := r.Scan(&j.ID, &j.Name, &j.Created, &j.Trips, &j.StartTS, &j.EndTS, &j.DistanceKm, &j.TZ)
 	return &j, err
 }
 

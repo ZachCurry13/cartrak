@@ -1,10 +1,9 @@
 import { h, isMetric, num } from './ui.js';
 import { api } from './api.js';
+import { money } from './format.js';
 
-const fmt = (v, d) => Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
-const money = (cur, v) => `${v < 0 ? '−' : ''}${cur}${fmt(v, 2)}`;
 // per distance a few more decimals show the difference between 5.7 and 6.4 cents
-export const perDistance = (cur, costPerKm) => `${cur}${fmt(isMetric() ? costPerKm : costPerKm * 1.609344, 3)} per ${isMetric() ? 'km' : 'mi'}`;
+export const perDistance = (cur, costPerKm) => `${money(cur, isMetric() ? costPerKm : costPerKm * 1.609344, 3)} per ${isMetric() ? 'km' : 'mi'}`;
 const co2 = (kg) => (isMetric() ? `${num(kg, 0)} kg` : `${num(kg * 2.20462, 0)} lb`);
 
 // One period in a sentence or two: what charging cost per distance, and the saving against the gas car when one is set.
@@ -26,7 +25,7 @@ const weekText = (d) => new Date(`${d}T12:00:00`).toLocaleDateString([], { month
 export function gasTodayLines(g) {
   if (!g || !g.live || !g.ready) return [];
   const cents = g.change == null ? '' : `, ${g.change >= 0 ? 'up' : 'down'} ${Math.round(Math.abs(g.change) * 100)}¢ since last week`;
-  const out = [h('p', {}, 'Gas today: ', h('b', {}, `${g.currency}${fmt(g.perGallon, 2)} a gallon`), h('span', { class: 'muted' }, ` (${g.area}, week of ${weekText(g.week)}${cents})`))];
+  const out = [h('p', {}, 'Gas today: ', h('b', {}, `${money(g.currency, g.perGallon)} a gallon`), h('span', { class: 'muted' }, ` (${g.area}, week of ${weekText(g.week)}${cents})`))];
   if (g.electricPerKm != null && g.gasPerKm != null) out.push(h('p', {}, 'Per distance: electric ', h('b', {}, perDistance(g.currency, g.electricPerKm)), ', gas car ', h('b', {}, perDistance(g.currency, g.gasPerKm))));
   return out;
 }

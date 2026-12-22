@@ -30,6 +30,7 @@ type Summary struct {
 	DistanceKm   float64  `json:"distanceKm"`
 	StartTS      int64    `json:"startTs"`
 	EndTS        int64    `json:"endTs"`
+	TZ           string   `json:"tz"` // of the first trip
 	MovingSec    int64    `json:"movingSec"`
 	ElapsedSec   int64    `json:"elapsedSec"`
 	KwhUsed      *float64 `json:"kwhUsed"`
@@ -56,7 +57,7 @@ func Summarize(ts []*store.Trip, capacityKwh *float64, sessions []charging.Sessi
 		s.DistanceKm += t.DistanceKm
 		s.MovingSec += *t.EndTS - t.StartTS
 		if s.StartTS == 0 || t.StartTS < s.StartTS {
-			s.StartTS = t.StartTS
+			s.StartTS, s.TZ = t.StartTS, t.TZ
 		}
 		if *t.EndTS > s.EndTS {
 			s.EndTS = *t.EndTS

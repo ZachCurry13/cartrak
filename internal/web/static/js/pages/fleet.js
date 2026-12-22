@@ -2,6 +2,7 @@ import { h, dist, pct, chip, ago, when } from '../ui.js';
 import { api } from '../api.js';
 import { setCar } from '../car.js';
 import { isCharging } from '../chargestate.js';
+import { money, plural } from '../format.js';
 
 // All cars (#/fleet, chosen in the car picker): every car side by side and the household's driving together. Each car's own
 // pages stay as they were; tap a car to open it.
@@ -40,8 +41,8 @@ function togetherCard(xs, period) {
   const cur = (xs.find((x) => x.recap && x.recap.currency) || {}).recap?.currency || '$';
   const title = period.includes('-') ? new Date(`${period}-15`).toLocaleDateString([], { month: 'long' }) : period;
   return h('section', { class: 'card' }, h('h2', {}, `${title} together`),
-    h('div', { class: 'bigfig' }, h('div', {}, h('b', {}, dist(km, 0)), h('span', {}, `${trips} trips`)), h('div', {}, h('b', {}, `${Math.round((evKm / km) * 100)}%`), h('span', {}, 'of the miles electric')),
-      h('div', {}, h('b', {}, `${cur}${cost.toFixed(0)}`), h('span', {}, 'charging'))),
+    h('div', { class: 'bigfig' }, h('div', {}, h('b', {}, dist(km, 0)), h('span', {}, plural(trips, 'trip'))), h('div', {}, h('b', {}, `${Math.round((evKm / km) * 100)}%`), h('span', {}, 'of the miles electric')),
+      h('div', {}, h('b', {}, money(cur, cost, 0)), h('span', {}, 'charging'))),
     h('div', { class: 'socbar', style: 'margin-top:12px' }, ...xs.map((x, i) => h('i', { style: `width:${(((x.recap && x.recap.km) || 0) / km) * 100}%;background:${COLORS[i % COLORS.length]}`, title: x.car.name }))),
     ...xs.map((x, i) => h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('span', { class: 'grow', style: 'min-width:0' }, h('i', { class: 'sw', style: `background:${COLORS[i % COLORS.length]}` }), x.car.name),
       h('span', { style: 'white-space:nowrap' }, h('b', {}, dist((x.recap && x.recap.km) || 0, 0)), h('span', { class: 'muted' }, ` · ${Math.round((((x.recap && x.recap.km) || 0) / km) * 100)}%`)))));

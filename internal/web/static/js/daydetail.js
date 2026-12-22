@@ -4,7 +4,7 @@ import { effSpan } from './energy.js';
 import { curveBox } from './curve.js';
 import { whyCard } from './tripwhy.js';
 import { catLabel } from './categories.js';
-import { hm } from './format.js';
+import { hm, money, rate } from './format.js';
 import { moneyInput } from './inputs.js';
 
 
@@ -40,7 +40,7 @@ function placePrice(e, cur) {
       const mine = named.find((p) => p.name === e.place);
       if (mine) await api(`/api/named-places/${mine.id}`, { method: 'PATCH', body: { chargePrice: price } });
       else await api('/api/named-places', { method: 'POST', body: { name: `${e.place || 'Charger'} charger`, lat: e.lat, lon: e.lon, radiusM: 150, chargePrice: price } });
-      msg.textContent = `Saved. Charging here now costs ${cur}${price.toFixed(2)} a kWh; the day is worked out again.`;
+      msg.textContent = `Saved. Charging here now costs ${rate(cur, price)} a kWh; the day is worked out again.`;
       setTimeout(() => dispatchEvent(new Event('hashchange')), 900);
     } catch (err) { msg.textContent = err.message; }
   };
@@ -52,11 +52,11 @@ function placePrice(e, cur) {
 // What a charging session adds: where, how much and what it cost, and the power curve.
 function chargePanel(e, cur, admin) {
   const where = { home: 'at home', public: 'away from home' }[e.where];
-  const lines = [e.addedKwh != null ? `${num(e.addedKwh, 1, ' kWh')} added` : null, e.cost != null ? `${cur}${e.cost.toFixed(2)}` : null, where, `battery ${pct(e.startSoc)} to ${pct(e.endSoc)}`].filter(Boolean);
+  const lines = [e.addedKwh != null ? `${num(e.addedKwh, 1, ' kWh')} added` : null, e.cost != null ? money(cur, e.cost) : null, where, `battery ${pct(e.startSoc)} to ${pct(e.endSoc)}`].filter(Boolean);
   const curve = e.end == null ? h('p', { class: 'muted' }, 'Still charging. The power curve appears when it ends.') : curveBox(e.id);
   if (curve.tagName === 'DETAILS') curve.open = true;
   const g = e.gas && e.cost != null ? e.gas : null; // what the same range would have cost in the gas car
-  const gasLine = g ? h('p', {}, `The same ${dist(g.km, 0)} in the gas car would have cost about ${cur}${g.cost.toFixed(2)}${g.source ? ` (${g.source})` : ''}, so ${g.cost >= e.cost ? `this charge saved about ${cur}${(g.cost - e.cost).toFixed(2)}` : `this charge cost about ${cur}${(e.cost - g.cost).toFixed(2)} more`}.`) : null;
+  const gasLine = g ? h('p', {}, `The same ${dist(g.km, 0)} in the gas car would have cost about ${money(cur, g.cost)}${g.source ? ` (${g.source})` : ''}, so ${g.cost >= e.cost ? `this charge saved about ${money(cur, g.cost - e.cost)}` : `this charge cost about ${money(cur, e.cost - g.cost)} more`}.`) : null;
   return [h('p', {}, lines.join(' · ')), gasLine, admin && e.where !== 'home' && !e.costActual && e.lat != null ? placePrice(e, cur) : null, curve, h('p', {}, h('a', { href: '#/charging' }, 'Open Charging, to enter what you paid'))];
 }
 

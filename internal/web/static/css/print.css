@@ -19,7 +19,7 @@
   .banner { border: 1px solid #bbb !important; background: #fff !important; color: #111 !important; }
   .chip, .pill { border: 1px solid #999 !important; background: #fff !important; color: #111 !important; }
   .bar, .socbar, .sbar { border: 1px solid #bbb; background: #eee !important; }
-  /* the coloured part of a bar is a background, which a browser leaves out of a printout unless told not to */
+  /* the colored part of a bar is a background, which a browser leaves out of a printout unless told not to */
   .bar > i, .socbar i, .sbar i, .hbar i, .yfill, .planday i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   svg { max-width: 100%; }
   * { animation: none !important; transition: none !important; }

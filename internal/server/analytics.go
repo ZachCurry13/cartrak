@@ -27,7 +27,7 @@ func analyticsFrom(r *http.Request) int64 {
 
 // analyticsCharges is the finished charging sessions since from, with their places named.
 func (s *Server) analyticsCharges(from int64) ([]analytics.Charge, error) {
-	sessions, err := s.chargeSessions(5000)
+	sessions, err := s.chargeSessions(0)
 	if err != nil {
 		return nil, err
 	}

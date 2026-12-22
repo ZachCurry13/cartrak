@@ -59,6 +59,7 @@ type effInfo struct {
 	Samples int     `json:"samples"` // sessions with the charger's number entered
 }
 
+// chargeSessions is the newest limit charging sessions, priced, newest first; 0 is every one of them.
 func (s *Server) chargeSessions(limit int) ([]charging.Session, error) {
 	out, _, err := s.chargeSessionsEff(limit)
 	return out, err
@@ -68,16 +69,18 @@ func (s *Server) chargeSessionsEff(limit int) ([]charging.Session, effInfo, erro
 	if ss, info, ok := s.sessKept.get(limit); ok {
 		return ss, info, nil
 	}
-	ss, info, err := s.computeSessions(limit)
-	if err == nil {
-		s.sessKept.put(limit, ss, info)
+	ss, info, err := s.computeSessions()
+	if err != nil {
+		return nil, info, err
 	}
-	return ss, info, err
+	s.sessKept.put(ss, info)
+	return newest(ss, limit), info, nil
 }
 
-// computeSessions reads and prices the charging sessions (see sessionsCache for why the result is shared).
-func (s *Server) computeSessions(limit int) ([]charging.Session, effInfo, error) {
-	cs, err := s.S.ListCharges(limit)
+// computeSessions reads and prices every charging session, so the efficiency measured from them, and with it each price, is the same on
+// every page (see sessionsCache for why the result is shared).
+func (s *Server) computeSessions() ([]charging.Session, effInfo, error) {
+	cs, err := s.S.ListCharges(100000)
 	if err != nil {
 		return nil, effInfo{}, err
 	}
@@ -89,7 +92,9 @@ func (s *Server) computeSessions(limit int) ([]charging.Session, effInfo, error)
 	enrich := func() []charging.Session {
 		out := make([]charging.Session, 0, len(cs))
 		for _, c := range cs {
-			out = append(out, charging.Enrich(c, capacity, home, prices))
+			x := charging.Enrich(c, capacity, home, prices)
+			x.TZ = s.defaultLoc().String()
+			out = append(out, x)
 		}
 		return out
 	}
@@ -107,12 +112,24 @@ func (s *Server) computeSessions(limit int) ([]charging.Session, effInfo, error)
 	return out, info, nil
 }
 
-// listCharges is every recent charging session with the energy it added and what it cost.
+// listCharges is the newest 200 charging sessions with the energy each added and what it cost. ?to= gives the 200 that began before then, and
+// ?fast=1 every session at a fast charger, however long ago: a winter of short top-ups at home must not push those out.
 func (s *Server) listCharges(w http.ResponseWriter, r *http.Request) {
-	ss, err := s.chargeSessions(200)
+	all, err := s.chargeSessions(0)
 	if err != nil {
 		fail(w, 500, "db error")
 		return
+	}
+	to, _ := strconv.ParseInt(r.URL.Query().Get("to"), 10, 64)
+	fast := r.URL.Query().Get("fast") == "1"
+	ss := []charging.Session{}
+	for _, c := range all {
+		if (to <= 0 || c.StartTS < to) && (!fast || c.PeakKw >= 30 || strings.HasPrefix(c.Station, "DC")) {
+			ss = append(ss, c)
+		}
+	}
+	if !fast {
+		ss = newest(ss, 200)
 	}
 	out := s.withPlaces(ss)
 	eq := s.gasEquivalents(ss)
@@ -132,7 +149,7 @@ type monthOut struct {
 
 // chargeSummary totals the last twelve months: sessions, energy, cost, and cost per distance driven.
 func (s *Server) chargeSummary(w http.ResponseWriter, r *http.Request) {
-	ss, eff, err := s.chargeSessionsEff(1000)
+	ss, eff, err := s.chargeSessionsEff(0)
 	if err != nil {
 		fail(w, 500, "db error")
 		return

@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.98.1
+
+### 🔎 Plan a trip: company names find their address again
+- A company name typed in the trip planner or the place search now asks Google Places first, when its key is saved, and then OpenStreetMap, which lists few small businesses. A list of places no longer waits for a lookup that is not working once for every line.
+- When nothing is found because a lookup is failing (key refused, quota used up, no answer), the page now says which one and what to check, instead of only "not found". The name you typed stays in the box.
+- If company names had stopped working for you, open **More, Integrations** and tap **Test connection** on the Google Places card.
+
+### 🐢 Trips and other pages open faster
+- A page no longer waits for the city-name lookup that is already running in the background.
+- Reading a long history from the database is much quicker. A new index is built the first time the app starts after this update, so that one start takes longer: a minute or more on a hard disk, much less on an SSD. Later starts are normal. The container health check now allows ten minutes for it.
+- Plan a trip asks for its data all at once, and pages show "Loading…" while they draw.
+- A page you left while it was still loading could draw itself under the page you opened next. Each page now draws in an area of its own.
+
+### 📏 Nothing is cut short any more
+- Lists and exports no longer stop at a hidden limit. The mileage log (including one with more than 1,000 trips), the CSV exports, History, Insights, Reclassify and the "What costs you the most" card now count every trip.
+- **Charging** and **Trips** show the newest ones first, with **Show older sessions** and **Show older trips** for the rest.
+- A charging session costs the same on every page. Two pages could differ by a few cents because each worked out the charger's efficiency from a different set of sessions.
+
+### 🧰 Fixes
+- Some answers sent an empty list as "null", and the page reading it failed: Fuel by month, a trip's "Why this efficiency?" card, a day's calendar events and the months of the year summary. An empty list is now always sent as an empty list.
+- A day off (More, Trip rules, Work days) now counts even when the car sent no position that day.
+- **Efficiency details** no longer fails when a list in it is empty. When the difference from your usual driving is too small to show, it says so instead of "0.0 kWh more".
+- The weekly summary works out efficiency only from trips whose energy the car reported, and counts charges the way the Charging page does (a battery that only warmed up is not a charge).
+- Old trips drawn as a straight line are retried beyond the newest 300, and one that keeps failing no longer holds up the others.
+- Backup copies left behind by an interrupted backup are removed when CarTrak starts.
+- Long names are cut at a whole character, so one with an accent or an emoji never ends in a broken one.
+- Charging sessions, journeys, the longest trip of the year and the trips listed on Efficiency details show their times in the same time zone as trips do.
+- Money is written the same way on every page (a minus sign in front of the symbol, thousands separators, two decimals). Energy and counts of a thousand or more get separators too ("10,691 kWh", "2,014 trips"), and a count of one reads "1 trip", not "1 trips".
+- A saving that turned out negative reads "$12 more than a gas car", not "$-12 saved".
+- Opening **Field check** no longer shows a "Saved" message when nothing was changed. The Charging page no longer says "Checking the car…" for ever on a car with no readings yet.
+- The distance field on a trip no longer shows its unit twice ("miles mi"), and the category buttons no longer touch the Notes field above them.
+
+### 🔌 Integrations
+- **Gas prices (EIA)** has its key field at last; before, the card had nowhere to type it.
+- A new **National parks (National Park Service)** card with **Test connection**. Park alerts in Day trips use it, and say so when the key is missing or refused. US only; the key is free.
+- A saved key can be removed with **Remove what is saved**, and the confirmation names the right setting (it always talked about Ford).
+- A card that needs attention is marked in the full list under **More**, **All pages and settings**, and the directions in texts and guides point to where each thing really is (the charging prices are under Charging, Charging settings).
+
+### 🧭 Everywhere else
+- **Home** on Data saver shows Energy left, Battery temp and Time to full instead of dashes, and the last trip shows its category's name.
+- **Trips to review** shows the town of each trip, and its buttons no longer assume only Work and Personal exist.
+- Share links are listed where they were made, each with **Turn off**; a link that is turned off disappears from the card.
+- A page has one main button; the others are lighter. This changed a trip's category choices, Help, Field check, Backup, Display, Vacation and a few more.
+- Charge and plug states use plain words ("Charging", "Plugged in", "Not plugged in") on every page.
+- The browser tab names the Home and Live pages "Home" and "Live" (they were "Battery" and "GPS from this phone").
+- American spelling in the app and its guides.
+
+### ✅ After updating
+- Give the first start a few minutes. Open **Trips** and see how fast it loads now.
+- Open **More, Integrations** and tap **Test connection** on the Google Places card, then try a company name in Plan a trip.
+
 ## 0.98.0
 
 ### 🏷️ Change a trip's purpose right in the Day view
@@ -287,7 +338,7 @@ This release also has everything under 0.86.1 below, which was not released on i
 - The route planner's **Stops** tab has **Today's appointments** and **Tomorrow's**, which fill the stops in the order of the day and set the leaving time to half an hour before the first one.
 - Appointments find their place among **Your accounts** and your saved places first, then by an address search of their location.
 - **Trips are named after the appointment they went to.** Choose **Work** under the calendar's settings to count those trips as work too.
-- Repeating appointments are followed: daily, weekly (every other week too), monthly and yearly, with dates taken out and single ones moved or cancelled.
+- Repeating appointments are followed: daily, weekly (every other week too), monthly and yearly, with dates taken out and single ones moved or canceled.
 
 ### 🌨️ Weather warnings
 - **More → Integrations → Weather warnings** turns on the US National Weather Service warnings (free, no account, only a rounded area is sent).
@@ -307,7 +358,7 @@ This release also has everything under 0.86.1 below, which was not released on i
 
 ### 🏢 Paste a list remembers your accounts better
 - **Your accounts**, under Paste a list, shows every account number with the place it goes to. **Change** searches for the right place and **Forget** makes the next list ask again.
-- A company you picked before is now recognised by its name too, when its line has no number or a new one. It shows as **Remembered by name**. Two branches of one company are still asked about.
+- A company you picked before is now recognized by its name too, when its line has no number or a new one. It shows as **Remembered by name**. Two branches of one company are still asked about.
 - Fixed: choosing a different place for a company that was already remembered was not kept, so the next list put back the old one.
 
 ### 🚙 Smarter with gas and hybrid cars
@@ -431,7 +482,7 @@ This release also has everything under 0.86.1 below, which was not released on i
 - **Download small backup** and **Download full backup** now make the copy as a job: the button says it is working (with the seconds so far), and the download starts when the copy is ready. Before, the page waited silently while a large database was copied, and the connection could give up first, so it looked as if nothing happened.
 
 ### ✍️ Clearer wording
-- **How far a charge goes** says where the suggested longest leg comes from (about 10% spare on the shortest figure, rounded down to a round number in miles or kilometres) and why 90% to 20% goes further than 80% to 20% (the points of battery between them).
+- **How far a charge goes** says where the suggested longest leg comes from (about 10% spare on the shortest figure, rounded down to a round number in miles or kilometers) and why 90% to 20% goes further than 80% to 20% (the points of battery between them).
 - **Free up space** says plainly that nothing is removed automatically; picking 30, 90, 180 or 365 days only shows what is older than that.
 
 - The **Other charge levels** list no longer shows two levels that go the same distance (they covered the same points of battery). It now compares 80% to 20%, 90% to 20% and 90% to 10%.
@@ -479,7 +530,7 @@ This release also has everything under 0.86.1 below, which was not released on i
 - The Trophies page shows **miles tracked with CarTrak** at the top.
 
 ### 🔌 Charging and long trips
-- Charges that are not at a place you named or a known Supercharger or Electrify America site are now named for their **city** ("Public charging in …") instead of one lump, and a charger is recognised from a little further away.
+- Charges that are not at a place you named or a known Supercharger or Electrify America site are now named for their **city** ("Public charging in …") instead of one lump, and a charger is recognized from a little further away.
 - **How far a charge goes** is cleaner: one clear line for your settings, other levels folded away, and a button for the longest leg. It says that only Superchargers Tesla has opened to other cars are used (newer V3 and V4 stalls, never destination chargers or the older stalls the adapter does not work with).
 - The paste-a-list help no longer shows an example you found confusing, and a long label no longer gets cut off.
 
@@ -512,7 +563,7 @@ This release also has everything under 0.86.1 below, which was not released on i
 ### 🔧 Smaller fixes
 - The charging time on the Charging page no longer shows a long string of decimals ("41.01459357160248 min"), and it no longer makes Home wait: the learned estimate is read in the background after the first time.
 - "Choose the road" and "Dismiss" on the Trips list are bigger to tap.
-- Category labels (Medical, Charity or ones you add) keep readable text on any colour.
+- Category labels (Medical, Charity or ones you add) keep readable text on any color.
 - The app now remembers which file and line an error came from, so a problem seen on a phone can be found.
 
 ## 0.77.0
@@ -549,7 +600,7 @@ This release also has everything under 0.86.1 below, which was not released on i
 - Lists are downloaded about once a week; nothing about you or the trip is sent. A site can still be full or down, so check it before you go.
 
 ### 🗺️ A tidier Day map when GPS comes on partway
-- When the phone's GPS was switched on partway through a drive, the day map drew only the part it recorded, as if the drive were shorter. The part before (or after) is now filled in with a dotted line from the car's own positions, in the same colour as the drive.
+- When the phone's GPS was switched on partway through a drive, the day map drew only the part it recorded, as if the drive were shorter. The part before (or after) is now filled in with a dotted line from the car's own positions, in the same color as the drive.
 
 ### 📍 Record GPS from the top bar
 - A new button next to Search turns on GPS recording from this phone from any page, and lights up while it records. It stays on as you move between pages (a browser still cannot record once the app is closed or the screen locks). The card on the Live page is the same switch.
@@ -647,7 +698,7 @@ This release also has everything under 0.86.1 below, which was not released on i
 - Rows that already match the readings are still left alone and counted, not listed.
 
 ### 🚗 A new app icon, and CarTrak blue
-- **The icon is a car seen from above with two trails of tire tracks behind it**, white on a Ford-style blue with a pale roof panel. It fills the shape your phone uses (no more white edge), keeps everything inside the part that is never cropped, and comes with a one-colour version so Android's themed icons can tint it. The icon is drawn by a small script (`scripts/gen-icons.mjs`), so changing it later is changing numbers. Your phone updates an installed icon on its own schedule; removing and re-adding the app puts it there at once.
+- **The icon is a car seen from above with two trails of tire tracks behind it**, white on a Ford-style blue with a pale roof panel. It fills the shape your phone uses (no more white edge), keeps everything inside the part that is never cropped, and comes with a one-color version so Android's themed icons can tint it. The icon is drawn by a small script (`scripts/gen-icons.mjs`), so changing it later is changing numbers. Your phone updates an installed icon on its own schedule; removing and re-adding the app puts it there at once.
 - **CarTrak blue is the default look.** Outside the holidays, and when you turn holiday themes off, the whole app wears the blue (a lighter blue in dark mode, a deep blue in light mode). The four plain seasons are no longer put on by themselves; they are still there to pick under Display and data. Charging still shows green.
 
 ## 0.70.1
@@ -657,14 +708,14 @@ This release also has everything under 0.86.1 below, which was not released on i
 
 ### 🖨️ Printing and Save as PDF
 - **Nothing floats over the text.** Field labels, the "Tracking" pill and the leftover unit boxes no longer print, so the Share and Distance cards read cleanly.
-- **The coloured part of a bar prints** (battery left and used on a trip), instead of an empty outline.
+- **The colored part of a bar prints** (battery left and used on a trip), instead of an empty outline.
 - **Fewer half-empty pages.** A card may run onto the next page instead of being pushed whole to a new one.
 - **The printed map is complete.** It used to redraw for the wider page and print with its right half blank; it now keeps the size it was drawn at.
 
 ## 0.70.0
 
 ### 🧩 Fields, top bar and a button for the main action
-- **Text fields have a label that floats.** The label sits in the field and moves up to its top edge when you tap it or it has something in it; a focused field gets a thicker accent edge, an invalid one turns red. Colour pickers and the file chooser keep their plain labels.
+- **Text fields have a label that floats.** The label sits in the field and moves up to its top edge when you tap it or it has something in it; a focused field gets a thicker accent edge, an invalid one turns red. Color pickers and the file chooser keep their plain labels.
 - **The top bar gets out of the way.** It lifts onto a tonal surface once the page has scrolled, leaves when you scroll down to read and comes back the moment you scroll up.
 - **Floating action button.** Places has **Add a place** and Maintenance has **Add a reminder**: tap it and the page scrolls to the form and puts the cursor in the first field.
 - **Pages rise in a little** as they replace the last one (not at all if your phone is set to reduce motion).
@@ -680,14 +731,14 @@ This release also has everything under 0.86.1 below, which was not released on i
 - **Closing it returns you to the button you opened it from**, and screen readers are told it is a dialog.
 
 ### ✨ Material 3 Expressive
-- **Rounder, bolder shapes.** Cards and sheets have larger corners, page titles are bigger and heavier, and cards carry a trace of your accent colour instead of plain grey.
+- **Rounder, bolder shapes.** Cards and sheets have larger corners, page titles are bigger and heavier, and cards carry a trace of your accent color instead of plain gray.
 - **Controls that respond.** A pressed button squares off a little and springs back, the pill behind the chosen tab grows out of its icon, and a switch's thumb springs across and shows a check mark when it is on.
 - **Fields show their state.** A focused field gets a thicker accent edge, and one holding something invalid turns red.
 - **Dialogs keep your keyboard inside them.** Tab no longer wanders out of an open sheet to the page behind.
 
 ### 🧱 Easier to keep up to date
 - **One place for the design's values** (`css/tokens.css`): corners, spacing, text sizes, motion and shades. The next design release is a change there, and `docs/DESIGN.md` lists the steps, the rules and what is not Material yet.
-- **A test guards it:** components may not use raw sizes or colours, every token they use must exist, and every stylesheet and script must be in the offline list. `docs/design-check.js` is a script to paste into the browser that sweeps every page for sideways scroll, small tap targets and low contrast.
+- **A test guards it:** components may not use raw sizes or colors, every token they use must exist, and every stylesheet and script must be in the offline list. `docs/design-check.js` is a script to paste into the browser that sweeps every page for sideways scroll, small tap targets and low contrast.
 
 ### 👆 Taps you can feel
 - **A ripple spreads from your finger** on buttons, tabs, tiles and list rows.
@@ -703,16 +754,16 @@ This release also has everything under 0.86.1 below, which was not released on i
 - **Everything you tap now answers.** Buttons, rows, tabs and sheets darken a little under your finger (and on hover with a mouse), so a tap always feels received.
 - **Four kinds of button, each with one job.** Filled for the main thing to do, tonal for another way forward, outlined for a safe choice beside it, and plain text for the quietest. All are pill shaped.
 - **The bottom bar marks the page you are on** with a soft pill behind its icon, as Android shows it.
-- **Cards, sheets, chips and the Saved message share one set of shapes, sizes and shades**, and headings use one text scale, so a heading means the same thing on every page. Cards inside cards sit a shade deeper, and anything worth a look is tinted with your accent colour. It follows light, dark and the seasonal colours.
+- **Cards, sheets, chips and the Saved message share one set of shapes, sizes and shades**, and headings use one text scale, so a heading means the same thing on every page. Cards inside cards sit a shade deeper, and anything worth a look is tinted with your accent color. It follows light, dark and the seasonal colors.
 
 - **On and off settings are switches.** A checkbox that turns something on or off is now a Material switch; a list of things to pick from (days of the week, report columns) keeps its boxes.
 - **Quiet buttons are plain text.** "Not now", "No", "Cancel" and "Hide" no longer look as heavy as the button beside them, and deleting something is an outlined button.
 - **One set of shapes everywhere.** Buttons, fields, chips, cards, sheets and the segmented switches are defined once now, and the corners of the History, Trips, Charging and More cards use the same sizes.
 
-- **Cards without outlines.** History, Trips, Insights lists and More now show a card by its shade, not a border; a trip or charge keeps its coloured edge, which says what kind it is.
+- **Cards without outlines.** History, Trips, Insights lists and More now show a card by its shade, not a border; a trip or charge keeps its colored edge, which says what kind it is.
 - **One text scale.** Small and medium text on every page snaps to the same few sizes instead of about twenty slightly different ones.
 - **Sheets rise and fade in** the Material way (and stay still if your phone is set to reduce motion).
-- **Contrast check.** Every text colour on 34 pages was measured in light and dark; the one blue that fell just short in light mode is a little deeper, and the red of the Tracking pill and alert badge is now one shared colour.
+- **Contrast check.** Every text color on 34 pages was measured in light and dark; the one blue that fell just short in light mode is a little deeper, and the red of the Tracking pill and alert badge is now one shared color.
 
 ### 🧭 Small fixes along the way
 - **Wrapped has a back arrow** at the top left that goes to the page you came from (it used to be a × that always went to Insights).
@@ -1117,7 +1168,7 @@ This release also has everything under 0.86.1 below, which was not released on i
 ## 0.56.1
 
 ### 🔔 Notifications and trips
-- **Notification icon:** the small icon in the status bar is now a proper single-colour car, so notifications no longer show a white square on Android.
+- **Notification icon:** the small icon in the status bar is now a proper single-color car, so notifications no longer show a white square on Android.
 - **A drive that ended with an old odometer reading** (0.0 mi but 59 mph top speed) now keeps its real distance: the highest odometer reading wins.
 - **A trip whose end the car never reported** shows "→ …" instead of repeating where it began, and takes the first new position the car reports afterward.
 - **Trip "why this efficiency" firmness** uses the accelerator pedal (far finer than the torque field) and counts regenerative braking, so "0% firm" readings should be rare.
@@ -1784,7 +1835,7 @@ A new **Insights** section (More, Insights, and on the Reports page) makes your 
 - When a new version is downloaded in the background, a bar says **A new version of CarTrak is ready** with a **Reload** button, so an old screen never sits next to a new server.
 
 ### 🏖️ Vacation mode
-- **More, Trip rules** has a **Vacation** card. Choose the first and last day (and where, if you like) and every trip on those days counts as **Personal**, over your work rules, so you do not have to change a week of trips by hand. Trips already recorded in the stretch are relabelled at once, trips you set by hand keep your choice, and removing the vacation puts the rules back. Home shows "On vacation until …" while it is on, and the mileage log and exports follow the new labels.
+- **More, Trip rules** has a **Vacation** card. Choose the first and last day (and where, if you like) and every trip on those days counts as **Personal**, over your work rules, so you do not have to change a week of trips by hand. Trips already recorded in the stretch are relabeled at once, trips you set by hand keep your choice, and removing the vacation puts the rules back. Home shows "On vacation until …" while it is on, and the mileage log and exports follow the new labels.
 
 ### 🪑 Sitting in the car is not a trip
 - Sitting in the car with the ignition or accessories on while it does not move no longer records a trip. A trip now starts when the car moves, and a finished trip with almost no distance and no real speed is dropped.

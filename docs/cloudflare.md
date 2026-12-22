@@ -19,7 +19,7 @@ CarTrak can run the Cloudflare connector for you. The official Docker image incl
 5. The status changes to **Connected**. Open `https://cartrak.yourdomain.com` to check.
 6. For Ford: press **Use as Ford redirect URL** on that page, and register the same address
    (`https://cartrak.yourdomain.com/ford/callback`) as a redirect URI on your Ford app, if Ford lets you add one.
-   Then **More -> Connect Ford** finishes by itself.
+   Then **More -> Ford connection -> Connect Ford** finishes by itself.
 
 The token is stored on the server only and is never shown again. The connector log
 (on the same page) hides it. You can also set `CARTRAK_TUNNEL_TOKEN`,
@@ -59,4 +59,4 @@ What the button does, step by step:
 
 If you are using CarTrak through the tunnel while you update, the page may reload when it reconnects. CarTrak itself cannot be updated from the app on TrueNAS: the whole container is replaced, so update it with Stop, then Start. When CarTrak itself updates to a newer image, it uses the newer of the two connectors.
 
-The **Components** list under More, About shows the versions of CarTrak, the connector, SQLite and Go. The repository also asks Dependabot for a weekly pull request when a library, GitHub Action or base image has a newer version; nothing is released without review.
+**More, About and updates** has a **Components** list with the versions of CarTrak, the connector, SQLite and Go. The repository also asks Dependabot for a weekly pull request when a library, GitHub Action or base image has a newer version; nothing is released without review.

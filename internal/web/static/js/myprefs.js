@@ -32,7 +32,7 @@ export async function birthdayCard(session) {
   month.addEventListener('change', fit);
   fit();
   const msg = h('p', { class: 'muted', role: 'status' });
-  const save = h('button', { type: 'button', onclick: async () => {
+  const save = h('button', { class: 'sec', type: 'button', onclick: async () => {
     try {
       const b = month.value ? `${month.value}-${day.value}` : '';
       await savePrefs({ birthday: b });

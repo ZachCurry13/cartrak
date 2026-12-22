@@ -1,9 +1,9 @@
 package store
 
 // EnergyTrips returns the finished trips since `from` with just the fields the efficiency insights and the weather need (where
-// each started included), newest first, without the usual row limit.
+// each started and its time zone included), newest first, without the usual row limit.
 func (s *Store) EnergyTrips(from int64) ([]*Trip, error) {
-	rows, err := s.DB.Query(`SELECT id,start_ts,end_ts,distance_km,start_soc,end_soc,start_kwh,end_kwh,start_lat,start_lon FROM trips
+	rows, err := s.DB.Query(`SELECT id,start_ts,end_ts,distance_km,start_soc,end_soc,start_kwh,end_kwh,start_lat,start_lon,tz FROM trips
 		WHERE open=0 AND end_ts IS NOT NULL AND start_ts>=? ORDER BY start_ts DESC`, from)
 	if err != nil {
 		return nil, err
@@ -12,7 +12,7 @@ func (s *Store) EnergyTrips(from int64) ([]*Trip, error) {
 	var out []*Trip
 	for rows.Next() {
 		var t Trip
-		if err := rows.Scan(&t.ID, &t.StartTS, &t.EndTS, &t.DistanceKm, &t.StartSoC, &t.EndSoC, &t.StartKwh, &t.EndKwh, &t.StartLat, &t.StartLon); err != nil {
+		if err := rows.Scan(&t.ID, &t.StartTS, &t.EndTS, &t.DistanceKm, &t.StartSoC, &t.EndSoC, &t.StartKwh, &t.EndKwh, &t.StartLat, &t.StartLon, &t.TZ); err != nil {
 			return nil, err
 		}
 		out = append(out, &t)
@@ -20,11 +20,15 @@ func (s *Store) EnergyTrips(from int64) ([]*Trip, error) {
 	return out, rows.Err()
 }
 
+// CROSS JOIN makes SQLite go trip by trip and look up each one's readings. Left to choose, it went reading by reading and compared each
+// with every trip: two seconds for a year of driving, and longer every month.
+const tripTempsSQL = `SELECT t.id,AVG(r.outside_c) FROM trips t CROSS JOIN trends r ON r.ts BETWEEN t.start_ts AND t.end_ts
+	WHERE t.open=0 AND t.start_ts>=? AND r.outside_c IS NOT NULL GROUP BY t.id`
+
 // TripTemps is the average outside temperature (Celsius) during each trip since `from`, from the small trends
 // table. Trips with no temperature readings are left out.
 func (s *Store) TripTemps(from int64) (map[int64]float64, error) {
-	rows, err := s.DB.Query(`SELECT t.id,AVG(r.outside_c) FROM trips t JOIN trends r ON r.ts BETWEEN t.start_ts AND t.end_ts
-		WHERE t.open=0 AND t.start_ts>=? AND r.outside_c IS NOT NULL GROUP BY t.id`, from)
+	rows, err := s.DB.Query(tripTempsSQL, from)
 	if err != nil {
 		return nil, err
 	}

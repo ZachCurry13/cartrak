@@ -49,6 +49,8 @@ func tripFilter(r *http.Request) store.TripFilter {
 	f.From, _ = strconv.ParseInt(q.Get("from"), 10, 64)
 	f.To, _ = strconv.ParseInt(q.Get("to"), 10, 64)
 	f.Limit, _ = strconv.Atoi(q.Get("limit"))
+	f.Limit = min(f.Limit, 1000)
+	f.Unlabeled = q.Get("unlabeled") == "1"
 	return f
 }
 

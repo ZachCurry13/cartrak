@@ -99,7 +99,7 @@ func (s *Server) badgesState(w http.ResponseWriter, r *http.Request) {
 // everywhere is every route driven in the window, thinned, for the glowing map. GET /api/analytics/everywhere?days=365, or
 // ?period=2026-10 for a month or a year.
 func (s *Server) everywhere(w http.ResponseWriter, r *http.Request) {
-	f := store.TripFilter{From: analyticsFrom(r), Limit: 1000}
+	f := store.TripFilter{From: analyticsFrom(r), All: true}
 	if from, to, _, ok := analytics.Period(r.URL.Query().Get("period"), s.defaultLoc()); ok {
 		f.From, f.To = from, to
 	}

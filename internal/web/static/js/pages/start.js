@@ -41,7 +41,7 @@ export default async function start(root, _a, session) {
     step(9, ob.places > 0, 'Name your places (optional)', 'Name Home and the office. Trips then read "Home → Office", and you can get alerts when the car arrives or leaves. Mark your dealership or tire shop, and CarTrak asks after a visit what was done and what it cost.',
       admin ? h('a', { class: 'btn', href: '#/places' }, 'Name a place') : null),
     step(10, ob.priceSet, 'Set your electricity price (optional)', 'See what charging costs and your cost per mile. You can add your charger\'s own kWh to measure charging loss.',
-      admin ? h('a', { class: 'btn', href: '#/charging-settings' }, 'Charging prices') : null),
+      admin ? h('a', { class: 'btn', href: '#/charging-settings' }, 'Charging settings') : null),
     step(11, ob.alerts > 0, 'Turn on alerts (optional)', 'Charging complete, plug in tonight, tires, service due and more, on this phone. Later, the bell at the top right shows them and opens these choices.',
       h('a', { class: 'btn', href: '#/notifications' }, 'Choose alerts')),
     step(12, ob.maintenance > 0, 'Add a service reminder (optional)', 'Tire rotation, cabin filter and so on, by distance or time.',
@@ -52,7 +52,10 @@ export default async function start(root, _a, session) {
       h('a', { class: 'btn', href: '#/display' }, 'Set your birthday')),
   ];
 
+  const next = steps.find((s) => s.querySelector('.chip.work') && s.querySelector('.btn,button')); // the one filled button is the next thing to do
+  for (const s of steps) if (s !== next) s.querySelectorAll('.btn,button').forEach((b) => b.classList.add('sec'));
+
   root.append(h('div', { class: 'page-title' }, h('h2', {}, 'Getting started')),
     h('p', { class: 'muted' }, 'A few quick steps, then some optional ones to get more from CarTrak. You can come back to this any time from More.'), ...steps,
-    admin ? h('p', { class: 'seg' }, h('button', { onclick: async () => { await api('/api/onboarding/dismiss', { method: 'POST' }); location.hash = '#/'; } }, 'Finish and go Home')) : h('p', {}, h('a', { class: 'btn', href: '#/' }, 'Go Home')));
+    admin ? h('p', { class: 'seg' }, h('button', { class: next ? 'sec' : '', onclick: async () => { await api('/api/onboarding/dismiss', { method: 'POST' }); location.hash = '#/'; } }, 'Finish and go Home')) : h('p', {}, h('a', { class: 'btn', href: '#/' }, 'Go Home')));
 }

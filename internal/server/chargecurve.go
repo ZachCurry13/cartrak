@@ -99,7 +99,7 @@ func (s *Server) withPlaces(ss []charging.Session) []chargeOut {
 // fastAverage is how fast the car really charges at fast chargers: the energy added over the time, averaged across
 // the sessions that reached 40 kW or more. GET /api/charging/fast-average
 func (s *Server) fastAverage(w http.ResponseWriter, r *http.Request) {
-	ss, err := s.chargeSessions(300)
+	ss, err := s.chargeSessions(0)
 	if err != nil {
 		fail(w, 500, "db error")
 		return
@@ -134,7 +134,7 @@ func (s *Server) fastWindow(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "from and to must be battery levels at least 10 apart")
 		return
 	}
-	ss, err := s.chargeSessions(300)
+	ss, err := s.chargeSessions(0)
 	if err != nil {
 		fail(w, 500, "db error")
 		return
@@ -145,7 +145,7 @@ func (s *Server) fastWindow(w http.ResponseWriter, r *http.Request) {
 		if x.Open || x.PeakKw < 40 || x.EndTS == nil {
 			continue
 		}
-		rows, err := s.S.SamplesBetween(x.StartTS, *x.EndTS)
+		rows, err := s.S.SmallBetween(x.StartTS, *x.EndTS)
 		if err != nil {
 			continue
 		}

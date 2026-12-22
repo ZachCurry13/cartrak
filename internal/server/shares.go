@@ -93,11 +93,7 @@ func (s *Server) createShare(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	title := strings.TrimSpace(in.Title)
-	if len(title) > 80 {
-		title = title[:80]
-	}
-	sh := &store.Share{Kind: in.Kind, TargetID: in.ID, Title: title, Mode: in.Mode, ShowTime: in.ShowTime, ShowCities: in.ShowCities, ShowInsights: in.ShowInsights, Units: in.Units}
+	sh := &store.Share{Kind: in.Kind, TargetID: in.ID, Title: clip(strings.TrimSpace(in.Title), 80), Mode: in.Mode, ShowTime: in.ShowTime, ShowCities: in.ShowCities, ShowInsights: in.ShowInsights, Units: in.Units}
 	if in.ExpiresDays > 0 {
 		sh.Expires = time.Now().AddDate(0, 0, in.ExpiresDays).Unix()
 	}

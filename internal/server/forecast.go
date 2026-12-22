@@ -39,7 +39,7 @@ func (s *Server) chargeForecast(w http.ResponseWriter, r *http.Request) {
 	if s.Cfg != nil {
 		acEff = s.Cfg.ChargeEfficiency()
 	}
-	if _, eff, err := s.chargeSessionsEff(1000); err == nil {
+	if _, eff, err := s.chargeSessionsEff(0); err == nil {
 		acEff = eff.Value
 	}
 	f, valid := charging.ForecastCharge(*capacity, from, to, s.prices(), acEff)
@@ -66,7 +66,7 @@ func (s *Server) monthSoFar(months []monthOut, loc *time.Location, now time.Time
 // MonthChargingCost is what the charging sessions that started this month have cost so far, and whether any
 // of them has a price (false means there is nothing to compare with a budget).
 func (s *Server) MonthChargingCost() (float64, bool) {
-	ss, _, err := s.chargeSessionsEff(1000)
+	ss, _, err := s.chargeSessionsEff(0)
 	if err != nil {
 		return 0, false
 	}

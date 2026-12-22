@@ -17,8 +17,8 @@ export default async function admin(root, _a, session) {
   const box = h('div');
   const msg = h('p', { class: 'muted', role: 'status' });
   const site = session.me.siteRole === 'admin';
-  root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Admin settings')),
-    h('nav', { class: 'linkrow', 'aria-label': 'More admin' }, h('a', { href: '#/integrations' }, 'Integrations'), h('a', { href: '#/backup' }, 'Backup'), site ? h('a', { href: '#/people' }, 'People') : null, site ? h('a', { href: '#/security' }, 'Sign-ins') : null, h('a', { href: '#/cars' }, 'Cars'), h('a', { href: '#/charging-settings' }, 'Charging prices'), h('a', { href: '#/debug' }, 'Debug report')),
+  root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Settings')),
+    h('nav', { class: 'linkrow', 'aria-label': 'More admin' }, h('a', { href: '#/integrations' }, 'Integrations'), h('a', { href: '#/backup' }, 'Backup'), site ? h('a', { href: '#/people' }, 'People') : null, site ? h('a', { href: '#/security' }, 'Sign-ins') : null, h('a', { href: '#/cars' }, 'Cars'), h('a', { href: '#/charging-settings' }, 'Charging settings'), h('a', { href: '#/debug' }, 'Debug report')),
     h('p', { class: 'muted' }, 'These are saved in CarTrak\'s database. A value set in an environment variable or config.yaml wins and is shown locked: change it there. The Ford secret is stored on the server and is never shown again.'),
     h('p', { class: 'muted' }, 'Charging prices, night rates and charging alerts are now under Charging, ', h('a', { href: '#/charging-settings' }, 'Charging settings'), '.'),
     box, msg, diagCard());
@@ -40,7 +40,7 @@ export default async function admin(root, _a, session) {
           h('button', { class: 'sec', onclick: () => { el.value = 'http://localhost'; } }, 'Use http://localhost'),
           h('button', { class: 'sec', onclick: () => { el.value = data.suggestedRedirect; } }, 'Use this site + /ford/callback'),
           h('button', { class: 'sec', onclick: () => { el.value = data.suggestedRedirect.replace('/ford/callback', ''); } }, 'Use this site only (no path)')) : null,
-        s.secret && s.isSet && !s.locked ? h('button', { class: 'sec', style: 'margin-top:6px', onclick: () => clearSecret(s.key) }, 'Remove saved secret') : null);
+        s.secret && s.isSet && !s.locked ? h('button', { class: 'sec', style: 'margin-top:6px', onclick: () => clearSecret(s) }, 'Remove saved secret') : null);
     };
     const rows = data.settings.filter((s) => !advanced(s)).map(row);
     // other services' addresses, which most installations never change, fold away
@@ -63,8 +63,8 @@ export default async function admin(root, _a, session) {
     } catch (e) { msg.textContent = e.message; }
   }
 
-  async function clearSecret(key) {
-    if (!confirm('Remove the saved secret? Ford linking will stop working until you enter it again.')) return;
+  async function clearSecret({ key, label }) {
+    if (!confirm(key === 'FORD_CLIENT_SECRET' ? 'Remove the saved secret? Ford linking will stop working until you enter it again.' : `Remove what is saved for "${label}"? What needs it stops working until you enter it again.`)) return;
     try { data = await api('/api/admin/settings', { method: 'PUT', body: { clear: [key] } }); msg.textContent = 'Removed.'; draw(); } catch (e) { msg.textContent = e.message; }
   }
 

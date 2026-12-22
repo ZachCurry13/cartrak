@@ -9,7 +9,7 @@ export function routeChoiceBar(t, hasRoute, onChosen) {
   const box = h('div', { style: 'margin:8px 0 0' });
   const msg = h('p', { class: 'muted', role: 'status' });
   if (!hasRoute) {
-    const go = h('button', { onclick: async () => {
+    const go = h('button', { class: 'sec', onclick: async () => {
       go.disabled = true;
       msg.textContent = 'Working out the road between the places the car reported…';
       try {

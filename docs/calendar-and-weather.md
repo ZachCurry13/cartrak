@@ -16,7 +16,7 @@ Anyone with that address can read the calendar, so CarTrak keeps it on the serve
 
 **How an appointment finds its place**: first among **Your accounts** (Paste a list) and your saved places, by the appointment's location or title; otherwise the location is searched like an address near Home, once, and the answer is kept. A location that finds nothing is tried again the next day. All-day appointments have no place.
 
-Repeating appointments are followed for daily, weekly (including every other week and several days a week), monthly (by date or "the second Tuesday") and yearly rules, with an end date or a count, dates taken out, and single occurrences moved or cancelled.
+Repeating appointments are followed for daily, weekly (including every other week and several days a week), monthly (by date or "the second Tuesday") and yearly rules, with an end date or a count, dates taken out, and single occurrences moved or canceled.
 
 ## Weather warnings
 **More → Integrations → Weather warnings** switches on the US National Weather Service warnings (free, no account). Only a position rounded to a tenth of a degree (about 10 km) is sent, at most every ten minutes for each area.

@@ -9,7 +9,7 @@ import { setCarReserve } from './charge.js';
 import { watchErrors } from './errlog.js';
 import { trackCheck } from './tracker.js';
 import { watchUpdates } from './updatewatch.js';
-import { startBackNav, goReplace, noteRendered } from './backnav.js';
+import { startBackNav, goReplace, noteRendered, tabName } from './backnav.js';
 import { startTouchFeedback } from './touchfeedback.js';
 import { startAppBar } from './appbar.js';
 import { mountBugReport } from './bugreport.js';
@@ -20,7 +20,6 @@ watchErrors();
 startBackNav();
 startTouchFeedback();
 startAppBar();
-startConsistency(document.getElementById('view'));
 import { currentCar } from './car.js';
 import { routes } from './routes.js';
 import { refreshBell } from './inboxstate.js';
@@ -34,8 +33,25 @@ import { mountReflow } from './reflow.js';
 import { mountTopbar, extraTabs } from './topbar.js';
 
 
-const view = document.getElementById('view');
-mountReflow(view); // cards glide to their new places when the window changes the number of columns
+let view = document.getElementById('view');
+function watchArea(area) {
+  mountReflow(area); // cards glide to their new places when the window changes the number of columns
+  startConsistency(area);
+}
+watchArea(view);
+// Every page draws in an area of its own. One that is left while it waits for its data keeps the old area, which is off the screen by then:
+// it used to draw itself under the page opened after it.
+function newArea(name) {
+  const area = view.cloneNode(false);
+  area.dataset.page = name || 'home'; // so a page can be given a wide-screen layout in CSS
+  area.classList.remove('enter');
+  view.replaceWith(area);
+  view = area;
+  watchArea(area);
+  area.classList.add('enter'); // the page rises in a little as it replaces the last one
+  setTimeout(() => area.classList.remove('enter'), 400);
+  return area;
+}
 document.querySelector('.skip').addEventListener('click', (e) => { e.preventDefault(); view.focus(); });
 const tabs = document.getElementById('tabs');
 applySeason();
@@ -83,7 +99,9 @@ let lastTab = null; // the tab the person was on before this page
 let moreAt = 0; // when something in the More sheet was last tapped
 document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('.sheet.more')) moreAt = Date.now(); }, true);
 
+let asked = 0; // counts the pages opened
 async function render() {
+  const turn = ++asked, left = () => turn !== asked; // left: another page was opened while this one was still waiting
   if (stopRefresh) { stopRefresh(); stopRefresh = null; }
   const [name, ...args] = (location.hash.replace(/^#\/?/, '') || '').split('/');
   let tab = ['', 'trips', 'live', 'charging', 'health', 'data'].includes(name) ? name : name === 'stats' ? 'charging' : name === 'fields' ? 'data' : name === 'trip' || name === 'history' || name === 'day' || name === 'journey' || name === 'review' ? 'trips' : 'settings';
@@ -121,22 +139,20 @@ async function render() {
     tabs.hidden = !session.cars.length;
     for (const a of tabs.querySelectorAll('a[href="#/health"], a[href="#/data"]')) a.hidden = session.me.role !== 'admin'; // viewers get the simple set of tabs
     const mod = await modP;
-    view.replaceChildren();
-    view.dataset.page = name || 'home'; // so a page can be given a wide-screen layout in CSS
-    view.classList.remove('enter'); // the page rises in a little as it replaces the last one
-    void view.offsetWidth;
-    view.classList.add('enter');
-    setTimeout(() => view.classList.remove('enter'), 400);
-    const refresh = await mod.default(view, args, session);
+    if (left()) return;
+    const refresh = await mod.default(newArea(name), args, session);
+    if (left()) { if (refresh && refresh.cleanup) refresh.cleanup(); return; }
     if (name === '') seasonOnHome();
-    const head = view.querySelector('h2');
-    document.title = head && head.textContent ? `${head.textContent} · CarTrak` : 'CarTrak';
+    const head = view.querySelector('h2'), title = tabName() || (head && head.textContent);
+    document.title = title ? `${title} · CarTrak` : 'CarTrak';
     noteRendered(head && head.textContent, view);
     showUpdateNotes(session, view);
     if (typeof refresh === 'function') stopRefresh = startRefresh(refresh); // schedule depends on this device's data mode
     else if (refresh && refresh.cleanup) stopRefresh = refresh.cleanup;
   } catch (e) {
     if (e instanceof AuthError) return showLogin();
+    if (left()) return;
+    document.title = 'CarTrak'; // not the name of the page before it
     view.replaceChildren(h('div', { class: 'banner' }, `Something went wrong: ${e.message}`));
   }
 }

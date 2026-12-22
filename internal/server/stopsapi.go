@@ -38,7 +38,7 @@ func (s *Server) stopsFor(from, to int64) ([]stops.Stop, error) {
 	for id, l := range labels {
 		sl[id] = stops.Label{Category: l.Category, Note: l.Note}
 	}
-	charges, _ := s.S.ListCharges(2000)
+	charges, _ := s.S.ListCharges(100000)
 	home := s.namedHome()
 	skip := func(lat, lon *float64, start, end int64) bool {
 		if home != nil && lat != nil && lon != nil && charging.DistanceM(charging.Point{Lat: *lat, Lon: *lon}, *home) <= 150 {

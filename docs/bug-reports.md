@@ -7,7 +7,7 @@ At the foot of every page (for everyone signed in; only an administrator can rea
 - The page's **words**, the page address and the app version.
 - The **screen**: size, phone, tablet or computer, touch or mouse, installed app or browser tab, theme, and browser details.
 - **Layout facts**: whether the page scrolls sideways, what is wider than the window, what is cut off, which buttons are under 38 px high and which text is hard to read. They stand in for a picture.
-- Optionally (not ticked by default, because it is long) the **debug report** for the last 24 hours (the same one as More, Debug report). Tick it for a problem with the numbers.
+- Optionally (not ticked by default, because it is long) the **debug report** for the last 24 hours (the same one as under More, Bug reports). Tick it for a problem with the numbers.
 
 - **A copy of how the page looked**: its markup with the app's styles written in, and nothing that can run. Opened at the same window size it shows the same layout, so a layout problem can be seen without a screenshot. Pictures, maps and charts drawn on a canvas do not come along, and what was typed into fields is left out.
 

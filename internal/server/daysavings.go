@@ -14,7 +14,7 @@ func (s *Server) dayGas(from, to time.Time) (*savings.Result, map[int64]chargeGa
 	if s.Cfg == nil || !s.Cfg.Gas().Set() {
 		return nil, nil
 	}
-	all, _, err := s.chargeSessionsEff(1000)
+	all, _, err := s.chargeSessionsEff(0)
 	if err != nil {
 		return nil, nil
 	}

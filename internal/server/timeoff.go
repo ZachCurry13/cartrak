@@ -19,7 +19,7 @@ func (s *Server) listTimeOff(w http.ResponseWriter, r *http.Request) {
 }
 
 // addTimeOff saves a vacation or a work trip. Every trip that starts on those days (in the car's time zone) is Personal (a
-// vacation) or Work (a work trip), and trips already recorded in the stretch are relabelled at once. Admin only.
+// vacation) or Work (a work trip), and trips already recorded in the stretch are relabeled at once. Admin only.
 func (s *Server) addTimeOff(w http.ResponseWriter, r *http.Request) {
 	var in store.TimeOff
 	if decode(r, &in) != nil {
@@ -40,10 +40,7 @@ func (s *Server) addTimeOff(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "a stretch can be at most a year")
 		return
 	}
-	in.Label = strings.TrimSpace(in.Label)
-	if len(in.Label) > 60 {
-		in.Label = in.Label[:60]
-	}
+	in.Label = clip(strings.TrimSpace(in.Label), 60)
 	if err := s.S.AddTimeOff(&in); err != nil {
 		fail(w, 500, "db error")
 		return

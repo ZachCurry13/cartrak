@@ -1,6 +1,7 @@
 import { h, dist, emptyState, chip } from '../ui.js';
 import { api } from '../api.js';
 import { serviceForm } from '../serviceform.js';
+import { money as asMoney } from '../format.js';
 
 // Service history (#/service), and one visit to answer or change (#/service/12). Visits CarTrak found at a dealership, tire
 // shop or repair shop wait here until you say what was done; you can also log one by hand.
@@ -14,7 +15,7 @@ export default async function service(root, args, session) {
   const admin = session.me.role === 'admin';
   const d = await api('/api/service');
   const cur = d.currency || '$';
-  const money = (v) => `${cur}${v.toFixed(2)}`;
+  const money = (v) => asMoney(cur, v);
   const places = [...new Set(d.visits.map((v) => v.placeName).filter(Boolean))];
   const id = Number(args[0]);
   root.append(h('p', {}, h('a', { href: '#/maintenance' }, '← Service reminders')), h('div', { class: 'page-title' }, h('h2', {}, 'Service history')));
@@ -46,7 +47,7 @@ export default async function service(root, args, session) {
   root.append(...[
     pending.length ? h('section', { class: 'card' }, h('h2', {}, 'Waiting for an answer'), ...pending.map((v) => h('a', { class: 'row', href: `#/service/${v.id}` },
       h('span', { class: 'grow' }, h('b', {}, v.placeName), h('div', { class: 'muted' }, `${day(v.start)} · there ${stay(v)}`)), chip('work', 'was it serviced?')))) : null,
-    h('section', { class: 'card' }, h('div', { class: 'bigfig' }, h('div', {}, h('b', {}, String(thisYear.length)), h('span', {}, `visits in ${year}`)), h('div', {}, h('b', {}, money(spent)), h('span', {}, `spent in ${year}`))),
+    h('section', { class: 'card' }, h('div', { class: 'bigfig' }, h('div', {}, h('b', {}, String(thisYear.length)), h('span', {}, `visit${thisYear.length === 1 ? '' : 's'} in ${year}`)), h('div', {}, h('b', {}, money(spent)), h('span', {}, `spent in ${year}`))),
       admin ? h('p', { class: 'seg', style: 'margin-top:12px' }, h('button', { type: 'button', class: 'on', onclick: () => { form.hidden = !form.hidden; } }, '+ Log a service')) : null,
       form),
     logged.length ? h('section', { class: 'card' }, h('h2', {}, 'Every visit'), h('p', { class: 'muted', style: 'margin:0 0 8px' }, `${logged.length} visit${logged.length === 1 ? '' : 's'}, ${money(total)} in all`), chipsBox, listBox)

@@ -1,6 +1,7 @@
 import { dist, num, temp, speed, isMetric } from './ui.js';
 import { efficiency } from './energy.js';
 import { volText, priceText, economyFromKmPerGal } from './fuelunits.js';
+import { hm, money, plural } from './format.js';
 
 // The words for Wrapped and the badges: a distance compared with something everyone knows, energy in everyday terms, and each
 // kind of number written the way people say it.
@@ -58,14 +59,14 @@ export function valueText(kind, v, cur = '$') {
     case 'tempC': return temp(v);
     case 'kw': return num(v, 0, ' kW');
     case 'kwh': return v >= 1000 ? `${(v / 1000).toFixed(1)} MWh` : num(v, 0, ' kWh');
-    case 'price': return `${cur}${v.toFixed(2)}/kWh`;
+    case 'price': return `${money(cur, v)}/kWh`;
     case 'kmPerGal': return economyFromKmPerGal(v) || '—';
     case 'gal': return volText(v);
     case 'pricePerGal': return priceText(cur, v);
-    case 'days': return `${Math.round(v)} days`;
-    case 'hours': return v < 1 ? `${Math.round(v * 60)} min` : `${Math.floor(v)} h ${Math.round((v % 1) * 60)} min`;
-    case 'trips': return `${Math.round(v)} trips`;
-    case 'towns': return `${Math.round(v)} towns`;
+    case 'days': return plural(Math.round(v), 'day');
+    case 'hours': return hm(v * 3600);
+    case 'trips': return plural(Math.round(v), 'trip');
+    case 'towns': return plural(Math.round(v), 'town');
     default: return Math.round(v).toLocaleString();
   }
 }

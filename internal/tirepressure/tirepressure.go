@@ -1,6 +1,6 @@
 // Package tirepressure answers "which tire pressure gives me the best range?" from the car's own trips. Each trip's pressure is read
 // from the car just before it started and scaled to 20 C, so a fill in summer and one in winter can be told apart from the weather.
-// A trip's energy per kilometre is then set against the average of trips at the same outside temperature and speed, so the cold,
+// A trip's energy per kilometer is then set against the average of trips at the same outside temperature and speed, so the cold,
 // the highway and the hills of a week are not blamed on the pressure. Only pressures the car has actually been driven at can be
 // compared, and with too little driving it says so instead of guessing.
 package tirepressure

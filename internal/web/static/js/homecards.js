@@ -3,9 +3,8 @@ import { api } from './api.js';
 import { insightCard } from './insightcard.js';
 import { planCard } from './plancard.js';
 import { periodLines, gasTodayLines } from './savingscard.js';
-import { hm } from './format.js';
+import { hm, money, plural } from './format.js';
 
-const money = (cur, v) => `${cur}${v.toFixed(2)}`;
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const link = (href, title, ...kids) => h('a', { class: 'card cardlink', href }, h('h2', {}, title), ...kids);
 
@@ -33,7 +32,7 @@ async function monthCard(maint) {
   const next = ((maint && maint.items) || []).filter((i) => i.state === 'ok' && (i.kmLeft != null || i.daysLeft != null))
     .sort((a, b) => (a.kmLeft ?? 1e9) - (b.kmLeft ?? 1e9) || (a.daysLeft ?? 1e9) - (b.daysLeft ?? 1e9))[0];
   if (!(m && m.kwh > 0) && !next && !saved.length) return null;
-  const left = next ? [next.kmLeft != null ? `in ${dist(next.kmLeft, 0)}` : null, next.daysLeft != null ? `in ${next.daysLeft} days` : null].filter(Boolean).join(' or ') : '';
+  const left = next ? [next.kmLeft != null ? `in ${dist(next.kmLeft, 0)}` : null, next.daysLeft != null ? `in ${plural(next.daysLeft, 'day')}` : null].filter(Boolean).join(' or ') : '';
   return link('#/stats', 'This month',
     m && m.kwh > 0 ? h('p', {}, `${num(m.kwh, 0, ' kWh')} charged${m.cost > 0 ? `, ${money(sum.currency, m.cost)}` : ''}`) : null,
     ...saved,

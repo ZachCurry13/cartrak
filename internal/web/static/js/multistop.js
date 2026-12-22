@@ -5,7 +5,7 @@ import { dayTripsCard } from './daytrips.js';
 import { linkActions } from './copylink.js';
 import { routeSummary } from './routesummary.js';
 import { matchDetail } from './placematch.js';
-import { hmMin as hm } from './format.js';
+import { hmMin as hm, plural } from './format.js';
 import { pasteListCard } from './companylist.js';
 import { tripChainCard } from './tripchain.js';
 import { savedRoutes } from './savedroutes.js';
@@ -44,10 +44,15 @@ export async function multiStopCard(get, latest, startTab) {
   const stayAll = h('input', { type: 'number', id: 'ms-stay', min: 0, max: 600, step: 5, value: defaultStay(), style: 'width:6em', onchange: () => keepDefaultStay(Math.max(0, Math.min(600, Number(stayAll.value) || 0))) });
   const tick = (box, id, text) => h('label', { for: id, style: 'display:flex;gap:8px;align-items:center;margin:4px 0;min-height:44px' }, box, text);
 
+  // What a search found for a stop, and how to search for it, kept by stop: choosing a match for one stop draws the list again, and that must
+  // not clear what was typed or found for the others.
+  const results = new WeakMap(), finders = new WeakMap();
+
   const rowFor = (s, i) => {
     const q = h('input', { value: s.label, placeholder: i === 0 ? 'Starting point' : 'Business or address', maxlength: 200, 'aria-label': i === 0 ? 'Start' : `Stop ${i}` });
-    const found = h('div');
-    const set = (name, label, lat, lon) => { Object.assign(s, { name, label, lat, lon }); draw(); };
+    const found = results.get(s) || h('div', { role: 'status' });
+    results.set(s, found);
+    const set = (name, label, lat, lon) => { Object.assign(s, { name, label, lat, lon }); found.replaceChildren(); draw(); };
     const find = async () => {
       found.replaceChildren(h('p', { class: 'muted' }, 'Searching...'));
       try {
@@ -58,7 +63,8 @@ export async function multiStopCard(get, latest, startTab) {
       } catch (e) { found.replaceChildren(h('p', { class: 'muted' }, e.message)); }
     };
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') find(); });
-    q.addEventListener('input', () => { s.lat = s.lon = null; });
+    finders.set(s, find);
+    q.addEventListener('input', () => { s.lat = s.lon = null; s.label = q.value; found.replaceChildren(); }); // what was found belonged to the old text
     const pick = named.length ? h('select', { 'aria-label': 'Or one of your places', onchange: (e) => { const p = named.find((x) => String(x.id) === e.target.value); if (p) set(p.name, p.name, p.lat, p.lon); e.target.value = ''; } },
       h('option', { value: '' }, 'or one of your places'), ...named.map((p) => h('option', { value: String(p.id) }, p.name))) : null;
     const move = (d) => () => { const j = i + d; if (j >= 0 && j < stops.length) { [stops[i], stops[j]] = [stops[j], stops[i]]; draw(); } };
@@ -114,8 +120,13 @@ export async function multiStopCard(get, latest, startTab) {
       ' ', h('span', { class: 'muted' }, [a.waitMin >= 1 ? `wait ${hm(a.waitMin)}` : null, a.stayMin > 0 ? `${hm(a.stayMin)} there` : null].filter(Boolean).join(' · ')));
   };
   async function plan() {
-    const bad = stops.findIndex((s) => s.lat == null);
-    if (bad >= 0) { msg.textContent = `Find ${bad === 0 ? 'the start' : `destination ${bad}`} first: type an address and tap Find, or pick one of your places.`; return; }
+    const bad = stops.filter((s) => s.lat == null), empty = bad.find((s) => !s.label.trim());
+    if (bad.length) {
+      for (const s of bad) if (s.label.trim() && !results.get(s).firstChild) finders.get(s)(); // typed but never searched
+      const i = stops.indexOf(empty);
+      msg.textContent = empty ? `${i === 0 ? 'The start' : `Stop ${i}`} is empty: type a business or address, pick one of your places, or remove it.` : 'Pick the right match for each stop above, then plan again. If none is right, change what you typed and tap Find.';
+      return;
+    }
     const g = get();
     const viaHome = back.checked && homeBack.checked && startIsAway(); // the way back ends at Home: a last stop that stays last
     msg.textContent = 'Planning...'; out.replaceChildren();
@@ -129,7 +140,7 @@ export async function multiStopCard(get, latest, startTab) {
       out.replaceChildren(h('section', { class: 'card' }, h('h2', {}, 'The route'), routeSummary(r, g.startPct),
         h('p', {}, charges ? chip('work', `${charges} charging stop${charges === 1 ? '' : 's'}`) : chip('ok', 'No charging needed'), ' ', h('span', { class: 'muted' }, `${dist(r.totalKm, 0)} · ${hm(r.drivingMinutes)} driving${r.chargingMinutes ? ` + ${hm(r.chargingMinutes)} charging` : ''} · ${num(r.totalKwh, 0, ' kWh')} · arrive with about ${Math.round(r.arrivePct)}%`)),
         r.savedMinutes > 0 ? h('p', { class: 'muted', style: 'margin:0' }, `Best order saves about ${hm(r.savedMinutes)} of driving.`) : null,
-        r.leaveHint ? h('p', { class: 'banner' }, `Leaving about ${hm(Math.abs(r.leaveHint.shiftMin))} ${r.leaveHint.shiftMin < 0 ? 'earlier' : 'later'} would meet less rain and wind: about ${r.leaveHint.savesPct.toFixed(0)} points less energy over the day. Change Leaving at to try it.`) : null,
+        r.leaveHint ? h('p', { class: 'banner' }, `Leaving about ${hm(Math.abs(r.leaveHint.shiftMin))} ${r.leaveHint.shiftMin < 0 ? 'earlier' : 'later'} would meet less rain and wind: about ${r.leaveHint.savesPct.toFixed(0)}% less energy over the day. Change Leaving at to try it.`) : null,
         h('p', { class: 'seg', style: 'margin:8px 0' }, ...links.flatMap((href, i) => [h('a', { class: 'btn', href, target: '_blank', rel: 'noopener' }, links.length > 1 ? `Open part ${i + 1} of ${links.length} in Google Maps` : 'Open this route in Google Maps'), ...linkActions(href, links.length > 1 ? `part ${i + 1}` : 'link')])),
         links.length > 1 ? h('p', { class: 'muted' }, 'Google takes 10 legs at a time, so a long day is split in parts.') : null,
         ...r.warnings.map((x) => h('p', { class: 'banner' }, x)), routeWarnings(r.stops), ...r.legs.map((l, i) => legRow(l, r.stops[i])), ...r.notes.map((x) => h('p', { class: 'muted' }, x)),
@@ -162,7 +173,7 @@ export async function multiStopCard(get, latest, startTab) {
       if (leave.getTime() > Date.now()) when.value = localInput(leave);
       toStops(`${x.name} is filled in: set the starting charge to ${Math.round(x.chargeTo)}% first. Plan the route for the roads, weather and charging.`);
     }),
-    list: pasteListCard((found) => { stops.splice(1, stops.length - 1, ...found); toStops(`${found.length} stops filled in. Check them, then plan the route.`); }),
+    list: pasteListCard((found) => { stops.splice(1, stops.length - 1, ...found); toStops(`${plural(found.length, 'stop')} filled in. Check them, then plan the route.`); }),
     long: tripChainCard(() => ({ ...get(), departTs: Math.floor(new Date(when.value).getTime() / 1000) || 0 }), () => stops[0], (day, i, pct) => { stops.splice(0, stops.length, ...day); best.checked = false; back.checked = false; toStops(`Day ${i + 1} is filled in${i ? `: set the starting charge to about ${Math.round(pct)}% first` : ''}. Plan the route to see the roads, weather and charging.`); }, named),
   };
   const tabBtn = {};

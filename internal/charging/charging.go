@@ -66,6 +66,7 @@ type Session struct {
 	Remote     bool     `json:"remote,omitempty"` // a remote start with the car plugged in, not a charge (set by the server)
 	Warmup     bool     `json:"warmup,omitempty"` // the battery did not rise: the car drew the charger's power to warm itself before a drive
 	Measured   bool     `json:"measured"`
+	TZ         string   `json:"tz,omitempty"` // the time zone its times are shown in, like a trip's (set by the server)
 }
 
 // DistanceM is the distance in meters between two points.

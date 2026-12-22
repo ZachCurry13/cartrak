@@ -1,10 +1,10 @@
 import { h, num } from './ui.js';
+import { money, plural } from './format.js';
 
 const NAMES = { home: 'Home', work: 'Work', public: 'Public' };
 const COLORS = { home: 'var(--accent)', work: '#f5a524', public: '#b46cf0' };
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
-const money = (cur, v) => `${cur}${v.toFixed(2)}`;
 
 // Charging split into Home, Work and Public: a ring you can read at a glance, and a tile for each with its energy and cost.
 export function placeDonut(kinds, cur) {
@@ -25,6 +25,6 @@ export function placeDonut(kinds, cur) {
     h('div', { class: 'dwrap' }, h('div', { class: 'dring' }, ring, mid)),
     h('div', { class: 'dtiles' }, ...kinds.map((k) => h('div', { class: 'dtile', style: `border-bottom-color:${COLORS[k.kind]}` },
       h('span', { class: 'muted' }, NAMES[k.kind]), h('b', {}, priced ? money(cur, k.cost) : num(k.kwh, 0, ' kWh')),
-      h('span', { class: 'muted' }, `${priced ? `${num(k.kwh, 0, ' kWh')} · ` : ''}${Math.round((k.kwh / total) * 100)}% · ${k.sessions} session${k.sessions === 1 ? '' : 's'}`)))),
+      h('span', { class: 'muted' }, `${priced ? `${num(k.kwh, 0, ' kWh')} · ` : ''}${Math.round((k.kwh / total) * 100)}% · ${plural(k.sessions, 'session')}`)))),
     h('p', { class: 'muted' }, 'A place named Work or Office (More, Places) counts as work. Everything else away from home is public.'));
 }

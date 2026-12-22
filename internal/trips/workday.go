@@ -70,6 +70,8 @@ func workDayCategory(w WorkDay, spots []spot, loc *time.Location, prior []*store
 	if !w.On || len(spots) == 0 {
 		return "", false
 	}
+	at := time.Unix(startTS, 0).In(loc)
+	off := w.Off[at.Format("2006-01-02")]
 	var last *store.Trip
 	for i := len(prior) - 1; i >= 0; i-- {
 		if prior[i].StartTS < startTS {
@@ -79,15 +81,14 @@ func workDayCategory(w WorkDay, spots []spot, loc *time.Location, prior []*store
 	}
 	if last != nil && last.EndTS != nil && startTS-*last.EndTS < outingGapSec {
 		known, home := atHome(spots, last.EndLat, last.EndLon)
-		if !known {
+		if !known && !off {
 			return "", false
 		}
-		if !home {
+		if known && !home {
 			return last.Category, true // still out: the same outing
 		}
 	}
-	at := time.Unix(startTS, 0).In(loc)
-	if w.Off[at.Format("2006-01-02")] {
+	if off {
 		return Personal, true // a day off: personal, whatever the clock or a time rule says
 	}
 	if w.Days&(1<<uint(at.Weekday())) == 0 {

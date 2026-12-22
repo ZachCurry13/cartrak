@@ -64,7 +64,7 @@ export function chargersCompared(sessions) {
 
 // Fastest and average charging speed for slow (Level 2) and fast (Level 3) charging, from the finished sessions.
 // A session that peaked at 30 kW or more counts as fast; Level 2 tops out around 19 kW.
-export function recordsCard(sessions) {
+export function recordsCard(sessions, cut) { // cut: slow charging is only the newest sessions
   const classes = { l2: { name: 'Level 2 (home or public, slow)', n: 0, best: null, sum: 0, k: 0 }, l3: { name: 'Level 3 (fast chargers)', n: 0, best: null, sum: 0, k: 0 } };
   for (const c of sessions) {
     if (c.open || !c.endTs || !(c.peakKw > 0.5)) continue;
@@ -83,5 +83,5 @@ export function recordsCard(sessions) {
     ...rows.map((g) => h('div', { class: 'row' },
       h('div', { class: 'grow' }, h('b', {}, g.name), h('div', { class: 'muted' }, `${g.n} session${g.n === 1 ? '' : 's'} · fastest ${day(g.best.startTs)}${g.best.place ? ` at ${g.best.place}` : ''}`)),
       h('div', { style: 'text-align:right' }, h('b', {}, num(g.best.peakKw, g.best.peakKw >= 100 ? 0 : 1, ' kW')), h('div', { class: 'muted' }, g.k ? `avg ${num(g.sum / g.k, g.sum / g.k >= 100 ? 0 : 1, ' kW')}` : 'avg —')))),
-    h('p', { class: 'muted' }, 'Fastest is the highest power seen. Average is the energy added over the time plugged in, so it includes the slow start and the taper.'));
+    h('p', { class: 'muted' }, 'Fastest is the highest power seen. Average is the energy added over the time plugged in, so it includes the slow start and the taper.', cut ? ' Level 2 counts your last 200 sessions.' : null));
 }

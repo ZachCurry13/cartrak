@@ -82,7 +82,7 @@ Full steps, including the Cloudflare side and a second login lock: [Cloudflare t
 Set the redirect URL in step 4 to `https://<your hostname>/ford/callback` (the same address you register with Ford).
 
 ## 5. Enter your Ford settings and connect
-In CarTrak: **More -> Admin settings**. Fill in the Ford client ID, client secret,
+In CarTrak: **More -> Settings**. Fill in the Ford client ID, client secret,
 Application-Id, the redirect URL and your time zone, then **Save**. They apply
 immediately and are stored in the database (`/data`). The secret is never shown
 again or sent to the browser. Then press **Connect Ford**.

@@ -60,9 +60,7 @@ func (s *Server) planRoute(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400, "CarTrak does not know where one of the stops is")
 			return
 		}
-		if len(p.Name) > 80 {
-			p.Name = p.Name[:80]
-		}
+		p.Name = clip(p.Name, 80)
 	}
 	if in.StartPct <= 0 || in.StartPct > 100 {
 		fail(w, 400, "give the starting charge, 1 to 100")

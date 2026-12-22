@@ -30,7 +30,7 @@ export function forecastCard() {
         h('b', {}, money(cur, f.offPeakCost))) : null,
       h('div', { class: 'row' }, h('span', { class: 'grow' }, 'Fast charger', h('div', { class: 'muted' }, 'No heat loss counted')),
         h('b', {}, f.publicCost != null ? money(cur, f.publicCost) : '—')),
-      f.homeCost == null && f.publicCost == null ? h('p', { class: 'muted' }, 'Add your price per kWh in More, Settings to see the cost.') : null].filter(Boolean));
+      f.homeCost == null && f.publicCost == null ? h('p', { class: 'muted' }, 'Add your price per kWh under ', h('a', { href: '#/charging-settings' }, 'Charging settings'), ' to see the cost.') : null].filter(Boolean));
   }
   const later = () => { clearTimeout(timer); timer = setTimeout(run, 250); };
   from.addEventListener('input', later); to.addEventListener('input', later);

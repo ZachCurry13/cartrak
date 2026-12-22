@@ -66,7 +66,7 @@ var Kinds = []Kind{
 	{PlugOut, "Unplugged", "The charging cable was removed."},
 	{LowFuel, "Low fuel", "The tank fell to 15% or less. Once, until it has been filled."},
 	{FillUp, "Filled up", "The fuel gauge jumped up, so CarTrak kept a fill-up for you to complete with the gallons and the price per gallon."},
-	{LowBattery, "Low battery", "The battery fell to the car's Battery reserve (More, Charging settings; 20% unless chosen) while the car was not charging."},
+	{LowBattery, "Low battery", "The battery fell to the car's Battery reserve (Charging, Charging settings; 20% unless chosen) while the car was not charging."},
 	{ChargeBudget, "Charging budget", "This month's charging cost passed the budget an admin set under More, Settings. At most once a month."},
 	{LeftOpen, "Left open", "The parked car has a door, the tailgate, the hood or a window open for ten minutes."},
 	{ReviewReminder, "Trips to review", "Once a week while trips from the last 30 days still have the category CarTrak guessed, so you can confirm them."},

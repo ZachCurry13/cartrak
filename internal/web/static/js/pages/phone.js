@@ -1,6 +1,7 @@
 import { h, chip, ago } from '../ui.js';
 import { api } from '../api.js';
 import { copyButton, recipes } from '../phonehelp.js';
+import { plural } from '../format.js';
 
 const EVENT_WORDS = { drive_start: 'Trip started', drive_end: 'Trip ended', ping: 'Check-in' };
 
@@ -21,7 +22,7 @@ export default async function phone(root, _a, session) {
     const names = Object.fromEntries(d.devices.map((x) => [x.id, x.name]));
     list.replaceChildren(...(d.devices.length ? d.devices.map((x) => h('div', { class: 'row', style: 'padding:12px 16px' },
       h('span', { class: 'grow' }, h('b', {}, x.name), h('br'),
-        h('span', { class: 'muted' }, x.lastSeen ? `Heard from ${ago(x.lastSeen)} · ${x.points} points` : 'Has not sent anything yet')),
+        h('span', { class: 'muted' }, x.lastSeen ? `Heard from ${ago(x.lastSeen)} · ${plural(x.points, 'point')}` : 'Has not sent anything yet')),
       x.name.startsWith('Browser (') ? chip('work', 'Live page') : null,
       h('button', { class: 'danger', onclick: async () => {
         if (!confirm(`Remove ${x.name}? Its token stops working. Points it already sent are kept.`)) return;

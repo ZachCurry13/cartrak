@@ -1,5 +1,6 @@
 import { h, when, chip, emptyState } from '../ui.js';
 import { api } from '../api.js';
+import { plural } from '../format.js';
 
 const NAMES = { gap: 'Gap in readings', 'odo-back': 'Odometer went back', overlap: 'Overlapping trips', tiny: 'Very short trip', fast: 'Impossible speed', long: 'Trip never closed' };
 
@@ -17,7 +18,7 @@ export default async function datacheck(root, _a, session) {
     } }, `Delete ${empty.count} empty trip${empty.count === 1 ? '' : 's'}`))) : null;
   root.append(...[h('div', { class: 'page-title' }, h('h2', {}, 'Data check')), clean,
     h('p', {}, h('a', { href: '#/repair' }, 'Something wrong with a whole day? Fix a day')),
-    h('p', { class: 'muted' }, `CarTrak looked through the last ${d.days} days (${d.readings} odometer readings and ${d.trips} trips) for things that seem wrong. It only looks; it never changes your data. Gaps are usually just the car sleeping.`),
+    h('p', { class: 'muted' }, `CarTrak looked through the last ${d.days} days (${plural(d.readings, 'odometer reading')} and ${plural(d.trips, 'trip')}) for things that seem wrong. It only looks; it never changes your data. Gaps are usually just the car sleeping.`),
     ...(d.findings.length ? [h('section', { class: 'card' }, ...d.findings.map((f) => h('div', { class: 'row' },
       h('div', { class: 'grow' }, h('b', {}, NAMES[f.kind] || f.kind), ' ', chip(f.level === 'warn' ? 'work' : 'ok', f.level === 'warn' ? 'look at this' : 'fyi'),
         h('div', { class: 'muted' }, f.text), f.tripId ? h('a', { href: `#/trip/${f.tripId}` }, 'Open the trip') : null),

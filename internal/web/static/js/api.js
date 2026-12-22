@@ -12,7 +12,7 @@ const NEVER_KEPT = /^\/api\/(share|shares|reports|debug|export|backup|restore|se
 
 // Changes the person made, which say "Saved" (or "Removed") the same way everywhere. Looking things up, signing in and background reports do not.
 const SAVED_POSTS = /^\/api\/(named-places|categories|maintenance|fuel\/fills|time-off|users|cars|reports\/templates|software|devices|push\/prefs|charges|trips\/[^/]+\/(route-choice|distance|extend|close))/;
-const NOT_SAVES = /^\/api\/(restore|storage|track|push\/(unsubscribe|test))/;
+const NOT_SAVES = /^\/api\/(restore|storage|track|fieldcheck|push\/(unsubscribe|test))/;
 const saves = (method, path) => (method === 'PATCH' || method === 'PUT' || method === 'DELETE' ? !NOT_SAVES.test(path) : method === 'POST' && SAVED_POSTS.test(path));
 
 export async function api(path, opts = {}) {

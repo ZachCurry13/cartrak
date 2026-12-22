@@ -51,7 +51,7 @@ func (s *Server) finishLink(ctx context.Context, state, code string) *linkError 
 	}
 	_ = s.S.SetKV("ford_state", "")
 	if err := s.Link.Exchange(ctx, code); err != nil {
-		return &linkError{502, "Ford refused the code: " + err.Error()}
+		return &linkError{upstreamFailed, "Ford refused the code: " + err.Error()}
 	}
 	s.P.Now()
 	return nil
@@ -133,7 +133,7 @@ func explainFordError(code, desc string) string {
 		msg += " (" + desc + ")"
 	}
 	if code == "redirect_uri_mismatch" || strings.Contains(desc, "AADB2C90006") || strings.Contains(desc, "not registered") {
-		msg += ". The redirect URL set in CarTrak (More > Admin settings) must exactly match a redirect URI registered on your Ford app. If you registered http://localhost, enter exactly that."
+		msg += ". The redirect URL set in CarTrak (More, Settings) must exactly match a redirect URI registered on your Ford app. If you registered http://localhost, enter exactly that."
 	}
 	return msg
 }

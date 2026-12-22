@@ -85,7 +85,7 @@ func (s *Server) ReasonsWarmup(ctx context.Context) {
 
 // computeReasons works out where the energy went over the last days: the speeds driven, the weather, and everything else.
 func (s *Server) computeReasons(days int) (map[string]any, error) {
-	ts, err := s.S.ListTrips(store.TripFilter{From: time.Now().AddDate(0, 0, -days).Unix(), Limit: 400})
+	ts, err := s.S.ListTrips(store.TripFilter{From: time.Now().AddDate(0, 0, -days).Unix(), All: true}) // the days bound it; a count would cut it short
 	if err != nil {
 		return nil, err
 	}

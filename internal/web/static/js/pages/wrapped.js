@@ -7,6 +7,7 @@ import { drawInfographic, shareImage, downloadImage } from '../infographic.js';
 import { efficiency } from '../energy.js';
 import { economy, volText, priceText } from '../fuelunits.js';
 import { periodTheme, THEMES } from '../seasons.js';
+import { money, plural } from '../format.js';
 
 // Wrapped: a month or a year as full-screen slides. Tap the right side for the next one, the left side to go back. The last slide
 // is the infographic, to share or save.
@@ -19,7 +20,6 @@ function countUp(el, to) {
   requestAnimationFrame(step);
 }
 
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 export default async function wrapped(root, args) {
   const period = args[0] || '';
@@ -49,10 +49,10 @@ export default async function wrapped(root, args) {
     p.length ? [h('div', { class: 'kick' }, 'Your car’s personality'), h('div', { class: 'wemoji big' }, p[0].emoji), h('div', { class: 'huge', style: 'font-size:2.6rem' }, p[0].name), h('div', { class: 'line' }, `${personalityLine(p[0])}.`),
       p[1] ? h('div', { class: 'small' }, `Runner-up: ${p[1].name} ${p[1].emoji}`) : null] : null,
     r.kwhCharged > 0 ? [h('div', { class: 'kick' }, 'Energy'), h('div', { class: 'huge' }, valueText('kwh', r.kwhCharged)), h('div', { class: 'line' }, `charged, ${compareEnergy(r.kwhCharged)}.`),
-      h('div', { class: 'small' }, `${Math.round(r.homeShare * 100)}% at home · ${r.sessions} charges · ${cur}${r.cost.toFixed(2)}${r.kmPerKwh ? ` · ${efficiency(r.kmPerKwh * 100, 100)}` : ''}`),
-      r.saved != null ? h('div', { class: 'wsave' }, h('b', {}, `${cur}${Math.round(r.saved)}`), ' saved against a gas car', r.kgCo2Saved > 0 ? h('div', {}, `and ${Math.round(r.kgCo2Saved)} kg of CO₂ kept out of the air`) : null) : null] : null,
-    w.fuel && !(r.kwhCharged > 0) ? [h('div', { class: 'kick' }, 'Fuel'), h('div', { class: 'huge' }, `${cur}${Math.round(w.fuel.spent).toLocaleString()}`), h('div', { class: 'line' }, `on fuel${w.fuel.galBought > 0 ? `, ${volText(w.fuel.galBought)} in ${w.fuel.fills} fill-up${w.fuel.fills === 1 ? '' : 's'}` : ''}.`),
-      h('div', { class: 'small' }, [w.fuel.kmPerGal > 0 ? `${economy(w.fuel.kmPerGal, 1)} on average` : '', w.fuel.avgPrice > 0 ? `${priceText(cur, w.fuel.avgPrice)} on average` : '', w.fuel.costPerKm > 0 ? `${cur}${(w.fuel.costPerKm * (isMetric() ? 1 : 1.609344)).toFixed(2)} a ${isMetric() ? 'km' : 'mile'}` : ''].filter(Boolean).join(' · '))] : null,
+      h('div', { class: 'small' }, `${Math.round(r.homeShare * 100)}% at home · ${plural(r.sessions, 'charge')} · ${money(cur, r.cost)}${r.kmPerKwh ? ` · ${efficiency(r.kmPerKwh * 100, 100)}` : ''}`),
+      r.saved != null ? h('div', { class: 'wsave' }, h('b', {}, money(cur, Math.abs(r.saved), 0)), r.saved < 0 ? ' more than a gas car' : ' saved against a gas car', r.kgCo2Saved > 0 ? h('div', {}, `and ${Math.round(r.kgCo2Saved)} kg of CO₂ kept out of the air`) : null) : null] : null,
+    w.fuel && !(r.kwhCharged > 0) ? [h('div', { class: 'kick' }, 'Fuel'), h('div', { class: 'huge' }, money(cur, w.fuel.spent, 0)), h('div', { class: 'line' }, `on fuel${w.fuel.galBought > 0 ? `, ${volText(w.fuel.galBought)} in ${w.fuel.fills} fill-up${w.fuel.fills === 1 ? '' : 's'}` : ''}.`),
+      h('div', { class: 'small' }, [w.fuel.kmPerGal > 0 ? `${economy(w.fuel.kmPerGal, 1)} on average` : '', w.fuel.avgPrice > 0 ? `${priceText(cur, w.fuel.avgPrice)} on average` : '', w.fuel.costPerKm > 0 ? `${money(cur, w.fuel.costPerKm * (isMetric() ? 1 : 1.609344))} a ${isMetric() ? 'km' : 'mile'}` : ''].filter(Boolean).join(' · '))] : null,
     r.kwhCharged > 0 || w.flow.homeKwh + w.flow.publicKwh > 0 ? [h('div', { class: 'kick' }, 'Where every kWh went'), h('div', { class: 'wpanel' }, flowChart(w.flow))] : null,
     [h('div', { class: 'kick' }, 'Out and about'), ...(w.towns ? [h('div', { class: 'huge' }, String(w.towns)), h('div', { class: 'line' }, `town${w.towns === 1 ? '' : 's'} visited.`)]
       : r.longest ? [h('div', { class: 'huge' }, dist(r.longest.km, 0)), h('div', { class: 'line' }, 'your longest drive.')] : []),
@@ -61,7 +61,7 @@ export default async function wrapped(root, args) {
       r.busiestDay ? h('div', { class: 'small' }, `Busiest day: ${new Date(`${r.busiestDay.date}T12:00`).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}, ${dist(r.busiestDay.km, 0)}.`) : null],
     moments.length ? [h('div', { class: 'kick' }, 'Highlights'), ...moments.map((m) => h('div', { class: 'wmoment' }, h('b', {}, valueText(m.kind, m.value, cur)), h('span', {}, m.title)))] : null,
     w.service && w.service.visits ? [h('div', { class: 'kick' }, 'Car care'), h('div', { class: 'wemoji big' }, '🔧'), h('div', { class: 'huge', style: 'font-size:2.6rem' }, `${w.service.visits} service visit${w.service.visits === 1 ? '' : 's'}`),
-      h('div', { class: 'line' }, w.service.items.slice(0, 5).join(', ')), w.service.cost > 0 ? h('div', { class: 'small' }, `${cur}${w.service.cost.toFixed(2)} spent keeping it in shape.`) : null] : null,
+      h('div', { class: 'line' }, w.service.items.slice(0, 5).join(', ')), w.service.cost > 0 ? h('div', { class: 'small' }, `${money(cur, w.service.cost)} spent keeping it in shape.`) : null] : null,
     (w.badges || []).length ? [h('div', { class: 'kick' }, 'Achievements earned'), h('div', { class: 'wbadges' }, ...w.badges.map((b) => h('div', {}, h('span', { class: 'wemoji' }, b.emoji), h('b', {}, b.name))))] : null,
     w.ring && w.ring.days ? [h('div', { class: 'kick' }, 'A day in the life'), h('div', { class: 'wpanel' }, dayRing(w.ring), ringKey()),
       w.ring.leaveAt ? h('div', { class: 'small' }, `Out the door around ${clockText(w.ring.leaveAt)} on weekdays${w.ring.plugInAt ? `, plugged in around ${clockText(w.ring.plugInAt)}` : ''}.`) : null] : null,

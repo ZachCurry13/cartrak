@@ -36,10 +36,7 @@ func checkGroupable(ts []*store.Trip, want int, into int64) string {
 }
 
 func cleanName(n string) string {
-	n = strings.TrimSpace(n)
-	if len(n) > 80 {
-		n = n[:80]
-	}
+	n = clip(strings.TrimSpace(n), 80)
 	if n == "" {
 		return "Journey"
 	}
@@ -90,7 +87,7 @@ func (s *Server) journeyDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var sessions []charging.Session
-	if all, err := s.chargeSessions(1000); err == nil {
+	if all, err := s.chargeSessions(0); err == nil {
 		for _, c := range all {
 			if c.StartTS >= j.StartTS-3600 && c.StartTS <= j.EndTS+7200 {
 				sessions = append(sessions, c)

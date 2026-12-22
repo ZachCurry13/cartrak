@@ -62,7 +62,7 @@ func (s *Server) exportAll(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if f, err := zw.Create("charging.csv"); err == nil {
-		ss, _ := s.chargeSessions(100000)
+		ss, _ := s.chargeSessions(0)
 		s.writeChargesCSV(f, ss)
 	}
 	if c, flush, err := add("places.csv"); err == nil {
@@ -95,5 +95,5 @@ func (s *Server) exportAll(w http.ResponseWriter, r *http.Request) {
 
 // tripFilterRange is every trip that started in [from, to), at most 1000 (a month never has that many).
 func tripFilterRange(from, to int64) store.TripFilter {
-	return store.TripFilter{From: from, To: to, Limit: 1000}
+	return store.TripFilter{From: from, To: to, All: true}
 }

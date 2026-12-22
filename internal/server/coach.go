@@ -16,7 +16,7 @@ const coachDays = 60
 func (s *Server) chargingTips(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().Unix()
 	from := now - coachDays*86400
-	sessions, err := s.chargeSessions(2000)
+	sessions, err := s.chargeSessions(0)
 	if err != nil {
 		fail(w, 500, "db error")
 		return

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	charges "github.com/ZachCurry13/cartrak/internal/charging"
 	"github.com/ZachCurry13/cartrak/internal/push"
 	"github.com/ZachCurry13/cartrak/internal/trips"
 )
@@ -36,12 +37,13 @@ func (e *Engine) weeklyDigest() {
 	if err != nil {
 		return
 	}
-	var km, kwh float64
+	var km, measuredKm, kwh float64 // efficiency only from the trips whose energy the car reported
 	n := 0
 	for _, t := range ts {
 		n++
 		km += t.DistanceKm
 		if en, ok := trips.EnergyUsed(t, nil); ok && !en.Estimated {
+			measuredKm += t.DistanceKm
 			kwh += en.Kwh
 		}
 	}
@@ -51,10 +53,13 @@ func (e *Engine) weeklyDigest() {
 	}
 	var added float64
 	sessions := 0
-	if cs, err := e.S.ListCharges(100); err == nil {
+	if cs, err := e.S.ListCharges(1000); err == nil {
 		for _, c := range cs {
-			if c.StartTS >= since && !c.Open && c.StartKwh != nil && c.EndKwh != nil && *c.EndKwh > *c.StartKwh {
-				added += *c.EndKwh - *c.StartKwh
+			if c.StartTS < since || c.Open {
+				continue
+			}
+			if x := charges.Enrich(c, nil, nil, charges.Prices{}); x.AddedKwh != nil { // as the Charging page counts them: a battery that only warmed up took no charge
+				added += *x.AddedKwh
 				sessions++
 			}
 		}
@@ -64,7 +69,7 @@ func (e *Engine) weeklyDigest() {
 		body += fmt.Sprintf(" %d charge%s added %.0f kWh.", sessions, plural(sessions), added)
 	}
 	if kwh > 0 {
-		body += e.perEnergy(km, kwh)
+		body += e.perEnergy(measuredKm, kwh)
 	}
 	_ = e.S.SetKV(kvDigestWeek, key)
 	e.send(push.Alert{Kind: push.WeeklySummary, Title: "Your week with the car", Body: body, URL: "#/insights"})

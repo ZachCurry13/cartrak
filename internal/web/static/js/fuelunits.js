@@ -1,4 +1,5 @@
 import { isMetric } from './ui.js';
+import { money } from './format.js';
 
 // Fuel in the units this device uses: gallons and miles per gallon, or liters and liters per 100 km. CarTrak keeps gallons and the
 // price per gallon; the screens convert both ways, so a person who thinks in liters types liters and price per liter.
@@ -14,7 +15,7 @@ export const fromDisplayPrice = (v) => (isMetric() ? v * L : v);
 
 // one decimal, none once it is a hundred or more
 export const volText = (gal, digits) => (gal == null ? '—' : `${toDisplayVol(gal).toFixed(digits ?? (toDisplayVol(gal) >= 100 ? 0 : 1))} ${volUnit()}`);
-export const priceText = (cur, perGal) => (perGal == null ? '—' : `${cur}${toDisplayPrice(perGal).toFixed(2)}/${volUnit()}`);
+export const priceText = (cur, perGal) => (perGal == null ? '—' : `${money(cur, toDisplayPrice(perGal))}/${volUnit()}`);
 
 // "38.2 mpg" or "6.2 L/100 km"; null when there is nothing to divide.
 export function economy(km, gal) {

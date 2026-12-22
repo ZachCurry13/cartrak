@@ -22,7 +22,7 @@ func (s *Server) learnedPrices() chargePrices {
 		n         int
 	}
 	var tesla, ea, public acc
-	ss, err := s.chargeSessions(1000)
+	ss, err := s.chargeSessions(0)
 	if err != nil {
 		return chargePrices{}
 	}

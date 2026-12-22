@@ -1,5 +1,6 @@
 import { h, dist, num } from './ui.js';
 import { api } from './api.js';
+import { plural } from './format.js';
 
 const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d; };
 const weekday = (d) => d.toLocaleDateString([], { weekday: 'long' });
@@ -20,5 +21,5 @@ export async function planCard() {
   return h('section', { class: 'card' }, h('h2', {}, 'Plan ahead'),
     h('p', {}, h('b', {}, `About ${dist(f.totalKm, 0)} and ${num(f.totalKwh, 0, ' kWh')}`), ` over the next ${n === 1 ? 'day' : `${n} days`}${r.away ? ` of ${r.away}` : ''}.`),
     bars, h('p', {}, verdict),
-    h('p', { class: 'muted' }, r.away ? `An estimate from your ${f.historyDays} days of driving on this trip so far, with no charging. It runs to the trip's last day.` : `An estimate from your last ${Math.round(f.historyDays / 7)} weeks of driving, with no charging. It cannot know about a trip you have not taken yet.`));
+    h('p', { class: 'muted' }, r.away ? `An estimate from your ${plural(f.historyDays, 'day')} of driving on this trip so far, with no charging. It runs to the trip's last day.` : `An estimate from your last ${Math.round(f.historyDays / 7)} weeks of driving, with no charging. It cannot know about a trip you have not taken yet.`));
 }

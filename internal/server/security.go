@@ -34,10 +34,7 @@ func describeAgent(ua string) string {
 
 // logSignin writes a line to the sign-in log. The name is only what was typed, cut short.
 func (s *Server) logSignin(r *http.Request, name string, ok bool) {
-	if len(name) > 60 {
-		name = name[:60]
-	}
-	_ = s.core().RecordSignin(name, ok, s.clientIP(r), describeAgent(r.UserAgent()))
+	_ = s.core().RecordSignin(clip(name, 60), ok, s.clientIP(r), describeAgent(r.UserAgent()))
 }
 
 // securityInfo is the sign-in log and the devices signed in right now. Admin only.

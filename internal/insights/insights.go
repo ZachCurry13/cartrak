@@ -39,6 +39,7 @@ type Month struct {
 type Trip struct {
 	ID       int64    `json:"id"`
 	StartTS  int64    `json:"startTs"`
+	TZ       string   `json:"tz"`
 	Km       float64  `json:"km"`
 	KmPerKwh float64  `json:"kmPerKwh"`
 	TempC    *float64 `json:"tempC"`
@@ -66,7 +67,7 @@ var bands = []Band{{Name: "Below freezing", Lo: -100, Hi: 0}, {Name: "0 to 10 °
 const recordKm = 16
 
 func Build(ts []*store.Trip, capacityKwh *float64, temps map[int64]float64, loc *time.Location) Report {
-	var rep Report
+	rep := Report{Months: []Month{}, Bands: []BandOut{}, Best: []Trip{}, Worst: []Trip{}} // empty lists, not null: the page reads their length
 	months := map[string]*Month{}
 	monthTemp := map[string][]float64{}
 	bs := make([]Band, len(bands))
@@ -90,7 +91,7 @@ func Build(ts []*store.Trip, capacityKwh *float64, temps map[int64]float64, loc 
 		m.Trips++
 		m.Km += t.DistanceKm
 		m.Kwh += e.Kwh
-		it := Trip{ID: t.ID, StartTS: t.StartTS, Km: t.DistanceKm, KmPerKwh: t.DistanceKm / e.Kwh}
+		it := Trip{ID: t.ID, StartTS: t.StartTS, TZ: t.TZ, Km: t.DistanceKm, KmPerKwh: t.DistanceKm / e.Kwh}
 		if temp, has := temps[t.ID]; has {
 			it.TempC = &temp
 			monthTemp[key] = append(monthTemp[key], temp)

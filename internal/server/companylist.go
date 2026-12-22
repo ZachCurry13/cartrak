@@ -9,7 +9,6 @@ import (
 
 	"github.com/ZachCurry13/cartrak/internal/companylist"
 	"github.com/ZachCurry13/cartrak/internal/geocode"
-	"github.com/ZachCurry13/cartrak/internal/googleplaces"
 )
 
 type companyPick struct {
@@ -25,7 +24,7 @@ type companyRow struct {
 	Known   bool            `json:"known"`  // remembered by this line's own number; false when remembered by the name under another number
 	Pick    *companyPick    `json:"pick"`
 	Options []geocode.Match `json:"options"`
-	Error   string          `json:"error,omitempty"` // the lookup service did not answer: not the same as "nothing found"
+	Error   string          `json:"error,omitempty"` // a lookup service did not answer, in words: not the same as "nothing found"
 }
 
 // resolveCompanies reads a pasted list and finds each company: POST /api/company-list/resolve {"text": "..."}. A company is
@@ -54,15 +53,7 @@ func (s *Server) resolveCompanies(w http.ResponseWriter, r *http.Request) {
 	if x, _ := s.S.LatestSample(); near == nil && x != nil && x.Lat != nil && x.Lon != nil {
 		near = &[2]float64{*x.Lat, *x.Lon}
 	}
-	c := s.geoClient()
-	country := "" // customers are in the owner's country: a name that matches a place on another continent is not them
-	if s.Cfg != nil && s.Cfg.LiveGasUnits() {
-		country = "us"
-	}
-	gkey := ""
-	if s.Cfg != nil {
-		gkey = s.Cfg.GooglePlacesKey()
-	}
+	l := s.placeLookup(near, s.lookupCountry()) // customers are in the owner's country: a name that matches a place on another continent is not them
 	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
 	defer cancel()
 	known := s.accounts()
@@ -82,23 +73,10 @@ func (s *Server) resolveCompanies(w http.ResponseWriter, r *http.Request) {
 				row.Status, row.Pick = "saved", &companyPick{Name: p.Name, Lat: p.Lat, Lon: p.Lon}
 			}
 		}
-		if row.Pick == nil && (c != nil || gkey != "") {
-			var found []geocode.Match
-			var err error
-			if gkey != "" { // Google knows far more businesses than the map's own search
-				found, err = googleplaces.Search(ctx, nil, s.PlacesURL, gkey, e.Name, strings.ToUpper(country), near)
-			}
-			if (gkey == "" || err != nil || len(found) == 0) && c != nil {
-				found, err = c.SearchIn(ctx, companylist.SearchName(e.Name), near, country)
-			}
-			if (err != nil || len(found) == 0) && c != nil && companylist.SearchName(e.Name) != e.Name { // the name as written, in case cleaning it hid it
-				found, err = c.SearchIn(ctx, e.Name, near, country)
-			}
-			found = withinReach(found)
-			if err != nil {
-				row.Error = err.Error()
-			}
-			if err == nil && len(found) > 0 {
+		if row.Pick == nil && !l.off() {
+			found, why := l.find(ctx, e.Name)
+			found, row.Error = withinReach(found), why
+			if len(found) > 0 {
 				row.Options, row.Status = found, "check"
 				if companylist.Same(e.Name, found[0].Name) && (found[0].DistKm == nil || *found[0].DistKm <= autoPickKm) {
 					row.Status, row.Pick = "found", &companyPick{Name: e.Name, Address: found[0].Address, Lat: found[0].Lat, Lon: found[0].Lon}
@@ -107,7 +85,7 @@ func (s *Server) resolveCompanies(w http.ResponseWriter, r *http.Request) {
 		}
 		rows = append(rows, row)
 	}
-	ok(w, map[string]any{"rows": rows, "more": more, "lookupOff": c == nil && gkey == ""})
+	ok(w, map[string]any{"rows": rows, "more": more, "lookupOff": l.off()})
 }
 
 // A company a long way from Home is a stop for another trip: places further than this are not offered, and one is only taken without

@@ -154,9 +154,10 @@ func (s *Server) trackEvents(w http.ResponseWriter, r *http.Request) {
 	ok(w, map[string]any{"stored": len(keep)})
 }
 
+// clip keeps at most n bytes of a text and never half a character.
 func clip(v string, n int) string {
 	if len(v) > n {
-		return v[:n]
+		return strings.ToValidUTF8(v[:n], "")
 	}
 	return v
 }

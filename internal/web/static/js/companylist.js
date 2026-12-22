@@ -46,7 +46,7 @@ export function pasteListCard(use) {
           h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('b', { class: 'grow', style: 'flex:1 1 8em;min-width:0;overflow-wrap:anywhere' }, x.name), chip(kind, chosen ? (chosen === x.pick && x.status === 'remembered' && !x.known ? 'Remembered by name' : label) : x.options.length ? label : x.error ? 'Lookup failed' : 'Not found')),
           chosen ? h('div', { class: 'muted' }, chosen.address || (x.status === 'saved' ? 'One of your places' : '')) : null,
           !chosen && !skip[i] ? h('div', {}, ...x.options.map((m) => h('button', { class: 'sec', style: 'display:block;width:100%;text-align:left;margin:4px 0;white-space:normal', onclick: () => { pick[i] = { name: x.name, address: m.address, lat: m.lat, lon: m.lon }; draw(); } }, h('b', {}, m.name), h('div', { class: 'muted' }, matchDetail(m)))),
-            x.options.length ? null : h('p', { class: 'muted' }, x.error ? `The lookup service did not answer (${x.error}), so this is not the same as nothing being found. Wait a minute and paste again, or search below.` : 'No match. Search it under another name below, skip it, or add the town to the name and paste again.')) : null,
+            x.options.length ? null : h('p', { class: 'muted' }, x.error ? `${x.error} You can also search below.` : 'No match. Search it under another name below, skip it, or add the town to the name and paste again.')) : null,
           !chosen && !skip[i] ? another(x) : null,
           h('div', { class: 'seg' }, chosen && !skip[i] && x.status !== 'saved' ? h('button', { class: 'text sm', onclick: () => { pick[i] = null; draw(); } }, 'Change') : null,
             h('button', { class: 'text sm', onclick: () => { skip[i] = !skip[i]; draw(); } }, skip[i] ? 'Put back' : 'Skip')));
@@ -73,5 +73,5 @@ export function pasteListCard(use) {
   return h('div', {},
     h('p', { class: 'muted' }, 'Paste your list, one company per line. Only the company name is looked up. The account number and country some systems put after the name, and the lines under a name that only say when you last met, are skipped. These two lines are one search for "Acme Widgets":'),
     h('pre', { class: 'muted', style: 'margin:4px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere' }, 'Acme Widgets, Inc.-1234567-U.S.A.\n12 - Visit'),
-    h('p', { class: 'muted' }, 'The account number is only used to remember which place you picked, so next time that company is filled in by itself. A company you picked before is also recognised by its name. Names are searched near Home. The trip starts from the Start on the Stops tab (the car position unless you changed it).'), text, h('p', {}, h('button', { onclick: find }, 'Find them')), msg, out, accounts.el);
+    h('p', { class: 'muted' }, 'The account number is only used to remember which place you picked, so next time that company is filled in by itself. A company you picked before is also recognized by its name. Names are searched near Home. The trip starts from the Start on the Stops tab (the car position unless you changed it).'), text, h('p', {}, h('button', { onclick: find }, 'Find them')), msg, out, accounts.el);
 }

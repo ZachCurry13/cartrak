@@ -8,7 +8,7 @@ const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catc
 const LABEL = { ok: 'Works', bad: 'Problem', skip: 'Skipped' };
 
 // Field check: the things only a person with the car and a phone can try, one card each. Tap the result, add a note, then copy the
-// whole list to send. It is kept on this device only until cleared.
+// whole list to send. It is kept until cleared.
 export default async function fieldcheck(root, _a, session) {
   if (session.me.role !== 'admin') return root.append(h('div', { class: 'banner' }, 'Admins only.'));
   const state = load();
@@ -41,7 +41,7 @@ export default async function fieldcheck(root, _a, session) {
       const note = h('input', { type: 'text', placeholder: s.s === 'bad' ? 'What happened?' : 'Note (optional)', value: s.note || '', 'aria-label': `Note for ${c.title}`,
         onchange: (e) => { state[c.id] = { ...(state[c.id] || {}), note: e.target.value.trim() }; persist(); } });
       return h('section', { class: 'card' }, h('h2', {}, c.title), h('p', {}, h('b', {}, 'Try: '), c.steps), h('p', { class: 'muted' }, h('b', {}, 'Should: '), c.expect),
-        h('div', { class: 'seg' }, ...['ok', 'bad', 'skip'].map((v) => h('button', { class: s.s === v ? 'on' : '', onclick: () => set(v) }, LABEL[v]))), note);
+        h('div', { class: 'seg' }, ...['ok', 'bad', 'skip'].map((v) => h('button', { class: s.s === v ? 'on' : 'sec', onclick: () => set(v) }, LABEL[v]))), note);
     }));
   }
   const copy = h('button', { onclick: async () => {

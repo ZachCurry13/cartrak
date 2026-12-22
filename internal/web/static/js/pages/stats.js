@@ -3,18 +3,17 @@ import { h, emptyState, dist, num, isMetric } from '../ui.js';
 import { api } from '../api.js';
 import { tapBars } from '../chart.js';
 import { placeDonut } from '../placedonut.js';
-import { hm } from '../format.js';
+import { hm, money } from '../format.js';
 
 const PERIODS = [['day', 'Day'], ['month', 'Month'], ['year', 'Year']];
 const KM = 1.609344;
-const money = (cur, v) => `${cur}${v.toFixed(v >= 100 ? 0 : 2)}`;
 
 // What each tab measures and how its numbers read, in the device's units.
 function metrics(cur) {
   const metric = isMetric();
   return [
     { key: 'km', label: isMetric() ? 'Distance' : 'Dist.', value: (b) => (metric ? b.km : b.km / KM), text: (b) => dist(b.km, 0) },
-    { key: 'cost', label: 'Cost', value: (b) => b.cost, text: (b) => money(cur, b.cost) },
+    { key: 'cost', label: 'Cost', value: (b) => b.cost, text: (b) => money(cur, b.cost, b.cost >= 100 ? 0 : 2) },
     { key: 'kwh', label: 'kWh', value: (b) => b.kwh, text: (b) => num(b.kwh, 0, ' kWh') },
     { key: 'time', label: 'Time', value: (b) => b.drivingSec, text: (b) => `${hm(b.drivingSec)} driving` }];
 }

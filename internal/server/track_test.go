@@ -77,3 +77,15 @@ func TestStatusShowsPhoneTracking(t *testing.T) {
 		t.Fatalf("the page needs the address to build the recipes: %s", list)
 	}
 }
+
+func TestAShortenedTextNeverEndsInHalfACharacter(t *testing.T) {
+	for _, c := range []struct {
+		in   string
+		n    int
+		want string
+	}{{"Lake", 9, "Lake"}, {"Lake", 2, "La"}, {"Café", 4, "Caf"}, {"Trip 🎄", 7, "Trip "}, {"Trip 🎄", 9, "Trip 🎄"}} {
+		if got := clip(c.in, c.n); got != c.want {
+			t.Errorf("clip(%q, %d) = %q, want %q", c.in, c.n, got, c.want)
+		}
+	}
+}

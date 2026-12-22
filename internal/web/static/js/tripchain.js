@@ -3,7 +3,7 @@ import { api } from './api.js';
 import { routeUrls } from './maplinks.js';
 import { linkActions } from './copylink.js';
 import { matchDetail } from './placematch.js';
-import { hmMin as hm } from './format.js';
+import { hmMin as hm, plural } from './format.js';
 import { tripDay } from './longtripdays.js';
 import { shareBox } from './tripsharebox.js';
 import { isRoute } from './savedroutes.js';
@@ -73,7 +73,7 @@ export function tripChainCard(get, start, use, named = []) {
   const eaText = h('span', {}, 'Also use Electrify America (CCS, no adapter; needs the charger list key in Settings)');
   // how many sites each choice offers, from the lists already kept (shown once they have been downloaded)
   api('/api/trip-chain/sources').then((c) => {
-    const n = (v) => (v > 0 ? ` (${v.toLocaleString()} sites)` : '');
+    const n = (v) => (v > 0 ? ` (${plural(v, 'site')})` : '');
     if (c.ready) { plugs.options[0].textContent += n(c.adapter); plugs.options[1].textContent += n(c.magic); }
     if (c.eaReady) eaText.textContent = `Also use Electrify America${n(c.ea)}: CCS, no adapter`;
   }).catch(() => {});
@@ -153,7 +153,7 @@ export function tripChainCard(get, start, use, named = []) {
     msg.textContent = 'Finding chargers...'; out.replaceChildren(); drawAvoid();
     try {
       const r = await api('/api/trip-chain', { method: 'POST', body: b });
-      msg.textContent = `${r.sites} chargers were considered. ${r.exact ? "Every leg was checked on a real road." : r.roads ? "Some legs could not be checked on a real road, so their distances are estimates." : "Distances are estimates: turn on Road estimates in Settings to check them on real roads."}`;
+      msg.textContent = `${plural(r.sites, 'charger')} considered. ${r.exact ? "Every leg was checked on a real road." : r.roads ? "Some legs could not be checked on a real road, so their distances are estimates." : "Distances are estimates: turn on Road estimates in Settings to check them on real roads."}`;
       show(r, b);
     } catch (e) { msg.textContent = e.message; }
   }

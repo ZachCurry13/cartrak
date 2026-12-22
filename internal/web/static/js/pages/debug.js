@@ -2,6 +2,7 @@ import { h } from '../ui.js';
 import { api } from '../api.js';
 import { phoneSection } from '../errlog.js';
 import { currentCar } from '../car.js';
+import { plural } from '../format.js';
 
 // A plain-text report to copy and send when something looks wrong. It has no positions, sign-ins, keys or VIN.
 export function debugParts(session, opts = {}) {
@@ -33,7 +34,7 @@ export function debugParts(session, opts = {}) {
       box.value = text; copy.disabled = false;
       save.download = fileName();
       save.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); save.hidden = false;
-      msg.textContent = `${d.readings} readings. Read it before you send it, and delete anything you would rather not share.`;
+      msg.textContent = `${plural(d.readings, 'reading')}. Read it before you send it, and delete anything you would rather not share.`;
     } catch (e) { msg.textContent = e.message; }
   }
   return [

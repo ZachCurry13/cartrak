@@ -10,7 +10,7 @@ import { batteryRing } from '../ring.js';
 import { liveFx } from '../liveanim.js';
 import { pick } from '../pick.js';
 import { powerTile, fitText } from '../livepower.js';
-import { isCharging } from '../chargestate.js';
+import { chargeWord, isCharging, plugWord } from '../chargestate.js';
 
 // Which six tiles to show, in order, for what the car is doing right now. The battery ring is always there.
 const MODES = {
@@ -116,13 +116,13 @@ export default async function live(root, _a, session) {
       heroLabel.textContent = tank ? 'Fuel' : 'Charge';
       ring.what = tank ? 'Fuel' : 'Battery';
       ring.set(tank ? x.fuelPct : x.socPct, tank ? (fuelRange != null ? `${dist(fuelRange, 0)} range` : '') : x.rangeKm != null ? `${dist(x.rangeKm, 0)} range` : '');
-      heroSub.textContent = tank ? '' : mode === 'charging' && x.chargeKw > 0.2 ? `Charging at ${num(x.chargeKw, 1, ' kW')}` : nice(x.chargeState) || '';
+      heroSub.textContent = tank ? '' : mode === 'charging' && x.chargeKw > 0.2 ? `Charging at ${num(x.chargeKw, 1, ' kW')}` : mode === 'driving' ? '' : chargeWord(x);
       set('range', dist(x.rangeKm, 0));
       set('energy', x.energyKwh != null ? num(x.energyKwh, 1, ' kWh') : '—', x.capacityKwh ? `of about ${num(x.capacityKwh, 0, ' kWh')}` : '');
       showReserve(x);
       showEta(x);
       set('speed', speed(x.speedKph), x.ignition ? `Ignition ${nice(x.ignition).toLowerCase()}` : '');
-      set('power', x.chargeKw > 0.2 ? num(x.chargeKw, 1, ' kW') : '—', nice(x.plug) || '');
+      set('power', x.chargeKw > 0.2 ? num(x.chargeKw, 1, ' kW') : '—', plugWord(x));
       set('outside', temp(x.outsideC));
       set('odo', dist(x.odometerKm, 0));
       set('lock', x.locked == null ? '—' : x.locked ? 'Locked' : 'Unlocked');

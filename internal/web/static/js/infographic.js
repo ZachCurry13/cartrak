@@ -1,6 +1,7 @@
 import { compareDistance, milesOrKm, distUnit, personalityLine, periodTitle, valueText } from './funwords.js';
 import { efficiency } from './energy.js';
 import { economy, volText } from './fuelunits.js';
+import { money, plural } from './format.js';
 
 // The Wrapped infographic: one tall picture (1080 x 1920, a phone story) of a month or a year, drawn on a canvas so it can be
 // shared or saved as an image. w is the Wrapped answer, routes the period's routes for the little glowing map.
@@ -123,10 +124,10 @@ export function drawInfographic(w, routes, colors = null) {
   tile(g, PAD + tw + 28, y, tw, 160, eff, 'efficiency');
   if (fuelCar) {
     tile(g, PAD, y + 188, tw, 160, volText(w.fuel.galBought), `bought · ${w.fuel.fills} fill-up${w.fuel.fills === 1 ? '' : 's'}`);
-    tile(g, PAD + tw + 28, y + 188, tw, 160, `${cur}${Math.round(w.fuel.spent)}`, 'on fuel');
+    tile(g, PAD + tw + 28, y + 188, tw, 160, money(cur, w.fuel.spent, 0), 'on fuel');
   } else {
     tile(g, PAD, y + 188, tw, 160, valueText('kwh', r.kwhCharged), `charged · ${Math.round(r.homeShare * 100)}% at home`);
-    tile(g, PAD + tw + 28, y + 188, tw, 160, r.saved != null ? `${cur}${Math.round(r.saved)} saved` : `${cur}${r.cost.toFixed(0)}`, r.saved != null ? 'against a gas car' : 'charging cost');
+    tile(g, PAD + tw + 28, y + 188, tw, 160, r.saved != null ? `${money(cur, Math.abs(r.saved), 0)} ${r.saved < 0 ? 'more' : 'saved'}` : money(cur, r.cost, 0), r.saved != null ? `${r.saved < 0 ? 'than' : 'against'} a gas car` : 'charging cost');
   }
   y += 188 * 2 + 30;
   // the parts under the map have their own heights; the map takes what is left, so nothing runs into the footer
@@ -135,7 +136,7 @@ export function drawInfographic(w, routes, colors = null) {
   const below = (p ? 190 : 0) + (badges.length ? 110 : 0) + (hasFlow ? ENERGY_H : 0) + 70;
   const mapH = Math.max(260, H - y - below - 60);
   glowMap(g, routes, PAD, y, W - PAD * 2, mapH);
-  text(g, w.towns ? `${w.towns} towns` : 'Everywhere you went', PAD + 32, y + 60, 34, { weight: 700 });
+  text(g, w.towns ? plural(w.towns, 'town') : 'Everywhere you went', PAD + 32, y + 60, 34, { weight: 700 });
   y += mapH + 80;
   if (p) {
     text(g, p.emoji, PAD, y + 40, 96, {});

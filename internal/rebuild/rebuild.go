@@ -181,11 +181,11 @@ func replay(rows []store.ReplayRow, d *trips.Detector) ([]*store.Trip, []*store.
 			return nil, nil, err
 		}
 	}
-	nt, err := tmp.ListTrips(store.TripFilter{Limit: 1000})
+	nt, err := tmp.ListTrips(store.TripFilter{All: true})
 	if err != nil {
 		return nil, nil, err
 	}
-	nc, err := tmp.ListCharges(1000)
+	nc, err := tmp.ListCharges(100000)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -17,7 +17,7 @@ const reportTextMax = 6000 // what one report says of the page's words; the page
 
 func shortText(s string, n int) string {
 	if len(s) > n {
-		return s[:n] + " [cut]"
+		return clip(s, n) + " [cut]"
 	}
 	return s
 }

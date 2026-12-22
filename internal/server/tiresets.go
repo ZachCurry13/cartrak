@@ -35,12 +35,7 @@ func cleanTire(in store.TireSet) (store.TireSet, string) {
 	if in.FromTS <= 0 || in.FromTS > time.Now().Add(24*time.Hour).Unix() {
 		return in, "choose the date they went on (not in the future)"
 	}
-	if in.Wheels = strings.TrimSpace(in.Wheels); len(in.Wheels) > 60 {
-		in.Wheels = in.Wheels[:60]
-	}
-	if len(in.Note) > 300 {
-		in.Note = in.Note[:300]
-	}
+	in.Wheels, in.Note = clip(strings.TrimSpace(in.Wheels), 60), clip(in.Note, 300)
 	return in, ""
 }
 

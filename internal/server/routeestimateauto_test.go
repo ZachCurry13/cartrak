@@ -50,4 +50,21 @@ func TestOldTripRoadsAreEstimatedInTheBackgroundOnlyWhenSwitchedOn(t *testing.T)
 	if n := srv.estimateRound(ctx, 0); n != 0 {
 		t.Fatalf("nothing is left to do: %d", n)
 	}
+	// Trips whose road just failed wait an hour; the older ones behind them get their turn meanwhile.
+	srv.routeFail = map[int64]routeFailure{}
+	for i := 1; i <= autoRoutesBatch+1; i++ {
+		s0, e0 := t0.AddDate(0, 0, -i).Unix(), end-int64(i)*86400
+		x := &store.Trip{StartTS: s0, StartLat: fp(44.76), StartLon: fp(-85.60), Category: "personal", CategorySource: "default"}
+		if err := srv.S.CreateTrip(x); err != nil {
+			t.Fatal(err)
+		}
+		x.EndTS, x.EndLat, x.EndLon, x.DistanceKm, x.Open = &e0, fp(44.85), fp(-85.50), 30, false
+		srv.S.UpdateTrip(x)
+		if i <= autoRoutesBatch {
+			srv.routeFail[x.ID] = routeFailure{At: time.Now()}
+		}
+	}
+	if n := srv.estimateRound(ctx, 0); n != 1 || atomic.LoadInt32(&calls) != 2 {
+		t.Fatalf("the trip behind the failed ones is estimated: %d tried, %d calls", n, calls)
+	}
 }

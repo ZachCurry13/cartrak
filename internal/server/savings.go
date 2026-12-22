@@ -97,7 +97,7 @@ func (s *Server) savingsView(w http.ResponseWriter, r *http.Request) {
 	yearStart := time.Date(local.Year(), 1, 1, 0, 0, 0, 0, loc)
 	end := now.Add(time.Hour)
 	gasSet := s.Cfg != nil && s.Cfg.Gas().Set()
-	ss, _, _ := s.chargeSessionsEff(1000)
+	ss, _, _ := s.chargeSessionsEff(0)
 	eq := s.gasEquivalents(ss)
 	out := map[string]any{"currency": s.currency(), "gasSet": gasSet, "live": s.liveGasOn(), "month": s.savingsFor(ss, eq, monthStart, end), "year": s.savingsFor(ss, eq, yearStart, end),
 		"before": map[string]*float64{"month": s.savingsByDistance(ss, monthStart, end), "year": s.savingsByDistance(ss, yearStart, end)}}
@@ -111,7 +111,7 @@ func (s *Server) savingsView(w http.ResponseWriter, r *http.Request) {
 func (s *Server) avgPricePerKwh() *float64 {
 	var cost, kwh float64
 	cutoff := time.Now().AddDate(0, 0, -120).Unix()
-	if ss, _, err := s.chargeSessionsEff(300); err == nil {
+	if ss, _, err := s.chargeSessionsEff(0); err == nil {
 		for _, c := range ss {
 			if c.Open || c.Cost == nil || c.WallKwh == nil || *c.WallKwh <= 0 || c.StartTS < cutoff {
 				continue

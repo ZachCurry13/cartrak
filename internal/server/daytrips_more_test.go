@@ -111,7 +111,15 @@ func TestNationalParkAlertsComeFromTheParkServiceWithAFreeKey(t *testing.T) {
 	if code, b := do(t, admin, "GET", url, "", nil); code != 400 || !strings.Contains(b, "National Park Service key") {
 		t.Fatalf("no key yet: %d %s", code, b)
 	}
+	srv.Cfg.Set(settings.NPSKeyKey, "old key")
+	attention := func() string { _, b := do(t, admin, "GET", ts.URL+"/api/integrations/attention", "", nil); return b }
+	if code, b := do(t, admin, "GET", url, "", nil); code != upstreamFailed || !strings.Contains(attention(), "National parks") {
+		t.Fatalf("a key the Park Service refuses must show on Integrations: %d %s, %s", code, b, attention())
+	}
 	srv.Cfg.Set(settings.NPSKeyKey, "nk")
+	if _, b := do(t, admin, "POST", ts.URL+"/api/integrations/test", `{"id":"nps"}`, xh); !strings.Contains(b, `"ok":true`) || strings.Contains(attention(), "National parks") {
+		t.Fatalf("Test connection with the right key: %s, %s", b, attention())
+	}
 	code, b := do(t, admin, "GET", url, "", nil)
 	var out struct {
 		Found  bool
