@@ -51,6 +51,14 @@ func alarmGoingOff(f map[string]any) (string, bool) {
 // parkedWatch looks at each reading of a parked car for a jolt or an alarm. Everything it sees above a low level
 // is kept on the Parked watch page, so the owner can judge how well it works before relying on it.
 func (e *Engine) parkedWatch(st *ford.State, first bool) {
+	if first { // the drive before a restart is in the records
+		if l, err := e.S.ListTrips(store.TripFilter{Limit: 1}); err == nil && len(l) > 0 {
+			e.lastDrive = st.TS // a trip that is still open
+			if !l[0].Open && l[0].EndTS != nil {
+				e.lastDrive = time.Unix(*l[0].EndTS, 0)
+			}
+		}
+	}
 	// Ignition on (even while the car charges) means someone is in it, so it is not "parked" for this purpose.
 	if st.Driving() {
 		e.lastDrive = st.TS
@@ -59,7 +67,7 @@ func (e *Engine) parkedWatch(st *ford.State, first bool) {
 	// the odometer is further on than at the reading before: the car was in use, and the jolt of parking is not a bump.
 	if st.OdometerKm != nil {
 		if e.lastOdo != nil && *st.OdometerKm >= *e.lastOdo+0.9 {
-			e.lastDrive = st.TS
+			e.lastDrive, e.restVec = st.TS, nil
 		}
 		e.lastOdo = st.OdometerKm
 	}
@@ -82,6 +90,14 @@ func (e *Engine) parkedWatch(st *ford.State, first bool) {
 	if !has {
 		return
 	}
+	if t, err := time.Parse(time.RFC3339, ford.Updated(st.Extra, "acceleration")); err == nil {
+		// The car measures this only now and then. For hours after a drive Ford repeats a value taken on the road, and the first one
+		// taken at rest is not a jump from it.
+		if t.Equal(e.restAt) || t.Before(e.lastDrive.Add(settleAfterDrive)) {
+			return
+		}
+		e.restAt = t
+	}
 	prev := e.restVec
 	e.restVec = &cur
 	if prev == nil {
@@ -102,11 +118,11 @@ func (e *Engine) parkedWatch(st *ford.State, first bool) {
 			e.S.LogDecision("alert_held", fmt.Sprintf("bump of %.1f m/s² not alerted: the car was in use %d s ago and is still settling", m, int(st.TS.Sub(e.lastDrive).Seconds())))
 			return
 		case e.ownerWithCar(st):
-			e.S.LogDecision("alert_held", fmt.Sprintf("bump of %.1f m/s² not alerted: the car is unlocked or a paired phone is beside it", m))
+			e.S.LogDecision("alert_held", fmt.Sprintf("bump of %.1f m/s² not alerted: the car is unlocked, was just plugged in or unplugged, or a paired phone is beside it", m))
 			return
 		}
 		e.lastBump = e.now()
-		e.send(push.Alert{Kind: push.BumpWhileParked, Title: "Bump while parked", Body: fmt.Sprintf("The parked car's motion sensors read %.1f m/s² (your level is %.1f). Take a look at the car.", m, level), URL: "#/parkedwatch"})
+		e.send(push.Alert{Kind: push.BumpWhileParked, Title: "Bump while parked", Body: fmt.Sprintf("The parked car's motion sensors jumped by %.1f m/s² (your level is %.1f). Take a look at the car.", m, level), URL: "#/parkedwatch"})
 	}
 }
 
@@ -118,11 +134,17 @@ const settleAfterDrive = 5 * time.Minute
 const withCarRadiusM = 150
 
 // ownerWithCar says whether a bump is probably the owner: the car is unlocked (someone is getting in or out, loading
-// it), or a paired phone reported a position beside the car in the last 15 minutes. Both are cases where a push
-// about a bump would only be noise. The motion is still logged on the Parked watch page.
+// it), the charging cable was moved since the reading before, or a paired phone reported a position beside the car in the
+// last 15 minutes. A push about a bump would only be noise then. The motion is still logged on the Parked watch page.
 func (e *Engine) ownerWithCar(st *ford.State) bool {
 	if st.Locked != nil && !*st.Locked {
 		return true
+	}
+	if e.prev != nil {
+		was, known := plugged(e.prev)
+		if now, ok := plugged(st); ok && known && was != now {
+			return true
+		}
 	}
 	if st.Lat == nil || st.Lon == nil {
 		return false

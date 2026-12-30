@@ -31,15 +31,13 @@ func (s *Server) liveChargers(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Live charger availability needs the Google Places key (More, Integrations, Google Places)")
 		return
 	}
-	q := r.URL.Query()
-	lat, e1 := strconv.ParseFloat(q.Get("lat"), 64)
-	lon, e2 := strconv.ParseFloat(q.Get("lon"), 64)
-	if e1 != nil || e2 != nil || lat < -90 || lat > 90 || lon < -180 || lon > 180 {
+	lat, lon, valid := point(r)
+	if !valid {
 		fail(w, 400, "give a position")
 		return
 	}
 	radius := 2000.0
-	if v, err := strconv.ParseFloat(q.Get("r"), 64); err == nil {
+	if v, err := strconv.ParseFloat(r.URL.Query().Get("r"), 64); err == nil && v == v {
 		radius = min(max(v, 500), 50000)
 	}
 	key := fmt.Sprintf("%.3f,%.3f,%.0f", lat, lon, radius)

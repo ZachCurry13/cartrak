@@ -7,10 +7,11 @@ import (
 	"time"
 
 	"github.com/ZachCurry13/cartrak/internal/push"
+	"github.com/ZachCurry13/cartrak/internal/store"
 )
 
 // trip announces a trip that has just begun or ended, from the trip detector's records.
-func (e *Engine) trip(first bool) {
+func (e *Engine) trip(first bool, now time.Time) {
 	open, _ := e.S.OpenTrip()
 	var id int64
 	// A trip is announced once it has actually gone somewhere. One that is only sitting with the ignition on, or that is
@@ -26,28 +27,32 @@ func (e *Engine) trip(first bool) {
 		}
 		if e.openTrip != 0 {
 			if t, err := e.S.GetTrip(e.openTrip); err == nil && !t.Open {
-				e.send(push.Alert{Kind: push.TripEnd, Title: "Trip ended", Body: e.distance(t.DistanceKm, 1) + ".", URL: "#/trip/" + strconv.FormatInt(t.ID, 10)})
+				e.tripEnded(t)
 			}
 			if id != 0 {
 				e.send(push.Alert{Kind: push.TripStart, Title: "Trip started", Body: "CarTrak is recording a trip.", URL: "#/trip/" + strconv.FormatInt(id, 10)})
 			}
 		}
 	}
+	// Some cars (hybrids, mostly) tell of a drive only when it is over. It never went anywhere while it was open, or was recorded in
+	// one go, so its end is the first there is to announce.
+	if l, err := e.S.ListTrips(store.TripFilter{Limit: 1}); err == nil && len(l) > 0 && !l[0].Open && l[0].ID > e.toldTrip {
+		t := l[0]
+		if !first && id == 0 && e.openTrip == 0 && t.DistanceKm >= 0.3 && t.EndTS != nil && now.Sub(time.Unix(*t.EndTS, 0)) < 30*time.Minute {
+			e.tripEnded(t)
+		}
+		e.toldTrip = t.ID
+	}
 	e.openTrip = id
+}
+
+func (e *Engine) tripEnded(t *store.Trip) {
+	e.send(push.Alert{Kind: push.TripEnd, Title: "Trip ended", Body: e.distance(t.DistanceKm, 1) + ".", URL: "#/trip/" + strconv.FormatInt(t.ID, 10)})
 }
 
 // Tick runs every few minutes: it notices when Ford has gone quiet for hours.
 func (e *Engine) Tick() {
-	e.mu.Lock()
-	e.plugReminder()
-	e.weeklyDigest()
-	e.diskCheck()
-	e.budget()
-	e.backupCheck()
-	if e.prev != nil {
-		e.maintenance(e.prev.OdometerKm)
-	}
-	e.mu.Unlock()
+	e.chores()
 	if e.Link == nil {
 		return
 	}
@@ -65,6 +70,21 @@ func (e *Engine) Tick() {
 			Body: fmt.Sprintf("The last reading was %d hours ago. Open Status to see why.", int(silent.Hours())), URL: "#/status"})
 	case silent < time.Hour:
 		e.silentSent = false
+	}
+}
+
+// chores are the checks that go by the clock and not by a reading. The lock is let go also when one of them hits a bug, because the
+// readings wait for it.
+func (e *Engine) chores() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.plugReminder()
+	e.weeklyDigest()
+	e.diskCheck()
+	e.budget()
+	e.backupCheck()
+	if e.prev != nil {
+		e.maintenance(e.prev.OdometerKm)
 	}
 }
 

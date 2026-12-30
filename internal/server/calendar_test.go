@@ -120,9 +120,9 @@ func TestARoadWarningWhereTheCarIsIsSentOnce(t *testing.T) {
 	srv.Cfg.Set(settings.WeatherAlertsKey, "on")
 	asked := 0
 	wx := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		asked++
-		fmt.Fprint(w, `{"features":[{"properties":{"id":"w1","event":"Ice Storm Warning","severity":"Severe","status":"Actual","messageType":"Alert","headline":"Ice on roads"}},
- {"properties":{"id":"h1","event":"Heat Advisory","severity":"Moderate","status":"Actual","messageType":"Alert"}}]}`)
+		asked++ // each time it is asked, the service has issued the warning anew
+		fmt.Fprintf(w, `{"features":[{"properties":{"id":"w%d","event":"Ice Storm Warning","severity":"Severe","status":"Actual","messageType":"Alert","headline":"Ice on roads"}},
+ {"properties":{"id":"h1","event":"Heat Advisory","severity":"Moderate","status":"Actual","messageType":"Alert"}}]}`, asked)
 	}))
 	defer wx.Close()
 	srv.NWSURL = wx.URL
@@ -135,6 +135,16 @@ func TestARoadWarningWhereTheCarIsIsSentOnce(t *testing.T) {
 	got, _ := srv.S.RecentAlerts(10)
 	if len(got) != 1 || got[0].Title != "Ice Storm Warning" || asked != 1 {
 		t.Fatalf("the road warning once, the heat advisory not at all, the service asked once: %+v (%d)", got, asked)
+	}
+	srv.wx.byAt = nil
+	srv.weatherWatch(context.Background(), time.Now().Add(6*time.Hour))
+	if got, _ = srv.S.RecentAlerts(10); len(got) != 1 {
+		t.Fatalf("the same warning issued anew is not sent again: %+v", got)
+	}
+	srv.wx.byAt = nil
+	srv.weatherWatch(context.Background(), time.Now().Add(25*time.Hour))
+	if got, _ = srv.S.RecentAlerts(10); len(got) != 2 {
+		t.Fatalf("a day later it is: %+v", got)
 	}
 }
 

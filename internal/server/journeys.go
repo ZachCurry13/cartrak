@@ -127,10 +127,16 @@ func (s *Server) patchJourney(w http.ResponseWriter, r *http.Request) {
 			fail(w, http.StatusConflict, msg)
 			return
 		}
-		_ = s.S.SetTripsJourney(in.Add, id)
+		if !saved(w, s.S.SetTripsJourney(in.Add, id)) {
+			return
+		}
 	}
 	if len(in.Remove) > 0 {
-		own, _ := s.S.JourneyTrips(id)
+		own, err := s.S.JourneyTrips(id)
+		if err != nil {
+			fail(w, 500, "db error")
+			return
+		}
 		mine := map[int64]bool{}
 		for _, t := range own {
 			mine[t.ID] = true
@@ -141,10 +147,12 @@ func (s *Server) patchJourney(w http.ResponseWriter, r *http.Request) {
 				ids = append(ids, t)
 			}
 		}
-		_ = s.S.SetTripsJourney(ids, 0)
+		if !saved(w, s.S.SetTripsJourney(ids, 0)) {
+			return
+		}
 	}
-	if in.Name != nil {
-		_ = s.S.RenameJourney(id, cleanName(*in.Name))
+	if in.Name != nil && !saved(w, s.S.RenameJourney(id, cleanName(*in.Name))) {
+		return
 	}
 	ok(w, "saved")
 }

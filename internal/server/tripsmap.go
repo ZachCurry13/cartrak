@@ -64,7 +64,7 @@ func (s *Server) estimateLater(ts []*store.Trip) {
 	if len(ts) > 20 {
 		ts = ts[:20] // newest first, a few a second apart: the next view of the list draws the roads
 	}
-	go func() {
+	go shielded("route estimates", func() {
 		defer s.routeBusy.Store(false)
 		for i, t := range ts {
 			if i > 0 {
@@ -72,7 +72,7 @@ func (s *Server) estimateLater(ts []*store.Trip) {
 			}
 			s.estimateFor(t, true)
 		}
-	}()
+	})
 }
 
 func (s *Server) routeOf(t *store.Trip) [][2]float64 {

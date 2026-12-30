@@ -34,13 +34,14 @@ func (d *Detector) settleEnd(st *ford.State) error {
 		return nil
 	}
 	t, err := d.S.GetTrip(d.endlessTrip)
-	d.endlessTrip = 0
-	if err != nil || t == nil || t.EndLat != nil || t.StartLat == nil {
-		return err
+	if err != nil || t == nil || t.EndLat != nil || t.StartLat == nil { // deleted or corrected since: nothing to settle
+		d.endlessTrip = 0
+		return nil
 	}
 	if *st.Lat == *t.StartLat && *st.Lon == *t.StartLon {
-		return nil // still the old position
+		return nil // still the old position: wait for a new one
 	}
+	d.endlessTrip = 0
 	t.EndLat, t.EndLon = st.Lat, st.Lon
 	return d.S.UpdateTrip(t)
 }

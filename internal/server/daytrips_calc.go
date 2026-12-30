@@ -7,8 +7,6 @@ import (
 	"github.com/ZachCurry13/cartrak/internal/superchargers"
 	"github.com/ZachCurry13/cartrak/internal/trips"
 
-	"github.com/ZachCurry13/cartrak/internal/tzlookup"
-
 	"github.com/ZachCurry13/cartrak/internal/daytrip"
 )
 
@@ -17,10 +15,7 @@ import (
 func (s *Server) carLoc() *time.Location {
 	fallback := s.Cfg.Location()
 	if x, _ := s.S.LatestSample(); x != nil && x.Lat != nil && x.Lon != nil {
-		if s.ZoneAt != nil {
-			return s.ZoneAt(*x.Lat, *x.Lon, fallback)
-		}
-		return tzlookup.Location(*x.Lat, *x.Lon, fallback)
+		return s.zoneOf(*x.Lat, *x.Lon, fallback)
 	}
 	return fallback
 }

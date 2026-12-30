@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"strconv"
+	"time"
 
 	"github.com/ZachCurry13/cartrak/internal/ford"
 )
@@ -89,6 +90,12 @@ func scanSample(r interface{ Scan(...any) error }) (*Sample, error) {
 		x.Extra = json.RawMessage("{}")
 	}
 	return &x, nil
+}
+
+// State is the reading as the trip detector takes it.
+func (x *Sample) State() *ford.State {
+	return &ford.State{TS: time.Unix(x.TS, 0), OdometerKm: x.OdometerKm, SoCPct: x.SoCPct, Lat: x.Lat, Lon: x.Lon, SpeedKph: x.SpeedKph,
+		Ignition: x.Ignition, ChargeState: x.ChargeState, ChargeKw: x.ChargeKw, EnergyKwh: x.EnergyKwh, Plug: x.Plug}
 }
 
 // LatestSample returns the newest reading, or nil if there is none yet.

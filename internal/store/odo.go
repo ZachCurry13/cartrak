@@ -65,8 +65,6 @@ func (s *Store) AddManualTrip(t *Trip) error {
 	return nil
 }
 
-// SetTripOdometer widens a trip's odometer range and distance, for miles the car drove just before or
-// after the part CarTrak recorded.
 // SetTripDistance sets a finished trip's distance and says where the figure came from ("road", "manual", or "" to go back to what the
 // odometer said).
 func (s *Store) SetTripDistance(id int64, km float64, src string) error {
@@ -74,7 +72,9 @@ func (s *Store) SetTripDistance(id int64, km float64, src string) error {
 	return err
 }
 
+// SetTripOdometer widens a trip's odometer range and distance, for miles the car drove just before or
+// after the part CarTrak recorded. The distance is the odometer's again.
 func (s *Store) SetTripOdometer(id int64, startOdo, endOdo, distanceKm float64) error {
-	_, err := s.DB.Exec(`UPDATE trips SET start_odo=?,end_odo=?,distance_km=? WHERE id=?`, startOdo, endOdo, distanceKm, id)
+	_, err := s.DB.Exec(`UPDATE trips SET start_odo=?,end_odo=?,distance_km=?,distance_src='' WHERE id=?`, startOdo, endOdo, distanceKm, id)
 	return err
 }

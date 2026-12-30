@@ -26,6 +26,9 @@ func (s *Server) costByType(w http.ResponseWriter, r *http.Request) {
 	for i, x := range rows {
 		ts[i] = costtype.Trip{Category: x.Category, Km: x.Km, Kwh: x.Kwh}
 	}
-	price := s.periodKwhPrice(from.Unix(), time.Now().Unix())
+	price := 0.0 // not known: the page leaves the card out
+	if p := s.kwhPrice(from.Unix()); p != nil {
+		price = *p
+	}
 	ok(w, map[string]any{"rows": costtype.Build(ts, price, labels), "kwhPrice": price, "days": 90, "currency": s.currency()})
 }

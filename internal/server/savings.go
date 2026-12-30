@@ -97,42 +97,28 @@ func (s *Server) savingsView(w http.ResponseWriter, r *http.Request) {
 	yearStart := time.Date(local.Year(), 1, 1, 0, 0, 0, 0, loc)
 	end := now.Add(time.Hour)
 	gasSet := s.Cfg != nil && s.Cfg.Gas().Set()
-	ss, _, _ := s.chargeSessionsEff(0)
+	saves := s.brief.gen.Load()
+	ss, _, err := s.chargeSessionsEff(0)
+	if err != nil {
+		fail(w, 500, "db error")
+		return
+	}
 	eq := s.gasEquivalents(ss)
 	out := map[string]any{"currency": s.currency(), "gasSet": gasSet, "live": s.liveGasOn(), "month": s.savingsFor(ss, eq, monthStart, end), "year": s.savingsFor(ss, eq, yearStart, end),
 		"before": map[string]*float64{"month": s.savingsByDistance(ss, monthStart, end), "year": s.savingsByDistance(ss, yearStart, end)}}
-	if !s.stillUsingOwnPrice(eq) {
+	if !s.stillUsingOwnPrice(eq) && saves == s.brief.gen.Load() {
 		s.savingsKept.put(out)
 	}
 	ok(w, out)
 }
 
-// avgPricePerKwh is what a kWh has cost you lately: the total of the priced sessions over the energy taken, else the home price.
-func (s *Server) avgPricePerKwh() *float64 {
-	var cost, kwh float64
-	cutoff := time.Now().AddDate(0, 0, -120).Unix()
-	if ss, _, err := s.chargeSessionsEff(0); err == nil {
-		for _, c := range ss {
-			if c.Open || c.Cost == nil || c.WallKwh == nil || *c.WallKwh <= 0 || c.StartTS < cutoff {
-				continue
-			}
-			cost += *c.Cost
-			kwh += *c.WallKwh
-		}
-	}
-	if kwh > 0 {
-		p := cost / kwh
-		return &p
-	}
-	return s.prices().Home
-}
-
-// withTripCost adds an estimate of what a trip's energy cost, at the average price per kWh. It is a guess and says so.
+// withTripCost adds an estimate of what a trip's energy cost, at the average price per kWh. It is a guess and says so. A gas or hybrid
+// car's trip has the cost of its fuel already (see withFuel).
 func (s *Server) withTripCost(t *tripOut) {
-	if t.EnergyKwh == nil {
+	if t.EnergyKwh == nil || t.EstCost != nil || s.fuelCar() {
 		return
 	}
-	if p := s.avgPricePerKwh(); p != nil {
+	if p := s.kwhPrice(time.Now().Unix()); p != nil {
 		c := *t.EnergyKwh * *p
 		t.EstCost, t.Currency = &c, s.currency()
 	}

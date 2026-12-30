@@ -8,9 +8,9 @@ import { gpsCard } from '../gpscard.js';
 import { efficiency } from '../energy.js';
 import { batteryRing } from '../ring.js';
 import { liveFx } from '../liveanim.js';
-import { pick } from '../pick.js';
 import { powerTile, fitText } from '../livepower.js';
 import { chargeWord, isCharging, plugWord } from '../chargestate.js';
+import { doorsOld } from '../cards.js';
 
 // Which six tiles to show, in order, for what the car is doing right now. The battery ring is always there.
 const MODES = {
@@ -112,7 +112,7 @@ export default async function live(root, _a, session) {
       lastX = x;
       power.set(x);
       const tank = x.fuelPct != null && x.socPct == null; // a gas or hybrid car with no battery level shows its tank
-      const fuelRange = tank ? pick(x.extra, 'fuelRange') : null;
+      const fuelRange = tank ? x.fuelRangeKm : null;
       heroLabel.textContent = tank ? 'Fuel' : 'Charge';
       ring.what = tank ? 'Fuel' : 'Battery';
       ring.set(tank ? x.fuelPct : x.socPct, tank ? (fuelRange != null ? `${dist(fuelRange, 0)} range` : '') : x.rangeKm != null ? `${dist(x.rangeKm, 0)} range` : '');
@@ -125,7 +125,7 @@ export default async function live(root, _a, session) {
       set('power', x.chargeKw > 0.2 ? num(x.chargeKw, 1, ' kW') : '—', plugWord(x));
       set('outside', temp(x.outsideC));
       set('odo', dist(x.odometerKm, 0));
-      set('lock', x.locked == null ? '—' : x.locked ? 'Locked' : 'Unlocked');
+      set('lock', x.locked == null ? '—' : x.locked ? 'Locked' : 'Unlocked', x.locked === false && doorsOld(x) ? ago(doorsOld(x)) : '');
       showAdded(x);
     }
     const t = ev.trip;

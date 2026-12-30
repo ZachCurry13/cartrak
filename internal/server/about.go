@@ -63,9 +63,11 @@ func (s *Server) setUpdateCheck(w http.ResponseWriter, r *http.Request) {
 	if b.Enabled {
 		v = "on"
 	}
-	_ = s.core().SetKV("update_check", v)
+	if !saved(w, s.core().SetKV("update_check", v)) {
+		return
+	}
 	if b.Enabled && s.Upd != nil {
-		go func() { _ = s.Upd.Check(context.Background()) }()
+		go shielded("update check", func() { _ = s.Upd.Check(context.Background()) })
 	}
 	ok(w, map[string]bool{"enabled": b.Enabled})
 }
@@ -115,6 +117,7 @@ func (s *Server) onboarding(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) dismissOnboarding(w http.ResponseWriter, r *http.Request) {
-	_ = s.core().SetKV("onboarding_dismissed", "1")
-	ok(w, "dismissed")
+	if saved(w, s.core().SetKV("onboarding_dismissed", "1")) {
+		ok(w, "dismissed")
+	}
 }

@@ -37,10 +37,15 @@ func (s *Server) knownChargers() []superchargers.Site {
 
 // chargerAt is the name of the known charger at a point ("Supercharger: Springfield, IL"), or "".
 func (s *Server) chargerAt(lat, lon *float64) string {
+	return chargerName(s.knownChargers(), lat, lon)
+}
+
+// chargerName is chargerAt for a list: read the known chargers once, not for every charge.
+func chargerName(sites []superchargers.Site, lat, lon *float64) string {
 	if lat == nil || lon == nil {
 		return ""
 	}
-	if site, ok := superchargers.Nearest(s.knownChargers(), *lat, *lon, chargerNameM); ok {
+	if site, ok := superchargers.Nearest(sites, *lat, *lon, chargerNameM); ok {
 		if site.Net != "" {
 			return site.Name
 		}

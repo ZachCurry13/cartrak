@@ -6,7 +6,7 @@ export default async function people(root, _a, session) {
   const list = h('div', { class: 'menu' });
   const msg = h('p', { class: 'muted', role: 'alert' });
   const name = h('input', { id: 'pn', placeholder: 'Name', autocapitalize: 'none', autocomplete: 'off' });
-  const pw = h('input', { id: 'pp', type: 'password', placeholder: 'Password (10+ characters)', autocomplete: 'new-password' });
+  const pw = h('input', { id: 'pp', type: 'password', placeholder: 'Password (10 to 72 characters)', autocomplete: 'new-password' });
   const role = h('select', { id: 'pr' }, h('option', { value: 'viewer' }, 'Viewer (read only)'), h('option', { value: 'admin' }, 'Admin'));
   const seeMain = h('input', { type: 'checkbox', id: 'psm', checked: true });
   const ownCar = h('input', { type: 'checkbox', id: 'poc' });

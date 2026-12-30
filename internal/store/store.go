@@ -131,6 +131,7 @@ func openFile(dir, name string) (*Store, error) {
 	}
 	st := &Store{DB: db, Path: path}
 	st.fillTripStarts()
+	st.fillLateEnergy()
 	return st, nil
 }
 

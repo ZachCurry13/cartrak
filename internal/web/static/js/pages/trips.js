@@ -1,4 +1,4 @@
-import { h, emptyState, stat, catChip, chip, dist, when, duration, pct } from '../ui.js';
+import { h, emptyState, stat, catChip, chip, dist, when, duration, pct, isMetric } from '../ui.js';
 import { api } from '../api.js';
 import { categoryList, catLabel } from '../categories.js';
 import { tripCard, colorKey } from '../tripcard.js';
@@ -12,6 +12,7 @@ import { categoryShare } from '../categoryshare.js';
 import { routeEstimateBar } from '../routeestimatebar.js';
 import { dayShort, plural } from '../format.js';
 import { PAGE, olderButton } from '../older.js';
+import { perDistance } from '../savingscard.js';
 
 const RANGES = { week: 7, month: 30, year: 365, all: 0 };
 
@@ -45,10 +46,11 @@ export default async function trips(root, _a, session) {
   }
   function paintSummary(s) {
     const keys = categoryList().map((c) => c.key).filter((k) => k === 'work' || k === 'personal' || (s[k] && s[k].trips > 0));
-    const all = Object.values(s);
-    const kwh = all.reduce((n, x) => n + x.kwh, 0), energyKm = all.reduce((n, x) => n + x.energyKm, 0);
+    const picked = cat ? [s[cat]].filter(Boolean) : Object.values(s), add = (k) => picked.reduce((n, x) => n + (x[k] || 0), 0); // energy and cost follow the kind picked
+    const kwh = add('kwh'), costKm = add('costKm'), named = (word) => (cat ? `${catLabel(cat)} ${word.toLowerCase()}` : word);
     sum.replaceChildren(h('p', { class: 'muted', style: 'margin:0 0 8px' }, rangeLine(since)), h('div', { class: 'grid' }, ...keys.map((k) => stat(catLabel(k), dist(s[k] ? s[k].distanceKm : 0, 0))), ...keys.map((k) => stat(`${catLabel(k)} trips`, s[k] ? s[k].trips : 0)),
-      ...(kwh > 0 ? [stat('Energy used', kwhText(kwh)), stat('Efficiency', effSpan(energyKm, kwh))] : [])),
+      ...(kwh > 0 ? [stat(named('Energy used'), kwhText(kwh)), stat(named('Efficiency'), effSpan(add('energyKm'), kwh))] : []),
+      ...(costKm >= 1.6 ? [stat(named(isMetric() ? 'Cost per km' : 'Cost per mile'), `≈ ${perDistance(picked.find((x) => x.currency).currency, add('cost') / costKm)}`)] : [])),
     categoryShare(s),
     h('p', {}, h('a', { class: 'btn sec', href: `/api/export/trips.csv?${q()}` }, 'Export CSV')));
   }

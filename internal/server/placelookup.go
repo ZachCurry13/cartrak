@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -58,7 +59,12 @@ func (l *placeLookup) find(ctx context.Context, q string) (found []geocode.Match
 			return found, ""
 		}
 	}
-	say := func(err error) string { return strings.TrimRight(err.Error(), ". ") }
+	say := func(err error) string {
+		if errors.Is(err, context.DeadlineExceeded) {
+			return "it took too long"
+		}
+		return strings.TrimRight(err.Error(), ". ")
+	}
 	switch {
 	case l.google != nil && l.osm != nil:
 		return none, fmt.Sprintf("Neither lookup is working. Google Places: %s. OpenStreetMap: %s.", say(l.google), say(l.osm))

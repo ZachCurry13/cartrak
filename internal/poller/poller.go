@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"sync"
 	"time"
 
@@ -57,7 +58,7 @@ type Poller struct {
 	chargeSeen time.Time // the last time a reading showed the car taking charge
 	polls      []PollRec // the latest polls, for the Debug report (in memory: starts again at a restart)
 	rlCount    int       // consecutive 429s, for the backoff
-	srvCount   int       // consecutive Ford server errors (HTTP 5xx), for the retry pace
+	srvCount   int       // consecutive Ford server errors (HTTP 5xx) or network failures, for the retry pace
 }
 
 func New(p ford.Provider, s *store.Store, d *trips.Detector, iv Intervals) *Poller {
@@ -136,14 +137,19 @@ func (p *Poller) once(ctx context.Context, prev time.Duration) time.Duration {
 			return w
 		}
 		var se *ford.ServerError
-		if errors.As(err, &se) { // Ford answered HTTP 5xx: its side, so try again soon
+		var ne net.Error
+		if ford5xx := errors.As(err, &se); ford5xx || errors.As(err, &ne) { // Ford's side, or the network: both usually pass, so try again soon
 			p.mu.Lock()
 			p.srvCount++
 			w := serverErrorWait(p.srvCount)
 			p.mu.Unlock()
-			log.Printf("ford is having trouble: %v; trying again in %s", err, w)
-			p.record(PollRec{TS: now.Unix(), Result: "Ford error", NextSec: int(w.Seconds()), Detail: err.Error()})
-			p.set(func(s *Status) { s.LastError, s.RateLimited, s.FordTrouble = err.Error(), false, true })
+			result := "failed"
+			if ford5xx {
+				result = "Ford error"
+			}
+			log.Printf("%s: %v; trying again in %s", result, err, w)
+			p.record(PollRec{TS: now.Unix(), Result: result, NextSec: int(w.Seconds()), Detail: err.Error()})
+			p.set(func(s *Status) { s.LastError, s.RateLimited, s.FordTrouble = err.Error(), false, ford5xx })
 			return w
 		}
 		log.Printf("poll failed: %v", err)

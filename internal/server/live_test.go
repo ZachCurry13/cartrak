@@ -91,6 +91,17 @@ func TestGzipAndETag(t *testing.T) {
 	r3.Body.Close()
 }
 
+// Live, Data saver and the planner get the small version: what they show has to be in it.
+func TestTheSmallReadingHasTheFuelRangeAndTheAgeOfTheDoorReport(t *testing.T) {
+	over, doors := 103.0, time.Now().Add(-5*time.Hour).Truncate(time.Second)
+	b, _ := json.Marshal(map[string]any{"m.fuelRange.value": 420.0, "m.doorStatus[0].value": "AJAR",
+		"m.doorStatus[0].updateTime": doors.UTC().Format(time.RFC3339), "m.doorLockStatus[0].updateTime": doors.Add(-time.Hour).UTC().Format(time.RFC3339)})
+	got := summarize(&store.Sample{FuelPct: &over, Extra: b})
+	if got.FuelRangeKm == nil || *got.FuelRangeKm != 420 || got.DoorsTS != doors.Unix() || *got.FuelPct != 100 {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func TestLiveStreamPushesNewReadings(t *testing.T) {
 	ts, srv, s := liveServer(t)
 	c := adminClient(t, ts.URL)

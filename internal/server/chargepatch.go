@@ -33,12 +33,15 @@ func (s *Server) patchCharge(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if *in.Kind == "home" && c.Lat != nil && c.Lon != nil {
-			_ = s.S.SetKV(kvHomeLat, strconv.FormatFloat(*c.Lat, 'f', 5, 64))
-			_ = s.S.SetKV(kvHomeLon, strconv.FormatFloat(*c.Lon, 'f', 5, 64))
+			if !saved(w, s.S.SetKV(kvHomeLat, strconv.FormatFloat(*c.Lat, 'f', 5, 64))) || !saved(w, s.S.SetKV(kvHomeLon, strconv.FormatFloat(*c.Lon, 'f', 5, 64))) {
+				return
+			}
 		}
 	}
 	if in.ClearCost {
-		_ = s.S.SetChargeCost(id, nil)
+		if !saved(w, s.S.SetChargeCost(id, nil)) {
+			return
+		}
 	} else if in.Cost != nil {
 		if *in.Cost < 0 || *in.Cost > 2000 {
 			fail(w, 400, "enter what you paid, for example 13.06")
@@ -50,7 +53,9 @@ func (s *Server) patchCharge(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if in.ClearCharger {
-		_ = s.S.SetChargerKwh(id, nil)
+		if !saved(w, s.S.SetChargerKwh(id, nil)) {
+			return
+		}
 	} else if in.ChargerKwh != nil {
 		added := charging.Enrich(c, s.capacityKwh(), nil, charging.Prices{}).AddedKwh
 		switch {

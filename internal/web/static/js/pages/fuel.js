@@ -6,6 +6,7 @@ import { money } from '../format.js';
 // Fuel, for a gas or hybrid car: the fill-ups, what each cost, and the tank size CarTrak works out from them. A jump in the fuel
 // gauge is noticed as a fill-up; you enter the gallons and the price per gallon each time.
 
+const tank = (v) => pct(Math.min(100, v)); // a gauge can read a little over right after filling
 const card = (title, ...kids) => h('section', { class: 'card' }, h('h2', {}, title), ...kids);
 const numberBox = (id, placeholder, step = '0.01') => h('input', { id, type: 'number', inputmode: 'decimal', min: '0', step, placeholder });
 const field = (id, label, input) => h('div', {}, h('label', { for: id }, label), input);
@@ -23,7 +24,7 @@ function pendingCard(f, admin, reload) {
   const { row, read } = amountBoxes(`pf${f.id}`);
   const msg = h('p', { class: 'muted', role: 'status' });
   const send = (body) => api(`/api/fuel/fills/${f.id}`, { method: 'PATCH', body }).then(reload).catch((e) => { msg.textContent = e.message; });
-  return card('Filled up?', h('p', {}, `${when(f.ts)}: the tank went from ${pct(f.startPct)} to ${pct(f.endPct)}.`),
+  return card('Filled up?', h('p', {}, `${when(f.ts)}: the tank went from ${tank(f.startPct)} to ${tank(f.endPct)}.`),
     admin ? [row, h('p', { class: 'seg' },
       h('button', { type: 'button', class: 'on', onclick: () => { const v = read(); if (!v.ok) { msg.textContent = 'Enter both the amount and the price.'; return; } send({ gallons: v.gallons, pricePerGal: v.pricePerGal }); } }, 'Save fill-up'),
       h('button', { type: 'button', class: 'sec', onclick: () => send({ status: 'dismissed' }) }, 'Not a fill-up')), msg]
@@ -64,7 +65,7 @@ function fillRow(f, cur, admin, reload) {
   const del = admin ? h('button', { type: 'button', class: 'danger sm', 'aria-label': 'Delete this fill-up', onclick: async () => { if (confirm('Delete this fill-up?')) { await api(`/api/fuel/fills/${f.id}`, { method: 'DELETE' }); reload(); } } }, 'Delete') : null;
   return h('div', { class: 'row', style: 'align-items:flex-start;flex-wrap:wrap' },
     h('span', { class: 'grow', style: 'flex-basis:12em;min-width:0' }, h('b', {}, volText(f.gallons)), ' ', h('span', { class: 'muted' }, f.pricePerGal != null ? priceText(cur, f.pricePerGal) : 'no price'),
-      h('div', { class: 'muted' }, `${when(f.ts)}${f.startPct || f.endPct ? ` · ${pct(f.startPct)} → ${pct(f.endPct)}` : ''}`), eco ? h('div', { class: 'muted' }, eco) : null, vsArea(f) ? h('div', { class: 'muted' }, vsArea(f)) : null),
+      h('div', { class: 'muted' }, `${when(f.ts)}${f.startPct || f.endPct ? ` · ${tank(f.startPct)} → ${tank(f.endPct)}` : ''}`), eco ? h('div', { class: 'muted' }, eco) : null, vsArea(f) ? h('div', { class: 'muted' }, vsArea(f)) : null),
     h('span', {}, f.cost != null ? h('b', {}, money(cur, f.cost)) : null), del);
 }
 

@@ -12,6 +12,8 @@ const sample = `{"features":[
  {"properties":{"id":"a2","event":"Winter Storm Warning","severity":"Severe","headline":"Heavy snow","areaDesc":"Hennepin","status":"Actual","messageType":"Update","onset":"2026-11-16T12:00:00-06:00","expires":"2026-11-17T06:00:00-06:00"}},
  {"properties":{"id":"t","event":"Test Message","severity":"Unknown","status":"Test","messageType":"Alert"}},
  {"properties":{"id":"s","event":"Special Weather Statement","severity":"Moderate","status":"Actual","messageType":"Alert"}},
+ {"properties":{"id":"r","event":"Winter Weather Advisory","severity":"Moderate","headline":"The Winter Weather Advisory has been replaced. Please see the latest information.","status":"Actual","messageType":"Update"}},
+ {"properties":{"id":"p","event":"Flood Warning","severity":"Severe","urgency":"Past","status":"Actual","messageType":"Update"}},
  {"properties":{"id":"h","event":"Heat Advisory","severity":"Moderate","status":"Actual","messageType":"Alert"}}]}`
 
 func TestActiveSendsARoundedPointNamesItselfAndSortsBySeverity(t *testing.T) {
@@ -29,7 +31,7 @@ func TestActiveSendsARoundedPointNamesItselfAndSortsBySeverity(t *testing.T) {
 		t.Fatalf("a rounded point and a name: %q %q", q, ua)
 	}
 	if len(got) != 4 || got[0].ID != "a2" || got[0].Ends == 0 || got[1].Onset == 0 {
-		t.Fatalf("tests left out, the most severe first, times read: %+v", got)
+		t.Fatalf("tests and warnings that are over left out, the most severe first, times read: %+v", got)
 	}
 	var drive []string
 	for _, a := range got {

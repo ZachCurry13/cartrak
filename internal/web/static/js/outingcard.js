@@ -6,12 +6,12 @@ const QUICK = [['', 'Automatic'], ['work', 'Work'], ['personal', 'Personal']];
 // "This outing": what the trips from leaving Home until the car is back count as. Automatic (the rules decide) is the default; Work,
 // Personal or any other category (Medical, Charity, ones you added) relabels the trips so far and covers the ones to come until
 // the car is home.
-export function outingCard() {
+export async function outingCard() {
   const box = h('section', { class: 'card' });
   const msg = h('p', { class: 'muted', role: 'status' });
   async function draw() {
     const [o, cats] = await Promise.all([api('/api/outing').catch(() => null), api('/api/categories').catch(() => [])]);
-    if (!o) return box.replaceChildren();
+    if (!o) return null;
     const label = (key) => (cats.find((c) => c.key === key) || {}).label || key;
     const others = cats.filter((c) => !QUICK.some(([k]) => k === c.key));
     const set = async (category) => {
@@ -30,7 +30,7 @@ export function outingCard() {
       h('div', { class: 'seg' }, ...QUICK.map(([v, t]) => h('button', { class: o.category === v ? 'on' : '', onclick: () => set(v) }, t))),
       more ? h('div', { style: 'margin-top:var(--sp-2)' }, more) : null,
       h('p', { class: 'muted' }, h('a', { href: '#/categories' }, 'Add or change categories')), msg);
+    return box;
   }
-  draw();
-  return box;
+  return draw();
 }

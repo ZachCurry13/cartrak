@@ -6,7 +6,7 @@ export default async function parkedwatch(root, _a, session) {
   const admin = session.me.role === 'admin';
   const box = h('div');
   root.append(h('p', {}, h('a', { href: '#/settings' }, '← More')), h('div', { class: 'page-title' }, h('h2', {}, 'Parked watch')),
-    h('p', { class: 'muted' }, 'Experimental. A parked car\'s motion sensors read close to zero. CarTrak checks every reading of a parked car, and can alert you if the motion jumps (a bump from another car\'s door, for example) or the alarm goes off. The car only reports now and then, so a short knock can be missed. This page shows what CarTrak has seen, so you can judge how well it works.'), box);
+    h('p', { class: 'muted' }, 'Experimental. A parked car\'s motion sensors read close to zero. CarTrak compares each value measured at rest with the one before it, and can alert you if the motion jumps (a bump from another car\'s door, for example) or the alarm goes off. The car only reports now and then, so a short knock can be missed. This page shows what CarTrak has seen, so you can judge how well it works.'), box);
 
   async function load() {
     const d = await api('/api/parked-watch');

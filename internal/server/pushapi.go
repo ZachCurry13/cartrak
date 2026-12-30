@@ -130,8 +130,9 @@ func (s *Server) pushUnsubscribe(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "bad request")
 		return
 	}
-	_ = s.core().DeletePushSub(userFrom(r).ID, in.Endpoint)
-	s.pushConfig(w, r)
+	if saved(w, s.core().DeletePushSub(userFrom(r).ID, in.Endpoint)) {
+		s.pushConfig(w, r)
+	}
 }
 
 // pushTest sends a test alert to one of the person's own devices and says how it went.

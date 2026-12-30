@@ -33,21 +33,27 @@ export function pasteListCard(use) {
       const go = async () => {
         if (!q.value.trim()) return;
         note.textContent = 'Searching...';
-        try { x.options = await api(`/api/named-places/search?q=${encodeURIComponent(q.value.trim())}`); note.textContent = x.options.length ? '' : 'Nothing found. Try the town or the address.'; draw(); } catch (e) { note.textContent = e.message; }
+        try {
+          const found = await api(`/api/named-places/search?q=${encodeURIComponent(q.value.trim())}`);
+          note.textContent = found.length ? '' : 'Nothing found. Try the town or the address.';
+          if (found.length) { x.options = found; draw(); }
+        } catch (e) { note.textContent = e.message; }
       };
       q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
       return h('div', { style: 'margin-top:6px' }, h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, q, h('button', { class: 'sec', type: 'button', onclick: go }, 'Search')), note);
     };
+    const others = r.rows.map(another); // made once: drawing the list again must not clear what was typed in them
     const draw = () => {
       list.replaceChildren(...r.rows.map((x, i) => {
-        const [kind, label] = LABEL[x.status];
         const chosen = pick[i];
+        const [kind, label] = !chosen ? (x.options.length || x.pick ? LABEL.check : x.error ? ['bad', 'Lookup failed'] : LABEL.none)
+          : chosen !== x.pick ? ['ok', 'Picked'] : x.status === 'remembered' && !x.known ? ['ok', 'Remembered by name'] : LABEL[x.status];
         return h('div', { class: 'card', style: `margin:8px 0;padding:10px;${skip[i] ? 'opacity:.55' : ''}` },
-          h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('b', { class: 'grow', style: 'flex:1 1 8em;min-width:0;overflow-wrap:anywhere' }, x.name), chip(kind, chosen ? (chosen === x.pick && x.status === 'remembered' && !x.known ? 'Remembered by name' : label) : x.options.length ? label : x.error ? 'Lookup failed' : 'Not found')),
+          h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('b', { class: 'grow', style: 'flex:1 1 8em;min-width:0;overflow-wrap:anywhere' }, x.name), chip(kind, label)),
           chosen ? h('div', { class: 'muted' }, chosen.address || (x.status === 'saved' ? 'One of your places' : '')) : null,
           !chosen && !skip[i] ? h('div', {}, ...x.options.map((m) => h('button', { class: 'sec', style: 'display:block;width:100%;text-align:left;margin:4px 0;white-space:normal', onclick: () => { pick[i] = { name: x.name, address: m.address, lat: m.lat, lon: m.lon }; draw(); } }, h('b', {}, m.name), h('div', { class: 'muted' }, matchDetail(m)))),
-            x.options.length ? null : h('p', { class: 'muted' }, x.error ? `${x.error} You can also search below.` : 'No match. Search it under another name below, skip it, or add the town to the name and paste again.')) : null,
-          !chosen && !skip[i] ? another(x) : null,
+            x.options.length ? null : h('p', { class: 'muted' }, x.error ? `${x.error} You can also search below.` : x.pick ? 'Search for the right place.' : 'No match. Search it under another name below, skip it, or add the town to the name and paste again.')) : null,
+          !chosen && !skip[i] ? others[i] : null,
           h('div', { class: 'seg' }, chosen && !skip[i] && x.status !== 'saved' ? h('button', { class: 'text sm', onclick: () => { pick[i] = null; draw(); } }, 'Change') : null,
             h('button', { class: 'text sm', onclick: () => { skip[i] = !skip[i]; draw(); } }, skip[i] ? 'Put back' : 'Skip')));
       }));

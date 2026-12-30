@@ -16,7 +16,7 @@ While the car is charging, the Charging card on Home and the **Time to target** 
 - It needs a reading while charging, so after you plug in it appears at the next update from the car.
 
 ## Trip efficiency (miles per kWh)
-Each trip now shows **Energy used** and **Efficiency**: miles per kWh, or kWh per 100 km if your units are metric (More, Display and data). The trips list shows efficiency on each trip, and the period summary shows the total energy used and the overall figure.
+Each trip now shows **Energy used** and **Efficiency**: miles per kWh, or kWh per 100 km if your units are metric (More, Display and data). The trips list shows efficiency on each trip, and the totals show the energy used, the efficiency and the cost per mile, for all trips or for the kind you picked (Work, for example).
 - For new trips the energy used is the drop in the car's own **energy left** reading from the start to the end of the trip.
 - For trips recorded before this was added, it is **estimated** from the battery percentage drop times the battery's estimated capacity, and shown with "about" or an approximate sign.
 - A figure appears only when there is a real distance (over 1 mile) and a real amount of energy (over 0.3 kWh), and never when the battery gained charge (for example a long downhill).
@@ -37,7 +37,7 @@ A short session on a slow charger where the battery percent did not change is a 
 
 To see what it costs, an admin sets **Price per kWh at home** (and, if you like, a price away from home and a currency symbol) under Charging, Charging settings. Then each session shows its cost and the top of the tab shows each month: sessions, kWh, cost, miles driven and **cost per mile**. On a slow (AC) charger some of the wall energy is lost as heat, so the cost is the energy added divided by the charging efficiency, times the price. Until CarTrak has measured your efficiency it uses the **Slow-charging efficiency** setting on the same page (90% by default). Fast (DC) sessions use the energy added.
 
-**Cost per distance, savings and CO2:** Home's **This month** card and the Charging page show what charging cost per mile (or km), for the month and the year so far, when every session has a price. Under **Charging, Charging settings, Compared with a gas car**, give the gas price and the economy of the gas car you would otherwise drive (US gallons and mpg, or liters and L per 100 km), and they also show what you saved against it and the CO2 you avoided (a liter of gas makes about 2.35 kg; your electricity is counted at 0.37 kg per kWh unless you set yours). Nothing is compared until both numbers are set. Each trip page shows an estimated energy cost, at your average price per kWh lately.
+**Cost per distance, savings and CO2:** Home's **This month** card and the Charging page show what charging cost per mile (or km), for the month and the year so far, when every session has a price. Under **Charging, Charging settings, Compared with a gas car**, give the gas price and the economy of the gas car you would otherwise drive (US gallons and mpg, or liters and L per 100 km), and they also show what you saved against it and the CO2 you avoided (a liter of gas makes about 2.35 kg; your electricity is counted at 0.37 kg per kWh unless you set yours). Nothing is compared until both numbers are set. Each trip page shows an estimated energy cost, at your average price per kWh lately: what you paid for charging in the last 120 days divided by the energy that reached the battery, so what is lost while charging is in it. The Day view, the totals on Trips and the cost by kind of trip use the same price.
 
 **How the saving is worked out:** charge by charge, not by distance driven. For each charge CarTrak takes the energy that went into the battery, converts it to distance at the car's efficiency over the 30 days before the charge (all earlier trips when there is less than about 50 km in that window), works out the fuel the gas car would burn for that distance, and prices it. The saving is that gas cost minus what the charge cost. Charges with no price are left out (not counted as free), and so are charges before the car has trips to judge its efficiency by; the card says how many.
 
@@ -131,7 +131,7 @@ You can remove a trip from a journey, rename it, or **Ungroup trips**. The trips
 - **By temperature:** below freezing, 0 to 10 °C, 10 to 20 °C and 20 °C and above, each with its efficiency and a bar.
 - **By month:** efficiency and average outside temperature, so you can see the winter dip and summer recovery.
 - **Most and least efficient trips** (needs at least six trips), each linking to the trip.
-- **Cost by kind of trip:** for each trip label (work, personal, your own), the cost per mile and miles per kWh over the last 90 days. Battery energy is priced at what a kWh has cost lately; charging losses are not counted.
+- **Cost by kind of trip:** for each trip label (work, personal, your own), the cost per mile and miles per kWh over the last 90 days. The energy is priced at what charging has cost lately, with what is lost on the way into the battery. For other dates, pick them on **Trips**: its totals show the cost per mile of each kind too.
 
 Cold weather, heating, highway speed and wind use more energy. Trips from before CarTrak recorded the car's energy reading use the battery percent and are less exact.
 
@@ -207,3 +207,12 @@ remote starts since the car was last driven. The car reports only every few minu
 
 ## How long until 80%, 90% or 100%
 While the car charges, **Time until** is worked out from your own earlier charges: the kind of charger (a wall outlet, Level 2 or a fast charger, from the car's station type and the power seen), how the power fell away near full in those sessions, and for a fast charger how warm the battery is (a cold battery charges slower; a battery that is warm for the weather was preconditioned). It needs at least two earlier charges of the same kind; until then it carries the power right now on to the target, as before. The line under it says what it is based on.
+
+## Importing charging prices
+
+**Charging, Import a log** (admins only) enters what you paid for many sessions at once. Pick the days and **Download template**: a spreadsheet of the charges CarTrak recorded. Type the price in the yellow **Price paid** column, or a **Rate** per kWh, which is used only where the price is blank and is multiplied by the energy CarTrak worked out. Upload the file, look at what would change, then save.
+
+- Keep the **CarTrak ID** column; it says which session each row is. Without it, a row is matched by date, arrival time (within two hours) and arrival battery level.
+- A sheet of your own works with **Date**, **Arrival time** and **Price paid ($)** headings; **Time zone** (such as CT or ET), **Arrived (%)**, **Rate** and **Charging location** are used when present.
+- Only the price is saved. Notes and other columns are ignored, and rows with no recorded session are skipped.
+- A price entered before is kept unless **Replace prices already entered** is ticked.

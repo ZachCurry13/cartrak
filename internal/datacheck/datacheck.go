@@ -53,7 +53,8 @@ func Check(odo []Odo, trips []Trip, metric bool) []Finding {
 		if h := float64(b.TS-a.TS) / 3600; h >= gapHours {
 			out = append(out, Finding{Kind: "gap", Level: "info", TS: a.TS, Text: fmt.Sprintf("No odometer reading for %s. Usually the car was asleep or CarTrak was not running.", span(b.TS-a.TS))})
 		}
-		if a.Km-b.Km > backKm {
+		// One lower reading between two right ones is an old value that Ford sent again as the car was switched off, not worth a word.
+		if a.Km-b.Km > backKm && i+1 < len(odo) && a.Km-odo[i+1].Km > backKm {
 			out = append(out, Finding{Kind: "odo-back", Level: "warn", TS: b.TS, Text: fmt.Sprintf("The odometer went back from %s to %s. A wrong reading from Ford is the likely cause.", dist(a.Km, 1), dist(b.Km, 1))})
 		}
 	}

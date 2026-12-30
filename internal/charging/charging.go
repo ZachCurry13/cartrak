@@ -64,7 +64,7 @@ type Session struct {
 	PriceFrom  string   `json:"priceFrom"`        // where the cost came from: receipt, place, home, home+night, public, or "" when unpriced
 	Efficiency *float64 `json:"efficiency"`       // added / delivered, only when the charger's number was entered
 	Remote     bool     `json:"remote,omitempty"` // a remote start with the car plugged in, not a charge (set by the server)
-	Warmup     bool     `json:"warmup,omitempty"` // the battery did not rise: the car drew the charger's power to warm itself before a drive
+	Warmup     bool     `json:"warmup,omitempty"` // the battery did not rise: the car drew the charger's power to warm itself
 	Measured   bool     `json:"measured"`
 	TZ         string   `json:"tz,omitempty"` // the time zone its times are shown in, like a trip's (set by the server)
 }

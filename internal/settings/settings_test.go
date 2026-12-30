@@ -67,13 +67,15 @@ func TestConfiguredAndLocation(t *testing.T) {
 }
 
 func TestValid(t *testing.T) {
-	bad := [][2]string{{"CARTRAK_TZ", "Mars/Base"}, {"FORD_REDIRECT_URL", "cartrak.example.com/cb"}, {"FORD_REDIRECT_URL", "http://example.com/cb"}}
+	bad := [][2]string{{"CARTRAK_TZ", "Mars/Base"}, {"FORD_REDIRECT_URL", "cartrak.example.com/cb"}, {"FORD_REDIRECT_URL", "http://example.com/cb"},
+		{PriceHomeKey, "NaN"}, {MileageRateKey, "nan"}, {OffPeakPriceKey, "-Inf"}, {GasAdjustKey, "Springfield nan%"}}
 	for _, b := range bad {
 		if Valid(b[0], b[1]) == nil {
 			t.Errorf("%v should be invalid", b)
 		}
 	}
-	good := [][2]string{{"CARTRAK_TZ", "Europe/Paris"}, {"FORD_REDIRECT_URL", "https://a.example/ford/callback"}, {"FORD_REDIRECT_URL", "http://localhost:8080/ford/callback"}, {"FORD_VIN", "x"}}
+	good := [][2]string{{"CARTRAK_TZ", "Europe/Paris"}, {"FORD_REDIRECT_URL", "https://a.example/ford/callback"}, {"FORD_REDIRECT_URL", "http://localhost:8080/ford/callback"}, {"FORD_VIN", "x"},
+		{PriceHomeKey, "0.14"}, {GasAdjustKey, "Springfield +15%"}}
 	for _, g := range good {
 		if err := Valid(g[0], g[1]); err != nil {
 			t.Errorf("%v: %v", g, err)

@@ -117,27 +117,39 @@ func (s *Server) queueState(lat, lon float64) {
 	}
 	g.busy = true
 	go func() {
-		for {
-			g.mu.Lock()
-			var k string
-			var p latlon
-			for k, p = range g.pending {
-				break
-			}
-			if k == "" {
-				g.busy = false
-				g.mu.Unlock()
-				return
-			}
-			delete(g.pending, k)
-			g.mu.Unlock()
-			if c := s.geoClient(); c != nil {
-				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-				_, _ = c.State(ctx, p.Lat, p.Lon)
-				cancel()
-			}
-		}
+		shielded("gas price areas", s.lookUpStates)
+		g.mu.Lock()
+		g.busy = false
+		g.mu.Unlock()
 	}()
+}
+
+// lookUpStates works through the waiting places. One that fails ends it: the service is down, and the next page puts them back.
+func (s *Server) lookUpStates() {
+	g := &s.gasLive
+	for {
+		g.mu.Lock()
+		var k string
+		var p latlon
+		for k, p = range g.pending {
+			break
+		}
+		delete(g.pending, k)
+		g.mu.Unlock()
+		c := s.geoClient()
+		if k == "" || c == nil {
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		_, err := c.State(ctx, p.Lat, p.Lon)
+		cancel()
+		if err != nil {
+			g.mu.Lock()
+			clear(g.pending)
+			g.mu.Unlock()
+			return
+		}
+	}
 }
 
 // gasEquivalents works out, for every finished charge that added energy, what the same range would have cost in the gas

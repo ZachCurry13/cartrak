@@ -60,5 +60,6 @@ export const routes = {
   reports: () => import('./pages/reports.js'),
   categories: () => import('./pages/categories.js'),
   'charging-settings': () => import('./pages/chargingsettings.js'),
+  'charge-log': () => import('./pages/chargelog.js'),
   help: () => import('./pages/help.js'),
 };

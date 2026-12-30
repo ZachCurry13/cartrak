@@ -48,8 +48,11 @@ func TestChargingSessionsShowEnergyAndTheOwnerCanMarkHome(t *testing.T) {
 		return out
 	}
 	got := list()
-	if len(got) == 2 && got[0].TZ == "" {
-		t.Fatalf("a charging session says which time zone its times are in, as a trip does: %+v", got[0])
+	if len(got) == 2 && got[0].TZ != "America/New_York" {
+		t.Fatalf("a charging session's times are in the zone where the car was plugged in, as a trip's are where it started: %+v", got[0])
+	}
+	if z := srv.chargeZones()(&store.Charge{}); z != "" {
+		t.Fatalf("no position and no default time zone chosen: the device's own time, not %q", z)
 	}
 	if len(got) != 2 || got[0].AddedKwh == nil || math.Abs(*got[0].AddedKwh-18) > 1e-6 || got[0].Where != "" {
 		t.Fatalf("before home is known the place is unknown: %+v", got)

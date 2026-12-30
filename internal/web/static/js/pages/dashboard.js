@@ -10,7 +10,7 @@ import { notices } from '../notice.js';
 import { isSaver, effective } from '../mode.js';
 import { cachedEx } from '../offline.js';
 import { healthStrip } from '../healthstrip.js';
-import { doorsCard, healthCard } from '../cards.js';
+import { doorsCard, healthCard, lockWord } from '../cards.js';
 import { createMap, mapConfig } from '../map.js';
 import { reserveKm, getReserve } from '../charge.js';
 import { chargeEtaBox } from '../chargecard.js';
@@ -28,7 +28,7 @@ import { greeting } from '../seasons.js';
 import { isFuelCar } from '../navlayout.js';
 import { pick } from '../pick.js';
 import { catLabel } from '../categories.js';
-import { chargeAmps, weekCard, placesLine, card, wrappedTeaser, oldNote, kv } from '../homeparts.js';
+import { chargeAmps, weekCard, placesLine, card, cardSlots, placeCards, wrappedTeaser, oldNote, kv } from '../homeparts.js';
 
 export { pick };
 
@@ -53,6 +53,7 @@ export default async function dashboard(root, _args, session) {
   let cache = null; // status, last trip, checklist: refetched every time only in Normal mode
   let full = !isSaver(); // Data saver starts with the small summary until asked for more
   const admin = session.me.role === 'admin';
+  const slot = cardSlots();
   // Everything Home shows besides the latest reading, asked for at once. They used to be asked for one after another, which is
   // why Home took so long over a slow connection: each answer had to arrive before the next question was sent.
   const sideData = async () => {
@@ -90,7 +91,7 @@ export default async function dashboard(root, _args, session) {
     const vac = await vacP;
     if (vac) out.push(vac);
     if (!latest) {
-      if (session.me.role === 'admin') out.push(outingCard());
+      if (admin) out.push(slot('outing', outingCard()));
       out.push(h('p', { class: 'muted' }, 'No readings yet. Data appears after the first successful sync.'));
       return box.replaceChildren(...out);
     }
@@ -107,11 +108,12 @@ export default async function dashboard(root, _args, session) {
     const chips = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:-4px 0 12px' },
       chip(driving ? 'personal' : isChargingNow ? 'ok' : 'work', driving ? 'Driving' : isChargingNow ? 'Charging' : 'Parked'),
       plugged == null ? null : chip(plugged ? 'ok' : 'work', plugWord(latest)),
-      latest.locked == null ? null : chip(latest.locked ? 'ok' : 'work', latest.locked ? 'Locked' : 'Unlocked'),
+      latest.locked == null ? null : chip(latest.locked ? 'ok' : 'work', lockWord(latest)),
       remoteChip(latest));
     if (fuelFirst) {
       const ring = batteryRing('Fuel');
-      ring.set(latest.fuelPct, pick(x, 'fuelRange') != null ? `${dist(pick(x, 'fuelRange'), 0)} range` : '');
+      const range = latest.fuelRangeKm ?? pick(x, 'fuelRange'); // Data saver sends this one, but not x
+      ring.set(latest.fuelPct, range != null ? `${dist(range, 0)} range` : '');
       out.push(card('Fuel', ring.el, chips, h('div', { class: 'grid' }, stat('Oil life left', latest.oilLifePct != null ? pct(latest.oilLifePct) : '—'))));
     } else if (veh.battery) {
       const ring = batteryRing();
@@ -124,9 +126,8 @@ export default async function dashboard(root, _args, session) {
         bandRow(),
         oldNote(x, 'xevBatteryStateOfCharge')));
     }
-    if (session.me.role === 'admin') out.push(outingCard()); // under the battery: the answer comes first
-    if (!staleSince) out.push(weatherCard());
-    if (!staleSince) out.push(todayCard(session.me.role === 'admin')); // the calendar and the weather warnings, when there are any
+    if (admin) out.push(slot('outing', outingCard())); // under the battery: the answer comes first
+    if (!staleSince) out.push(slot('weather', weatherCard()), slot('today', todayCard(admin))); // the calendar and the weather warnings, when there are any
     const due = ((maint && maint.items) || []).filter((m) => m.state !== 'ok');
     if (due.length || unlabeled || short.length || fuelPending) {
       out.push(card('Needs attention',
@@ -137,21 +138,16 @@ export default async function dashboard(root, _args, session) {
     }
     // The cards under the battery (service, setup, the day, the month) arrive on their own and fill their places when they do, so the
     // page is up as soon as the reading is, instead of waiting for the slowest of them.
-    const careSlot = h('div');
-    if (!staleSince) { out.push(careSlot); careP.then((c) => careSlot.replaceChildren(...c.flat())).catch(() => null); }
+    if (!staleSince) out.push(slot('care', careP));
     if (!staleSince && new Date().getDate() <= 7) out.push(wrappedTeaser()); // the first week of a month: last month's Wrapped
-    if (full) { // the day so far and the month: skipped in Data saver
-      const homeSlot = h('div', {}, h('p', { class: 'muted', role: 'status' }, 'Updating the day and the month…'));
-      out.push(homeSlot);
-      homeP.then((c) => homeSlot.replaceChildren(...c)).catch(() => homeSlot.replaceChildren());
-    }
+    if (full) out.push(slot('month', homeP, h('p', { class: 'muted', role: 'status' }, 'Updating the day and the month…'))); // skipped in Data saver
     if (week && Object.values(week).reduce((n, x) => n + x.trips, 0) > 0) out.push(weekCard(week));
     const lastTrip = trips[0];
     if (lastTrip) out.push(card(lastTrip.open ? 'Trip in progress' : 'Last trip', h('a', { href: `#/trip/${lastTrip.id}` }, `${dist(lastTrip.distanceKm)} · ${catLabel(lastTrip.category)}`),
       h('p', { class: 'muted' }, `${placesLine(lastTrip)}${when(lastTrip.startTs, lastTrip.tz)} · ${duration(lastTrip.startTs, lastTrip.endTs)}`),
       session.me.role === 'admin' && !lastTrip.open ? h('p', {}, h('a', { class: 'btn sec', href: `#/trip/${lastTrip.id}/share` }, 'Share this trip')) : null));
     if (veh.engine && latest.fuelPct != null && !fuelFirst) {
-      extra.push(card('Fuel and oil', h('div', { class: 'grid' }, stat('Fuel', pct(latest.fuelPct)), stat('Fuel range', dist(pick(x, 'fuelRange'), 0)),
+      extra.push(card('Fuel and oil', h('div', { class: 'grid' }, stat('Fuel', pct(Math.min(100, latest.fuelPct))), stat('Fuel range', dist(pick(x, 'fuelRange'), 0)),
         stat('Oil life left', latest.oilLifePct != null ? pct(latest.oilLifePct) : '—')),
         h('div', { class: 'bar', style: 'margin-top:10px' }, h('i', { style: `width:${Math.max(0, Math.min(100, latest.fuelPct))}%` }))));
     }
@@ -168,7 +164,7 @@ export default async function dashboard(root, _args, session) {
     extra.push(card('Vehicle',
       kv([['Ignition', nice(latest.ignition) || '—'], ['Gear', nice(pick(x, 'GEAR_LEVER_POSITION'))], ['Odometer', dist(latest.odometerKm, 0)],
         ['Outside', temp(latest.outsideC)], ['Speed', speed(latest.speedKph)], ['12V battery', latest.battery12v != null ? num(latest.battery12v, 1, ' V') : null],
-        ['Locks', latest.locked == null ? null : latest.locked ? 'Locked' : 'Unlocked'], ['Parking brake', pick(x, 'PARKING_BRAKE_STATUS')]])));
+        ['Locks', latest.locked == null ? null : lockWord(latest)], ['Parking brake', pick(x, 'PARKING_BRAKE_STATUS')]])));
 
     if (latest.lat != null && latest.lon != null) {
       // A small fixed map of where the car is. One map is kept and moved, so a refresh does not reload the tiles.
@@ -202,7 +198,7 @@ export default async function dashboard(root, _args, session) {
       out.push(h('div', { class: 'card' }, h('p', { class: 'muted' }, 'Data saver is on: showing the essentials. Tires, battery details and other fields are skipped.'),
         h('button', { class: 'sec', onclick: () => { full = true; load(); } }, 'Load full details once')));
     }
-    box.replaceChildren(...out);
+    placeCards(box, out);
   }
   await load();
   return load;

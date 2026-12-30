@@ -16,6 +16,7 @@ type Cell struct {
 	Text string
 	Num  *float64
 	Bold bool
+	Fill bool // a yellow background: a place to type
 }
 
 // S is a text cell, B a bold text cell, N a number cell.
@@ -100,8 +101,8 @@ func (wb *Workbook) Write(w io.Writer) error {
 	if err := put("xl/_rels/workbook.xml.rels", head+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`+rels.String()+`</Relationships>`); err != nil {
 		return err
 	}
-	// style 0 is normal, style 1 is bold
-	if err := put("xl/styles.xml", head+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`); err != nil {
+	// style 0 is normal, 1 is bold, 2 is yellow, 3 is bold on yellow
+	if err := put("xl/styles.xml", head+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2A8"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`); err != nil {
 		return err
 	}
 	for i, sh := range wb.Sheets {
@@ -128,6 +129,11 @@ func (wb *Workbook) Write(w io.Writer) error {
 				st := ""
 				if c.Bold {
 					st = ` s="1"`
+				}
+				if c.Fill && c.Bold {
+					st = ` s="3"`
+				} else if c.Fill {
+					st = ` s="2"`
 				}
 				switch {
 				case c.Num != nil:

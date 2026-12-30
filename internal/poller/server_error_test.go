@@ -2,6 +2,8 @@ package poller
 
 import (
 	"context"
+	"errors"
+	"net"
 	"testing"
 	"time"
 
@@ -31,6 +33,20 @@ func TestFordServerErrorsAreRetriedSoonAndBackOffGently(t *testing.T) {
 	p.P = scripted{err: boom}
 	if got := p.once(context.Background(), time.Minute); got != time.Minute {
 		t.Fatalf("a new outage should start again at a minute, got %v", got)
+	}
+}
+
+// One dropped connection used to stop the readings for ten or twenty minutes, also in the middle of a drive.
+func TestANetworkFailureIsRetriedSoonAndOtherFailuresAreNot(t *testing.T) {
+	p := newPoller(t, scripted{err: &net.OpError{Op: "read", Err: errors.New("connection reset by peer")}})
+	for i, w := range []time.Duration{time.Minute, 2 * time.Minute, 4 * time.Minute} {
+		if got := p.once(context.Background(), 10*time.Minute); got != w {
+			t.Fatalf("failure %d: waited %v, want %v", i+1, got, w)
+		}
+	}
+	p.P = scripted{err: errors.New("ford /telemetry: HTTP 403")}
+	if got := p.once(context.Background(), 10*time.Minute); got != 20*time.Minute {
+		t.Fatalf("Ford said no: asking again soon does not help, got %v", got)
 	}
 }
 

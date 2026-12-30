@@ -79,6 +79,36 @@ var replayScenarios = []struct {
 10 ON 1050 60
 20 ON 1052 60
 30 OFF 1053`, []float64{3}, false},
+	{"a fast first stretch between two polls is counted too", `
+0 OFF 1000
+10 ON 1013 95
+20 OFF 1025`, []float64{25}, false},
+	{"a long silence before a moving reading may hide more than one drive, so its miles are left to the mileage check", `
+0 OFF 1000
+300 ON 1060 60
+320 OFF 1080`, []float64{20}, false},
+	{"an odometer that stands still for the whole drive and jumps with the ignition off is that drive", `
+0 OFF 1000
+10 ON 1000 0
+20 ON 1000 0
+41 ON 1000 0
+41.5 OFF 1044`, []float64{44}, false},
+	{"the same with the ignition first seen on just before the end", `
+0 OFF 1000
+9 ON 1000 0
+10 OFF 1012`, []float64{12}, false},
+	{"standing at a light when the drive is first seen does not cut it in two", `
+0 OFF 1000
+10 ON 1003 0
+10.5 ON 1003 50
+30 ON 1018 50
+35 OFF 1021`, []float64{21}, false},
+	{"the first kilometers of a drive are not counted in two trips", `
+0 OFF 1000
+10 ON 1003 0
+11 ON 1003 0
+16 OFF 1012
+200 OFF 1012`, []float64{12}, false},
 	{"a car that only woke up a little further on is not a trip", `
 0 OFF 1000
 30 ON 1000.4 0

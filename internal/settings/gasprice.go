@@ -44,7 +44,7 @@ func parseAdjusts(v string) ([]AreaAdjust, error) {
 			return nil, fmt.Errorf("write each as a place and a percentage, such as Springfield +15%%")
 		}
 		n, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(part[i+1:]), "%"), 64)
-		if err != nil || n < -90 || n > 200 {
+		if err != nil || !(n >= -90 && n <= 200) { // written this way round, "nan" does not pass
 			return nil, fmt.Errorf("%q needs a percentage between -90 and 200", part)
 		}
 		out = append(out, AreaAdjust{Area: strings.TrimSpace(strings.TrimRight(part[:i], " =:")), Pct: n})

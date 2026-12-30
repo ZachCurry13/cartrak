@@ -93,7 +93,7 @@ func (s *Server) exportAll(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// tripFilterRange is every trip that started in [from, to), at most 1000 (a month never has that many).
+// tripFilterRange is every trip that started in [from, to).
 func tripFilterRange(from, to int64) store.TripFilter {
 	return store.TripFilter{From: from, To: to, All: true}
 }

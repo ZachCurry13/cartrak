@@ -17,19 +17,16 @@ type Detector struct {
 	// OdoFactor is the owner's correction for odometer distances (see settings.OdometerFactor), read live; nil or 0 leaves distances as the car says.
 	OdoFactor func() float64
 
-	maxOdo   *float64 // the highest odometer seen: an old lower value on one reading is not a car that went back
+	last     mark     // the previous reading this detector saw
+	counted  mark     // the last reading whose miles are all accounted for: the car was parked, or a trip held them
 	lastOdo  *float64 // the odometer at the previous reading, to tell a car that has moved from one that only woke up
 	sawSpeed bool     // this feed has sent a speed before, so a reading without one is a gap, not a feed that has none
-	onAt     int64    // when the ignition went on, and the odometer then (see odoRoseWhileOn)
-	onOdo    *float64
+	onAt     int64    // when the ignition went on, 0 while it is off
 
 	endlessTrip    int64 // a trip just closed with no end position, waiting for the car to report one, and when it closed
 	endlessAt      int64
-	lastReading    int64    // time of the previous reading this detector saw
-	lastDisconnect int64    // the last time a reading showed the cable unplugged
-	lastKw         float64  // the charging power the previous reading reported
-	lastSoC        *float64 // the previous reading's battery level and energy, and whether it was charging
-	lastKwh        *float64
+	lastDisconnect int64   // the last time a reading showed the cable unplugged
+	lastKw         float64 // the charging power the previous reading reported, and whether it was charging
 	lastCharging   bool
 	autoKwh        map[int64]float64 // the charger kWh this detector filled in itself, by session
 }
@@ -51,75 +48,31 @@ func (d *Detector) Process(st *ford.State) error {
 	if st.Blank() { // an empty answer (or an old stored one) says nothing about the car: it must not end a drive
 		return nil
 	}
-	defer func() {
-		d.lastReading = st.TS.Unix()
-		d.lastKw = 0
-		d.lastSoC, d.lastKwh, d.lastCharging = st.SoCPct, st.EnergyKwh, charging(st)
-		if st.ChargeKw != nil {
-			d.lastKw = *st.ChargeKw
-		}
-	}()
 	if st.Plug != "" && !st.PlugConnected() {
 		d.lastDisconnect = st.TS.Unix()
 	}
-	d.noteIgnition(st)
-	err := d.settleEnd(st)
-	if err == nil {
-		err = d.trip(st)
-	}
-	if st.OdometerKm != nil {
-		d.lastOdo = st.OdometerKm
-		if d.maxOdo == nil || *st.OdometerKm > *d.maxOdo {
-			d.maxOdo = st.OdometerKm
-		}
-	}
-	if st.SpeedKph != nil {
-		d.sawSpeed = true
-	}
-	if err != nil {
+	if err := d.settleEnd(st); err != nil {
 		return err
 	}
-	return d.charge(st)
+	held, err := d.trip(st)
+	if err != nil {
+		return err // this reading is not remembered, so the next one is compared with the one before it and no miles are lost
+	}
+	err = d.charge(st)
+	d.remember(st, held || !Driving(st))
+	return err
 }
 
-func (d *Detector) trip(st *ford.State) error {
+// trip begins, continues or ends the trip in progress. held says a trip holds the miles up to this reading.
+func (d *Detector) trip(st *ford.State) (held bool, err error) {
 	open, err := d.S.OpenTrip()
-	if err != nil {
-		return err
+	if err == nil && open == nil {
+		open, err = d.begin(st)
+	}
+	if err != nil || open == nil {
+		return false, err
 	}
 	now := st.TS.Unix()
-	byOdo := Driving(st) && open == nil && !moving(st) && d.odoRoseWhileOn(st)
-	if Driving(st) && open == nil && (moving(st) || byOdo) && d.leftTheSpot(st) {
-		start, startOdo := now, d.leadOdo(st)
-		if byOdo {
-			start, startOdo = d.onAt, d.onOdo
-			d.S.LogDecision("trip_odometer", fmt.Sprintf("the ignition was on and the odometer went %.1f km with no speed reported: a drive was recorded from when the ignition went on", *st.OdometerKm-*d.onOdo))
-		}
-		startLat, startLon := st.Lat, st.Lon
-		if startLat == nil || startLon == nil || byOdo { // the car did not say where it began: it began where it was last seen parked
-			startLat, startLon = d.S.LastPositionBefore(start)
-		}
-		t := &store.Trip{StartTS: start, StartLat: startLat, StartLon: startLon, StartOdo: startOdo, StartSoC: st.SoCPct, StartKwh: st.EnergyKwh}
-		var rid *int64
-		loc := d.zone(startLat, startLon)
-		t.TZ = loc.String()
-		t.Category, rid, t.CategorySource = d.classify(start, startLat, startLon, loc)
-		t.RuleID = rid
-		return d.S.CreateTrip(t)
-	}
-	missed := false
-	if open == nil {
-		if rise := d.missedRise(st); rise > 0 {
-			t, err := d.lateTrip(st, rise)
-			if err != nil {
-				return err
-			}
-			open, missed = t, true
-		}
-	}
-	if open == nil {
-		return nil
-	}
 	open.EndLat, open.EndLon, open.EndOdo, open.EndSoC = pick(st.Lat, open.EndLat), pick(st.Lon, open.EndLon),
 		pickOdo(st.OdometerKm, open.EndOdo), pick(st.SoCPct, open.EndSoC)
 	open.EndKwh = pick(st.EnergyKwh, open.EndKwh)
@@ -128,14 +81,11 @@ func (d *Detector) trip(st *ford.State) error {
 	}
 	open.EndTS = &now
 	open.DistanceKm = d.distance(open)
-	if missed {
-		open.Open = false // seen only at its end: it is over
-	}
 	if !Driving(st) {
 		open.Open = false
 		if (open.DistanceKm < 0.3 && now-open.StartTS < 120) || (open.DistanceKm < 0.2 && open.MaxSpeedKph < 8) {
 			d.S.LogDecision("trip_discarded", fmt.Sprintf("trip %d thrown away as a blip: %.2f mi (%.2f km) in %d s, top speed %.0f mph (%.0f km/h)", open.ID, open.DistanceKm/1.609344, open.DistanceKm, now-open.StartTS, open.MaxSpeedKph/1.609344, open.MaxSpeedKph))
-			return d.S.DeleteTrip(open.ID) // an ignition blip, or sitting in the car with it on: not a trip
+			return true, d.S.DeleteTrip(open.ID) // an ignition blip, or sitting in the car with it on: not a trip
 		}
 	}
 	if !open.Open && staleEnd(open) {
@@ -143,10 +93,10 @@ func (d *Detector) trip(st *ford.State) error {
 		d.endlessTrip, d.endlessAt = open.ID, now
 	}
 	if err := d.S.UpdateTrip(open); err != nil {
-		return err
+		return false, err
 	}
 	d.endOuting(open)
-	return nil
+	return true, nil
 }
 
 // moving says a trip should begin: the car is actually going somewhere. Sitting in the car with the ignition or
@@ -169,7 +119,6 @@ func pick(n, old *float64) *float64 {
 	return old
 }
 
-// distance prefers the odometer; otherwise it sums GPS hops between samples.
 // odoFactor is the correction to apply to a distance read from the odometer.
 func (d *Detector) odoFactor() float64 {
 	if d.OdoFactor == nil {
@@ -181,6 +130,7 @@ func (d *Detector) odoFactor() float64 {
 	return 1
 }
 
+// distance prefers the odometer; otherwise it sums GPS hops between samples.
 func (d *Detector) distance(t *store.Trip) float64 {
 	if t.StartOdo != nil && t.EndOdo != nil && *t.EndOdo >= *t.StartOdo {
 		return (*t.EndOdo - *t.StartOdo) * d.odoFactor()

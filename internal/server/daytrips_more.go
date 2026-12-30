@@ -86,7 +86,7 @@ func (s *Server) dayTripOpen(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Checking hours uses your Google Places key: add it under More, Integrations")
 		return
 	}
-	if !ok2 || name == "" {
+	if !ok2 || len(name) < 2 || len(name) > 200 {
 		fail(w, 400, "say which place")
 		return
 	}
@@ -129,6 +129,10 @@ func (s *Server) dayTripPark(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.URL.Query().Get("name"))
 	if s.Cfg == nil || s.Cfg.NPSKey() == "" {
 		fail(w, 400, "Park alerts need a free National Park Service key: add it under More, Integrations")
+		return
+	}
+	if len(name) < 3 || len(name) > 120 {
+		fail(w, 400, "say which park")
 		return
 	}
 	var res struct {

@@ -104,7 +104,11 @@ func (s *Server) guard(admin, site bool, next http.HandlerFunc) http.HandlerFunc
 			return
 		}
 		u, err := s.core().SessionUser(c.Value)
-		if err != nil || u == nil {
+		if err != nil { // the database did not answer (it is closing for an update, say): a 401 would sign the phone out and clear what it keeps
+			fail(w, 500, "db error")
+			return
+		}
+		if u == nil {
 			fail(w, 401, "login required")
 			return
 		}

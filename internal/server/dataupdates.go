@@ -211,7 +211,7 @@ func (s *Server) dueCheck() {
 	if !s.DataChecks || time.Since(time.Unix(s.loadDataState().CheckedAt, 0)) < dataCheckEvery || !dataBusy.TryLock() {
 		return
 	}
-	go func() {
+	go shielded("list updates", func() {
 		defer dataBusy.Unlock()
 		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
@@ -221,5 +221,5 @@ func (s *Server) dueCheck() {
 			defer acancel()
 			s.autoUpdateDatasets(actx, st)
 		}
-	}()
+	})
 }

@@ -5,6 +5,7 @@ package nws
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -16,6 +17,9 @@ import (
 
 // DefaultURL is the National Weather Service API.
 const DefaultURL = "https://api.weather.gov"
+
+// ErrUnreachable is no answer at all, or not in time.
+var ErrUnreachable = errors.New("the weather service could not be reached")
 
 // Alert is one warning, watch or advisory.
 type Alert struct {
@@ -49,7 +53,7 @@ func Active(ctx context.Context, hc *http.Client, base string, lat, lon float64)
 	req.Header.Set("Accept", "application/geo+json")
 	resp, err := hc.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("the weather service could not be reached")
+		return nil, ErrUnreachable
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == 400 || resp.StatusCode == 404 {
@@ -61,8 +65,8 @@ func Active(ctx context.Context, hc *http.Client, base string, lat, lon float64)
 	var out struct {
 		Features []struct {
 			Properties struct {
-				ID, Event, Severity, Headline, AreaDesc, Status, MessageType string
-				Onset, Effective, Ends, Expires                              string
+				ID, Event, Severity, Urgency, Headline, AreaDesc, Status, MessageType string
+				Onset, Effective, Ends, Expires                                       string
 			} `json:"properties"`
 		} `json:"features"`
 	}
@@ -72,8 +76,8 @@ func Active(ctx context.Context, hc *http.Client, base string, lat, lon float64)
 	list := []Alert{}
 	for _, f := range out.Features {
 		p := f.Properties
-		if !strings.EqualFold(p.Status, "Actual") || strings.EqualFold(p.MessageType, "Cancel") {
-			continue // tests, exercises and cancellations
+		if !strings.EqualFold(p.Status, "Actual") || strings.EqualFold(p.MessageType, "Cancel") || strings.EqualFold(p.Urgency, "Past") || over(p.Headline) {
+			continue // tests, exercises and warnings that are over
 		}
 		a := Alert{ID: p.ID, Event: p.Event, Severity: p.Severity, Headline: p.Headline, Area: p.AreaDesc, Onset: unix(p.Onset, p.Effective), Ends: unix(p.Ends, p.Expires)}
 		a.Drive = ForDriving(a)
@@ -81,6 +85,12 @@ func Active(ctx context.Context, hc *http.Client, base string, lat, lon float64)
 	}
 	sort.SliceStable(list, func(i, j int) bool { return rank(list[i].Severity) > rank(list[j].Severity) })
 	return list, nil
+}
+
+// over says whether a notice only tells that a warning was canceled, has run out or was replaced: it stays in the list for a while.
+func over(headline string) bool {
+	h := strings.ToLower(headline)
+	return strings.Contains(h, "has been replaced") || strings.Contains(h, "has been cancel") || strings.Contains(h, "has expired")
 }
 
 func unix(vals ...string) int64 {

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -38,9 +39,10 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	}
 	var c creds
 	if decode(r, &c) != nil || !validCreds(c) {
-		fail(w, 400, "name required and password must be 10+ characters")
+		fail(w, 400, "choose a name and a password of 10 to 72 characters")
 		return
 	}
+	c.Name = strings.TrimSpace(c.Name) // a phone's keyboard likes to add a space
 	if err := s.makeUser(c.Name, c.Password, "admin"); err != nil {
 		fail(w, 500, "could not create user")
 		return
@@ -53,8 +55,9 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	ok(w, u)
 }
 
+// validCreds: the password hash (bcrypt) reads 72 bytes and refuses more.
 func validCreds(c creds) bool {
-	return strings.TrimSpace(c.Name) != "" && len(c.Password) >= 10 && len(c.Password) <= 200
+	return strings.TrimSpace(c.Name) != "" && len(c.Password) >= 10 && len(c.Password) <= 72
 }
 
 func (s *Server) makeUser(name, pass, role string) error {
@@ -82,7 +85,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "bad request")
 		return
 	}
-	u, _ := s.core().UserByName(strings.TrimSpace(c.Name))
+	u, err := s.core().UserByName(strings.TrimSpace(c.Name))
+	if err != nil { // not a wrong password, and not a try that counts
+		fail(w, 500, "db error")
+		return
+	}
 	hash := dummyHash // an unknown name takes as long as a wrong password, so the answer does not say which names exist
 	if u != nil {
 		hash = u.Hash
@@ -134,17 +141,21 @@ func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) {
 func (s *Server) addUser(w http.ResponseWriter, r *http.Request) {
 	var c creds
 	if decode(r, &c) != nil || !validCreds(c) || (c.Role != "admin" && c.Role != "viewer") {
-		fail(w, 400, "name, 10+ char password and role (admin|viewer) required")
+		fail(w, 400, "choose a name, a password of 10 to 72 characters and what the person may do")
 		return
 	}
-	if err := s.makeUser(c.Name, c.Password, c.Role); err != nil {
+	c.Name = strings.TrimSpace(c.Name)
+	if u, err := s.core().UserByName(c.Name); err == nil && u != nil {
 		fail(w, 409, "that name is taken")
 		return
 	}
-	if u, _ := s.core().UserByName(strings.TrimSpace(c.Name)); u != nil && c.OwnCar {
+	if !saved(w, s.makeUser(c.Name, c.Password, c.Role)) {
+		return
+	}
+	if u, _ := s.core().UserByName(c.Name); u != nil && c.OwnCar {
 		_ = s.core().SetOwnCar(u.ID, true)
 	}
-	s.grantNewUser(strings.TrimSpace(c.Name), c.Role, c.SeeMain == nil || *c.SeeMain)
+	s.grantNewUser(c.Name, c.Role, c.SeeMain == nil || *c.SeeMain)
 	ok(w, "created")
 }
 
@@ -169,16 +180,22 @@ func (s *Server) SeedAdmin(name, pass string, reset bool) {
 	if pass == "" {
 		return
 	}
+	var err error
+	done := false
 	if reset {
-		if h, err := hashPassword(pass); err == nil {
-			if ok, _ := s.core().SetPassword(name, h); !ok && s.core().CountUsers() == 0 {
-				_ = s.makeUser(name, pass, "admin")
-			}
+		var h string
+		if h, err = hashPassword(pass); err == nil {
+			done, err = s.core().SetPassword(name, h)
 		}
-		return
 	}
-	if s.core().CountUsers() == 0 {
-		_ = s.makeUser(name, pass, "admin")
+	if err == nil && !done && s.core().CountUsers() == 0 {
+		done, err = true, s.makeUser(name, pass, "admin")
+	}
+	if reset && !done && err == nil {
+		log.Printf("CARTRAK_RESET_ADMIN: nobody has the name in CARTRAK_ADMIN_USER, so no password was changed")
+	}
+	if err != nil { // too long, most likely: without an account, the first visitor could make one
+		log.Printf("CARTRAK_ADMIN_PASS was not used, it must be 72 characters or shorter: %v", err)
 	}
 }
 

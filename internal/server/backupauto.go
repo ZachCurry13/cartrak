@@ -120,6 +120,7 @@ func (s *Server) setAutoBackup(w http.ResponseWriter, r *http.Request) {
 	if b.Enabled {
 		v = "on"
 	}
-	_ = s.core().SetKV(autoBackupKey, v)
-	ok(w, map[string]bool{"enabled": b.Enabled})
+	if saved(w, s.core().SetKV(autoBackupKey, v)) {
+		ok(w, map[string]bool{"enabled": b.Enabled})
+	}
 }

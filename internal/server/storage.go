@@ -59,19 +59,20 @@ func (s *Server) storageTrim(w http.ResponseWriter, r *http.Request) {
 	s.trim.Running, s.trim.Done, s.trim.Total, s.trim.Message = true, 0, snaps+samples, "Working…"
 	s.trim.mu.Unlock()
 	go func() {
-		err := s.S.TrimRaw(context.Background(), cutoff, 300, 150*time.Millisecond, func(n int) {
-			s.trim.mu.Lock()
-			s.trim.Done = n
-			s.trim.mu.Unlock()
+		err := errCrashed
+		shielded("trim", func() {
+			err = s.S.TrimRaw(context.Background(), cutoff, 300, 150*time.Millisecond, func(n int) {
+				s.trim.mu.Lock()
+				defer s.trim.mu.Unlock()
+				s.trim.Done = n
+			})
 		})
 		s.trim.mu.Lock()
-		s.trim.Running = false
+		defer s.trim.mu.Unlock()
+		s.trim.Running, s.trim.Message = false, "Done. The space is reused for new readings."
 		if err != nil {
 			s.trim.Message = "Stopped: " + err.Error()
-		} else {
-			s.trim.Message = "Done. The space is reused for new readings."
 		}
-		s.trim.mu.Unlock()
 	}()
 	ok(w, "started")
 }

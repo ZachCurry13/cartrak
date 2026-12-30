@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/ZachCurry13/cartrak/internal/store"
-	"github.com/ZachCurry13/cartrak/internal/trips"
 )
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {
@@ -133,13 +132,24 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request) {
 		KWh        float64 `json:"kwh"`
 		EnergyKm   float64 `json:"energyKm"` // distance of the trips that have an energy figure, for efficiency
 		Seconds    float64 `json:"seconds"`  // time spent driving
+		Cost       float64 `json:"cost"`     // what the energy or fuel of its trips cost, about
+		CostKm     float64 `json:"costKm"`   // distance of the trips that have a cost
+		Currency   string  `json:"currency,omitempty"`
 	}
 	capacity := s.capacityKwh()
-	out := map[string]*agg{"work": {}, "personal": {}}
+	done := make([]tripOut, 0, len(ts))
 	for _, t := range ts {
-		if t.Open {
-			continue
+		if !t.Open {
+			done = append(done, withEnergy(t, capacity))
 		}
+	}
+	s.withFuel(done) // a gas or hybrid car: the cost of its fuel
+	price, currency := s.kwhPrice(f.From), s.currency()
+	if s.fuelCar() {
+		price = nil
+	}
+	out := map[string]*agg{"work": {}, "personal": {}}
+	for _, t := range done {
 		a := out[t.Category]
 		if a == nil {
 			a = &agg{}
@@ -150,9 +160,18 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request) {
 		if t.EndTS != nil && *t.EndTS > t.StartTS {
 			a.Seconds += float64(*t.EndTS - t.StartTS)
 		}
-		if e, ok := trips.EnergyUsed(t, capacity); ok {
-			a.KWh += e.Kwh
+		if t.EnergyKwh != nil {
+			a.KWh += *t.EnergyKwh
 			a.EnergyKm += t.DistanceKm
+			if price != nil && t.EstCost == nil {
+				c := *t.EnergyKwh * *price
+				t.EstCost = &c
+			}
+		}
+		if t.EstCost != nil {
+			a.Cost += *t.EstCost
+			a.CostKm += t.DistanceKm
+			a.Currency = currency
 		}
 	}
 	ok(w, out)

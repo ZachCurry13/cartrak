@@ -114,10 +114,10 @@ func TestRulesUseTheTimeZoneWhereTheTripStarts(t *testing.T) {
 		t.Fatalf("New York 10:30 should be work in America/New_York: %+v", ny)
 	}
 
-	// Without a location the default zone is used.
-	noGPS := reading(at.Add(48*time.Hour), "ON", 200, 60)
-	d.Process(noGPS)
-	d.Process(reading(at.Add(48*time.Hour+10*time.Minute), "OFF", 210, 58))
+	// A car that has never said where it is uses the default zone.
+	blind := &Detector{S: s, TZ: time.UTC}
+	blind.Process(reading(at.Add(48*time.Hour), "ON", 200, 60))
+	blind.Process(reading(at.Add(48*time.Hour+10*time.Minute), "OFF", 210, 58))
 	last, _ := s.ListTrips(store.TripFilter{Limit: 1})
 	if last[0].TZ != "UTC" {
 		t.Fatalf("no location should fall back to the default zone, got %q", last[0].TZ)

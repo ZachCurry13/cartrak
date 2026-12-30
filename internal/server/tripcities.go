@@ -17,12 +17,13 @@ const maxCitiesPerList = 12
 type cityNamer struct {
 	s       *Server
 	pl      mileage.Places
+	known   map[string]string // the same few places come back in most trips
 	missing [][2]float64
 	seen    map[string]bool
 }
 
 func (s *Server) cityNamer() *cityNamer {
-	return &cityNamer{s: s, pl: s.places(), seen: map[string]bool{}}
+	return &cityNamer{s: s, pl: s.places(), known: map[string]string{}, seen: map[string]bool{}}
 }
 
 // name is the city at a point, or "" when it is not known yet.
@@ -30,13 +31,16 @@ func (c *cityNamer) name(lat, lon *float64) string {
 	if lat == nil || lon == nil {
 		return ""
 	}
-	if city, ok := c.pl.Cached(*lat, *lon); ok {
+	k := geocode.Key(*lat, *lon)
+	if city, ok := c.known[k]; ok || c.seen[k] {
 		return city
 	}
-	if k := geocode.Key(*lat, *lon); !c.seen[k] {
-		c.seen[k] = true
-		c.missing = append(c.missing, [2]float64{*lat, *lon})
+	if city, ok := c.pl.Cached(*lat, *lon); ok {
+		c.known[k] = city
+		return city
 	}
+	c.seen[k] = true
+	c.missing = append(c.missing, [2]float64{*lat, *lon})
 	return ""
 }
 
@@ -50,7 +54,7 @@ func (c *cityNamer) lookupLater() {
 		missing = missing[:maxCitiesPerList]
 	}
 	pl := c.pl
-	go func() {
+	go shielded("city names", func() {
 		defer s.cityBusy.Store(false)
 		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 		defer cancel()
@@ -59,7 +63,7 @@ func (c *cityNamer) lookupLater() {
 				return // the service is refusing or unreachable: try again at the next view
 			}
 		}
-	}()
+	})
 }
 
 // nameCities fills in the city each trip started and ended in.

@@ -48,6 +48,7 @@ func (e *Engine) filledUp(before float64, st *ford.State) {
 		return
 	}
 	e.S.LogDecision("fill_up", fmt.Sprintf("the tank went from %.0f%% to %.0f%%: kept as a fill-up to complete", before, *st.FuelPct))
+	after := min(*st.FuelPct, 100) // a gauge can read a little over right after filling; the fill-up keeps what it said
 	e.send(push.Alert{Kind: push.FillUp, Title: "Filled up?",
-		Body: fmt.Sprintf("The tank went from %.0f%% to %.0f%%. Tap to enter the gallons and the price per gallon.", before, *st.FuelPct), URL: "#/fuel"})
+		Body: fmt.Sprintf("The tank went from %.0f%% to %.0f%%. Tap to enter the gallons and the price per gallon.", before, after), URL: "#/fuel"})
 }

@@ -28,6 +28,16 @@ func Number(f map[string]any, names ...string) *float64 { return numAt(f, names.
 // ListItems returns the items of a list metric such as doorStatus, each as its fields in lower case.
 func ListItems(f map[string]any, metric string) []map[string]any { return listItems(f, metric) }
 
+// Charge12V is the 12 V battery's percent, or nil when the car gave none that can be believed: some cars always say 0 beside a healthy
+// voltage, and while the car charges that battery (13 V or more) the percent says nothing.
+func Charge12V(f map[string]any, volts *float64) *float64 {
+	c := Number(f, "batteryStateOfCharge")
+	if c != nil && volts != nil && (*volts >= 13 || (*c == 0 && *volts >= 11.8)) {
+		return nil
+	}
+	return c
+}
+
 // Updated is when Ford last updated one metric (its updateTime), or "". Different metrics
 // update at different times: a parked car sends some of them only when it wakes up.
 func Updated(f map[string]any, metric string) string { return strAt(f, metric+".updateTime") }

@@ -1,6 +1,6 @@
 import { goReplace } from '../backnav.js';
 import { carWords } from '../carwords.js';
-import { h, stat, dist, num, speed, pct, emptyState, isMetric } from '../ui.js';
+import { h, stat, dist, num, speed, pct, emptyState } from '../ui.js';
 import { api } from '../api.js';
 import { createMap, mapConfig } from '../map.js';
 import { effSpan } from '../energy.js';
@@ -11,6 +11,7 @@ import { dayStopsCard } from '../daystops.js';
 import { checkCard } from '../mileagecheck.js';
 import { shareCard } from '../sharecard.js';
 import { hm, money, plural } from '../format.js';
+import { perDistance } from '../savingscard.js';
 import { catPicker } from '../catpicker.js';
 
 const COLORS = ['#1b5fc4', '#d97706', '#7c3aed', '#0d9488', '#be185d', '#475569'];
@@ -57,10 +58,10 @@ function summaryCard(x, road) {
   const bits = [
     s.firstStart ? `Out from ${clock(s.firstStart, x.tz)} to ${clock(s.lastEnd, x.tz)}` : null,
     s.startSoc != null && s.endSoc != null ? `Battery ${pct(s.startSoc)} to ${pct(s.endSoc)}` : null,
-    s.costPerKm > 0 ? `about ${money(cur, isMetric() ? s.costPerKm : s.costPerKm * 1.609344)} per ${isMetric() ? 'km' : 'mile'} driven today` : null,
+    s.costPerKm > 0 ? `about ${perDistance(cur, s.costPerKm)} driven today` : null,
     e.usedKwh > 0 && e.usedKm > 0 ? `${num(e.usedKwh, 0, ' kWh')} used driving` : null].filter(Boolean);
   const trip = x.trip && x.trip.km > 0 ? h('p', {}, h('b', {}, `${x.trip.label || 'This trip'} so far: `), `${dist(x.trip.km, 0)} driven since ${new Date(`${x.trip.from}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' })}`,
-    x.trip.costPerKm != null ? `, about ${money(cur, isMetric() ? x.trip.costPerKm : x.trip.costPerKm * 1.609344)} per ${isMetric() ? 'km' : 'mile'}` : '', x.trip.base ? `. Base: ${x.trip.base}.` : '.') : null;
+    x.trip.costPerKm != null ? `, about ${perDistance(cur, x.trip.costPerKm)}` : '', x.trip.base ? `. Base: ${x.trip.base}.` : '.') : null;
   return h('section', { class: 'card' }, h('h2', {}, 'Summary'), ...lines.map((l) => h('p', {}, l)), trip, bits.length ? h('p', { class: 'muted' }, bits.join(' · ')) : null);
 }
 

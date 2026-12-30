@@ -41,12 +41,14 @@ func sessionFrom(rows []*store.Sample) chargeeta.Session {
 		if kw > 0.3 {
 			kws = append(kws, kw)
 		}
-		f := ford.Flatten(x.Extra)
-		if typ == "" {
-			typ = ford.Text(f, "xevChargeStationPowerType")
-		}
-		if s.BatC == nil {
-			s.BatC = ford.Number(f, "xevBatteryTemperature")
+		if (typ == "" || s.BatC == nil) && len(s.Obs) <= 10 { // as the charge began; unpacking every reading of forty charges took seconds
+			f := ford.Flatten(x.Extra)
+			if typ == "" {
+				typ = ford.Text(f, "xevChargeStationPowerType")
+			}
+			if s.BatC == nil {
+				s.BatC = ford.Number(f, "xevBatteryTemperature")
+			}
 		}
 		if s.OutC == nil {
 			s.OutC = x.OutsideC
@@ -70,7 +72,8 @@ func (s *Server) etaSessions() []chargeeta.Session {
 	if have && time.Since(h.at) >= etaKeep && !h.loading {
 		h.loading = true
 		go func() {
-			out := s.readEtaSessions()
+			out := cur
+			shielded("charge times", func() { out = s.readEtaSessions() })
 			h.mu.Lock()
 			h.sessions, h.at, h.loading = out, time.Now(), false
 			h.mu.Unlock()

@@ -37,6 +37,14 @@ func TestParseRealTelemetryShape(t *testing.T) {
 	}
 }
 
+// A text that Go reads as a number but that is none must not reach the database or a page.
+func TestAValueThatIsNoNumberIsLeftOut(t *testing.T) {
+	s := ParseState([]byte(`{"odometer":{"value":"NaN"},"xevBatteryStateOfCharge":{"value":"Infinity"},"xevBatteryRange":{"value":"260.4"}}`), time.Now())
+	if s.OdometerKm != nil || s.SoCPct != nil || s.RangeKm == nil || *s.RangeKm != 260.4 {
+		t.Fatalf("only the range is a number: %v %v %v", s.OdometerKm, s.SoCPct, s.RangeKm)
+	}
+}
+
 // Tires and locks come as lists in the real telemetry.
 func TestParseTiresAndLocksFromLists(t *testing.T) {
 	raw := []byte(`{"telemetry":{"vehicles":[{"metrics":{

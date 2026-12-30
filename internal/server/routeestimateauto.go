@@ -83,6 +83,7 @@ func (s *Server) setAutoRoutes(w http.ResponseWriter, r *http.Request) {
 	if b.Enabled {
 		v = "on"
 	}
-	_ = s.core().SetKV(autoRoutesKey, v)
-	ok(w, map[string]bool{"enabled": b.Enabled})
+	if saved(w, s.core().SetKV(autoRoutesKey, v)) {
+		ok(w, map[string]bool{"enabled": b.Enabled})
+	}
 }

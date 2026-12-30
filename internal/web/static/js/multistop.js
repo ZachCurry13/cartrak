@@ -55,12 +55,14 @@ export async function multiStopCard(get, latest, startTab) {
     const set = (name, label, lat, lon) => { Object.assign(s, { name, label, lat, lon }); found.replaceChildren(); draw(); };
     const find = async () => {
       found.replaceChildren(h('p', { class: 'muted' }, 'Searching...'));
+      const asked = s.label, stale = () => s.label !== asked || s.lat != null; // changed or chosen since: this answer is for the old text
       try {
         const r = await api(`/api/named-places/search?q=${encodeURIComponent(q.value.trim())}`);
+        if (stale()) return;
         found.replaceChildren(...(r.length ? r.map((m) => h('button', { class: 'sec', style: 'display:block;width:100%;text-align:left;margin:4px 0;white-space:normal', onclick: () => set(m.name, m.address && m.address !== m.name ? `${m.name}, ${m.address}` : m.name, m.lat, m.lon) },
           h('b', {}, m.name), h('div', { class: 'muted' }, matchDetail(m))))
           : [h('p', { class: 'muted' }, 'Not found. Add the town, or type the address.')]));
-      } catch (e) { found.replaceChildren(h('p', { class: 'muted' }, e.message)); }
+      } catch (e) { if (!stale()) found.replaceChildren(h('p', { class: 'muted' }, e.message)); }
     };
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') find(); });
     finders.set(s, find);

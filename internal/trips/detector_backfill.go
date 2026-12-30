@@ -19,17 +19,17 @@ const maxBackfillGap = 60 * 60
 // battery gained, and never earlier than that last reading.
 func (d *Detector) backfillStart(c *store.Charge, st *ford.State) {
 	now := st.TS.Unix()
-	gap := now - d.lastReading
-	if d.lastReading == 0 || d.lastCharging || d.lastSoC == nil || st.SoCPct == nil || gap <= 150 || gap > maxBackfillGap {
+	gap := now - d.last.ts
+	if d.last.ts == 0 || d.lastCharging || d.last.soc == nil || st.SoCPct == nil || gap <= 150 || gap > maxBackfillGap {
 		return
 	}
-	if *st.SoCPct-*d.lastSoC < 2 {
+	if *st.SoCPct-*d.last.soc < 2 {
 		return // nothing came in that the first reading does not already show
 	}
-	start := d.lastReading
-	c.StartKwh = d.lastKwh // from the same reading as the level; unknown rather than mixed with the later one
-	if d.lastKwh != nil && st.EnergyKwh != nil {
-		gained := *st.EnergyKwh - *d.lastKwh
+	start := d.last.ts
+	c.StartKwh = d.last.kwh // from the same reading as the level; unknown rather than mixed with the later one
+	if d.last.kwh != nil && st.EnergyKwh != nil {
+		gained := *st.EnergyKwh - *d.last.kwh
 		if gained < 1 {
 			return
 		}
@@ -42,8 +42,8 @@ func (d *Detector) backfillStart(c *store.Charge, st *ford.State) {
 	if start > now {
 		start = now
 	}
-	d.S.LogDecision("charge_backfilled", fmt.Sprintf("a charge was first seen %d min after the last reading with the battery up from %.0f%% to %.0f%%; its start was moved back to about %s", gap/60, *d.lastSoC, *st.SoCPct, time.Unix(start, 0).In(d.loc()).Format("15:04")))
-	c.StartTS, c.StartSoC = start, d.lastSoC
+	d.S.LogDecision("charge_backfilled", fmt.Sprintf("a charge was first seen %d min after the last reading with the battery up from %.0f%% to %.0f%%; its start was moved back to about %s", gap/60, *d.last.soc, *st.SoCPct, time.Unix(start, 0).In(d.loc()).Format("15:04")))
+	c.StartTS, c.StartSoC = start, d.last.soc
 }
 
 // noteChargerKwh keeps what the charger says it delivered, from the car's own count, when a session ends. Ford's count is only

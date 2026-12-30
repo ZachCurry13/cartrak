@@ -1,5 +1,6 @@
 // The last few things that went wrong in the app on this phone, kept on the phone only, so a debug report can include them.
 import { slowestRequests } from './reqtimes.js';
+import { toast } from './toast.js';
 
 const KEY = 'cartrak.errors';
 
@@ -20,7 +21,10 @@ function keep(msg, at = '') {
 
 export function watchErrors() {
   addEventListener('error', (e) => keep(e.message || 'error', where(e.filename, e.lineno)));
-  addEventListener('unhandledrejection', (e) => keep((e.reason && e.reason.message) || e.reason || 'rejected', where('', 0, e.reason && e.reason.stack)));
+  addEventListener('unhandledrejection', (e) => {
+    keep((e.reason && e.reason.message) || e.reason || 'rejected', where('', 0, e.reason && e.reason.stack));
+    toast(`That did not work. ${(e.reason && e.reason.message) || ''}`, 6000); // a button whose request failed: without this nothing at all happens on the screen
+  });
 }
 
 // The part of a debug report only the phone knows: which app version it loaded, how it is shown, and its recent errors.

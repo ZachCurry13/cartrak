@@ -3,6 +3,7 @@ package ford
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -70,8 +71,8 @@ func num(v any) (float64, bool) {
 	case float64:
 		return t, true
 	case string:
-		x, err := strconv.ParseFloat(t, 64)
-		return x, err == nil
+		x, err := strconv.ParseFloat(t, 64) // "NaN" and "Inf" count as numbers here, and one of them would stop every page that shows it
+		return x, err == nil && !math.IsNaN(x) && !math.IsInf(x, 0)
 	}
 	return 0, false
 }

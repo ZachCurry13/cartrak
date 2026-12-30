@@ -38,7 +38,13 @@ func twelveVolt(f map[string]any, t Trends, opts Options) Section {
 	}
 	c := num(f, "Charge", "pct", "batteryStateOfCharge")
 	if c != nil {
+		var volts *float64
+		if v != nil {
+			volts = v.Num
+		}
 		switch {
+		case ford.Charge12V(f, volts) == nil:
+			c.with("ok", "Go by the voltage: the car is charging this battery right now, or never fills the percent in.")
 		case *c.Num < 30 && recharged:
 			c.with("warn", "Low charge reading, but the car has charged this battery since (it read above 13 V while running in the last few days). A parked car reads low until it wakes, so look again after the next drive.")
 		case *c.Num < 30:

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/ZachCurry13/cartrak/internal/alerts"
 	"github.com/ZachCurry13/cartrak/internal/diskfree"
@@ -68,6 +69,10 @@ func (f *Fleet) build(c store.Car, primary bool) (*Runtime, error) {
 		on, days, stay := cfgs.WorkDay()
 		return trips.WorkDay{On: on, Days: days, StaySec: int64(stay) * 60, Off: cfgs.WorkDaysOff()}
 	}}
+	// After a longer time off, the mileage check lists the miles: they can be more than one drive.
+	if last, err := st.LatestSample(); err == nil && last != nil && time.Since(time.Unix(last.TS, 0)) < time.Hour {
+		det.Resume(last.State())
+	}
 	p := poller.New(prov, st, det, poller.Intervals{Driving: f.Cfg.PollDriving, Charging: f.Cfg.PollCharge, Parked: f.Cfg.PollParked, Live: f.Cfg.PollLive})
 	srv := &server.Server{S: st, Core: f.Core, CarID: c.ID, P: p, D: det, Link: link, Version: f.Version, Upd: f.Upd, Cfg: cfgs, Prober: prober, Redirects: redirects,
 		Tunnel: f.Tun, Conn: f.Conn, Port: f.Cfg.Addr[strings.LastIndex(f.Cfg.Addr, ":")+1:], TrustProxy: f.Cfg.TrustProxy, SessionDays: f.Cfg.SessionDays,

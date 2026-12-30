@@ -35,7 +35,7 @@ func (s *Server) gasNow(w http.ResponseWriter, r *http.Request) {
 	}
 	if g := s.Cfg.Gas(); g.Set() {
 		out["gasPerKm"] = g.LitersPerKm * q.PerGallon / litersPerGallon
-		if p, km := s.avgPricePerKwh(), s.efficiencyFor().KmPerKwh(now.Unix()); p != nil && km > 0 {
+		if p, km := s.kwhPrice(now.Unix()), s.efficiencyFor().KmPerKwh(now.Unix()); p != nil && km > 0 {
 			out["electricPerKm"] = *p / km
 		}
 	}

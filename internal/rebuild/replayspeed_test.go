@@ -33,7 +33,7 @@ func monthOfRows() []store.ReplayRow {
 func TestReplayingAMonthOfReadingsIsQuick(t *testing.T) {
 	rows := monthOfRows()
 	start := time.Now()
-	nt, _, err := replay(rows, &trips.Detector{TZ: time.UTC})
+	nt, _, err := replay(nil, rows, &trips.Detector{TZ: time.UTC})
 	took := time.Since(start)
 	t.Logf("%d readings replayed in %v into %d trips", len(rows), took, len(nt))
 	if err != nil || len(nt) < 25 {

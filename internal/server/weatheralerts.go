@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -26,7 +27,7 @@ type wxEntry struct {
 	err  error
 }
 
-// alertsAt is the warnings in force at a place, asked at most every ten minutes for its area.
+// alertsAt is the warnings in force at a place, asked at most every ten minutes for its area, or two when there was no answer.
 func (s *Server) alertsAt(ctx context.Context, lat, lon float64) ([]nws.Alert, error) {
 	key := fmt.Sprintf("%.1f,%.1f", nws.Round(lat), nws.Round(lon))
 	c := &s.wx
@@ -34,12 +35,15 @@ func (s *Server) alertsAt(ctx context.Context, lat, lon float64) ([]nws.Alert, e
 	if c.byAt == nil {
 		c.byAt = map[string]wxEntry{}
 	}
-	if e, ok := c.byAt[key]; ok && time.Since(e.at) < 10*time.Minute {
+	if e, ok := c.byAt[key]; ok && (time.Since(e.at) < 2*time.Minute || time.Since(e.at) < 10*time.Minute && !errors.Is(e.err, nws.ErrUnreachable)) {
 		c.mu.Unlock()
 		return e.list, e.err
 	}
 	c.mu.Unlock()
 	list, err := nws.Active(ctx, nil, s.NWSURL, lat, lon)
+	if ctx.Err() == context.Canceled { // the page was left: that says nothing about the weather, so it is not kept
+		return nil, err
+	}
 	c.mu.Lock()
 	if len(c.byAt) > 200 {
 		c.byAt = map[string]wxEntry{}
@@ -90,12 +94,15 @@ func (s *Server) weatherAlerts(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			pl.Error = err.Error()
 		}
+		if errors.Is(err, nws.ErrUnreachable) {
+			cancel() // do not wait for it at every other stop too
+		}
 		out = append(out, pl)
 	}
 	ok(w, map[string]any{"on": true, "places": out})
 }
 
-const kvWxSent = "wx_sent" // the warnings already sent, with when: a warning is told about once
+const kvWxSent = "wx_sent" // the warnings already sent, by id and by kind, with when
 
 // weatherWatch sends the road warnings where the car is, and the evening heads-up about tomorrow's appointments.
 func (s *Server) weatherWatch(ctx context.Context, now time.Time) {
@@ -128,6 +135,11 @@ func (s *Server) weatherWatch(ctx context.Context, now time.Time) {
 			continue
 		}
 		sent[a.ID] = now.Unix()
+		if ago := now.Unix() - sent[a.Event]; ago < 86400 { // the service issues a warning anew every few hours, each time with a new id
+			s.S.LogDecision("alert_held", fmt.Sprintf("%s issued anew: not sent again, it was sent %d hours ago", a.Event, ago/3600))
+			continue
+		}
+		sent[a.Event] = now.Unix()
 		body := a.Headline
 		if body == "" {
 			body = a.Event + " for " + a.Area

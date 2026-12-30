@@ -44,6 +44,14 @@ func fail(w http.ResponseWriter, code int, msg string) {
 	_ = json.NewEncoder(w).Encode(map[string]string{"error": msg})
 }
 
+// saved says whether a save went through, and answers with an error when it did not: a full or read-only disk must not look like success.
+func saved(w http.ResponseWriter, err error) bool {
+	if err != nil {
+		fail(w, 500, "that could not be saved: the database did not take it")
+	}
+	return err == nil
+}
+
 func decode(r *http.Request, v any) error {
 	return json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20)).Decode(v)
 }

@@ -13,8 +13,10 @@ type User struct {
 	OwnCar bool   `json:"ownCar"` // may bring a car of their own
 }
 
+// CountUsers is how many people have an account, or -1 when the database did not answer. That must not look like a new installation, where
+// the first visitor makes the administrator.
 func (s *Store) CountUsers() int {
-	var n int
+	n := -1
 	_ = s.DB.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&n)
 	return n
 }

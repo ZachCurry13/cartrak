@@ -32,7 +32,7 @@ export default async function charging(root, _a, session) {
   const now = chargeNow();
   const calc = forecastCard();
   const RECENT = 3; // the last few sessions come first; the rest are one tap away, not a long scroll
-  root.append(h('div', { class: 'page-title' }, h('h2', {}, 'Charging')), h('nav', { class: 'linkrow', 'aria-label': 'More about charging' }, h('a', { href: '#/charging-settings' }, 'Charging settings'), h('a', { href: '#/stats' }, 'Statistics'), h('a', { href: '#/history' }, 'History'), h('a', { href: '#/plan' }, 'Plan a trip')), now.el, box);
+  root.append(h('div', { class: 'page-title' }, h('h2', {}, 'Charging')), h('nav', { class: 'linkrow', 'aria-label': 'More about charging' }, h('a', { href: '#/charging-settings' }, 'Charging settings'), h('a', { href: '#/stats' }, 'Statistics'), h('a', { href: '#/history' }, 'History'), h('a', { href: '#/plan' }, 'Plan a trip'), admin ? h('a', { href: '#/charge-log' }, 'Import a log') : null), now.el, box);
   async function load() {
     const [cs, sum, savings, tips, latest] = await Promise.all([api('/api/charges'), api('/api/charges/summary'), savingsCard(admin), coachCard(), api('/api/latest?summary=1').catch(() => null)]);
     const near = nearCarCard(latest);

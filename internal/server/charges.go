@@ -69,11 +69,14 @@ func (s *Server) chargeSessionsEff(limit int) ([]charging.Session, effInfo, erro
 	if ss, info, ok := s.sessKept.get(limit); ok {
 		return ss, info, nil
 	}
+	saves := s.brief.gen.Load()
 	ss, info, err := s.computeSessions()
 	if err != nil {
 		return nil, info, err
 	}
-	s.sessKept.put(ss, info)
+	if saves == s.brief.gen.Load() { // a price saved while these were worked out: they are the old ones
+		s.sessKept.put(ss, info)
+	}
 	return newest(ss, limit), info, nil
 }
 
@@ -89,11 +92,12 @@ func (s *Server) computeSessions() ([]charging.Session, effInfo, error) {
 	if s.Cfg != nil {
 		prices.AcEfficiency = s.Cfg.ChargeEfficiency()
 	}
+	zone := s.chargeZones()
 	enrich := func() []charging.Session {
 		out := make([]charging.Session, 0, len(cs))
 		for _, c := range cs {
 			x := charging.Enrich(c, capacity, home, prices)
-			x.TZ = s.defaultLoc().String()
+			x.TZ = zone(c)
 			out = append(out, x)
 		}
 		return out

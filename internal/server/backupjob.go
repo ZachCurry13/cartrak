@@ -72,12 +72,15 @@ func (s *Server) backupStart(w http.ResponseWriter, r *http.Request) {
 	jobsMu.Unlock()
 	go func() {
 		tmp := filepath.Join(dir, fmt.Sprintf("backup-%d.tmp", time.Now().UnixNano()))
-		backup := s.S.Backup
-		if s.Core != nil {
-			backup = s.S.BackupCar
-		}
-		err := backup(tmp, small)
-		if err == nil && !plain {
+		var err error
+		if !shielded("backup", func() {
+			backup := s.S.Backup
+			if s.Core != nil {
+				backup = s.S.BackupCar
+			}
+			if err = backup(tmp, small); err != nil || plain {
+				return
+			}
 			jobsMu.Lock()
 			j.stage = "compressing"
 			jobsMu.Unlock()
@@ -86,6 +89,8 @@ func (s *Server) backupStart(w http.ResponseWriter, r *http.Request) {
 				_ = os.Remove(tmp) // the zip is what is downloaded
 				tmp = zipped
 			}
+		}) {
+			err = errCrashed
 		}
 		jobsMu.Lock()
 		defer jobsMu.Unlock()

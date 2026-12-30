@@ -80,13 +80,19 @@ func (s *Server) patchUser(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if b.SeeMain != nil {
-		cars, _ := s.core().ListCars()
+		cars, err := s.core().ListCars()
+		if err != nil {
+			fail(w, 500, "db error")
+			return
+		}
 		if len(cars) > 0 && s.core().Access(id, cars[0].ID) != store.AccessOwner {
 			level := ""
 			if *b.SeeMain {
 				level = store.AccessViewer
 			}
-			_ = s.core().SetAccess(id, cars[0].ID, level)
+			if !saved(w, s.core().SetAccess(id, cars[0].ID, level)) {
+				return
+			}
 		}
 	}
 	ok(w, "saved")

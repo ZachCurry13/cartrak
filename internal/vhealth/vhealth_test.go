@@ -173,6 +173,7 @@ func TestTwelveVoltLinesAreForRealProblemsAndATestedBatteryPausesThem(t *testing
 		volt, chrg string
 	}{
 		{12.7, 90, "ok", "ok"}, {12.06, 61, "ok", "ok"}, {11.85, 45, "warn", "warn"}, {11.5, 25, "bad", "bad"}, {12.1, 49, "ok", "warn"},
+		{14.9, 2, "ok", "ok"}, {12.4, 0, "ok", "ok"}, {11.5, 0, "bad", "bad"},
 	} {
 		f := volts(c.v, c.soc)
 		if got := state(f, Options{}, "Voltage"); got != c.volt {

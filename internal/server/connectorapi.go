@@ -42,7 +42,7 @@ func (s *Server) connectorUpdate(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusConflict, "an update is already running")
 		return
 	}
-	go func() { _ = s.Conn.Update(context.Background()) }()
+	go shielded("connector update", func() { _ = s.Conn.Update(context.Background()) })
 	w.WriteHeader(http.StatusAccepted)
 	ok(w, "started")
 }

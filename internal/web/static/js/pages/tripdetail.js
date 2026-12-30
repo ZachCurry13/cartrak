@@ -1,4 +1,4 @@
-import { h, stat, catChip, dist, speed, when, duration, pct, num, isMetric } from '../ui.js';
+import { h, stat, catChip, dist, speed, when, duration, pct, num } from '../ui.js';
 import { tripPlaces } from '../tripplaces.js';
 import { roadTagBox } from '../roadtag.js';
 import { api } from '../api.js';
@@ -19,6 +19,7 @@ import { tireSets, tireAt, KIND_LABEL } from '../tiresets.js';
 import { battery, fuelBar } from '../tripcard.js';
 import { economy, volText } from '../fuelunits.js';
 import { money } from '../format.js';
+import { perDistance } from '../savingscard.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -86,15 +87,17 @@ async function versusAverage(t) {
   return h('p', { class: 'muted' }, `${Math.abs(diff)}% ${diff > 0 ? 'more' : 'less'} efficient than your average over the last year.`);
 }
 
+// What the energy or fuel of the drive cost, and per distance when it was long enough to say.
+const costText = (t) => `≈ ${money(t.currency || '$', t.estCost)}${t.distanceKm >= 1.6 ? ` (${perDistance(t.currency || '$', t.estCost / t.distanceKm)})` : ''}`;
+
 // The stats of a gas or hybrid car's drive: the tank at each end, and the fuel once the tank size is known. The gauge moves in coarse steps, so
 // the figures say they are estimates.
 function fuelStats(t) {
-  const cur = t.currency || '$';
   return [stat('Tank used', num(t.startFuel - t.endFuel, 0, '%')), stat('Start', pct(t.startFuel)), stat('End', pct(t.endFuel)),
     t.fuelGal != null ? stat('Fuel used (estimate)', `≈ ${volText(t.fuelGal)}`) : null,
     t.fuelGal != null ? stat('Fuel economy (estimate)', `≈ ${economy(t.distanceKm, t.fuelGal) || '—'}`) : null,
     t.kmPerTank != null ? stat('Range on a full tank at this pace', dist(t.kmPerTank, 0)) : null,
-    t.estCost != null ? stat('Fuel cost (estimate)', `≈ ${money(cur, t.estCost)}${t.distanceKm >= 1.6 ? ` (${money(cur, t.estCost / t.distanceKm * (isMetric() ? 1 : 1.609344))}/${isMetric() ? 'km' : 'mi'})` : ''}`) : null].filter(Boolean);
+    t.estCost != null ? stat('Fuel cost (estimate)', costText(t)) : null].filter(Boolean);
 }
 
 function placesBold(t) {
@@ -144,7 +147,7 @@ export default async function tripDetail(root, [id, action], session) {
         ...(t.startFuel != null ? fuelStats(t) : [
         stat('Battery used', t.startSoc != null && t.endSoc != null ? num(t.startSoc - t.endSoc, 0, '%') : '—'), stat('Start', pct(t.startSoc)), stat('End', pct(t.endSoc)),
         stat('Energy used', kwhText(t.energyKwh, t.energyEstimated)), stat(t.energyEstimated ? 'Efficiency (estimate)' : 'Efficiency', effSpan(t.distanceKm, t.energyKwh, t.energyEstimated ? '≈ ' : '')),
-        t.estCost != null ? stat('Energy cost (estimate)', `≈ ${t.currency || '$'}${t.estCost.toFixed(2)}${t.distanceKm >= 1.6 ? ` (${t.currency || '$'}${(t.estCost / t.distanceKm * (isMetric() ? 1 : 1.609344)).toFixed(2)}/${isMetric() ? 'km' : 'mi'})` : ''}`) : null])),
+        t.estCost != null ? stat('Energy cost (estimate)', costText(t)) : null])),
       battery(t) || fuelBar(t) ? h('div', { style: 'margin-top:10px' }, battery(t) || fuelBar(t), h('p', { class: 'muted', style: 'margin:4px 0 0' }, `Green: ${battery(t) ? 'battery' : 'fuel'} left after the drive. Amber: what the drive used.`)) : null,
       t.startFuel != null && t.fuelGal == null ? h('p', { class: 'muted' }, 'CarTrak learns the size of the tank from your fill-ups. Log one under Fuel and this shows the gallons and the cost.') : null,
       avg),

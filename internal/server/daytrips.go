@@ -44,6 +44,13 @@ type dayTripIdea struct {
 	bearing         float64
 }
 
+// withinTen says whether a day (its midnight) is today, on the clock where it is, or one of the ten days after.
+func withinTen(day, now time.Time) bool {
+	y, m, d := now.In(day.Location()).Date()
+	today := time.Date(y, m, d, 0, 0, 0, 0, day.Location())
+	return !day.Before(today) && !day.After(today.AddDate(0, 0, 10))
+}
+
 // dayTrips: GET /api/day-trips?date=2026-06-13&mode=one|long&buffer=15&hours=3. Places up to three hours away that suit the weather on a
 // day, with the charge the round trip needs. Admin only: it asks the weather and place services about points around Home.
 func (s *Server) dayTrips(w http.ResponseWriter, r *http.Request) {
@@ -53,7 +60,7 @@ func (s *Server) dayTrips(w http.ResponseWriter, r *http.Request) {
 	}
 	loc := s.carLoc()
 	day, err := time.ParseInLocation("2006-01-02", r.URL.Query().Get("date"), loc)
-	if now := time.Now(); err != nil || day.Before(now.In(loc).Truncate(24*time.Hour).Add(-time.Minute)) || day.After(now.AddDate(0, 0, 10)) {
+	if err != nil || !withinTen(day, time.Now()) {
 		fail(w, 400, "choose a day from today to ten days ahead")
 		return
 	}

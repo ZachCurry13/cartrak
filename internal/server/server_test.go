@@ -138,3 +138,35 @@ func TestAdminPasswordReset(t *testing.T) {
 		t.Fatalf("new password rejected: %d", code)
 	}
 }
+
+func TestTheFirstAccountCanBeMadeOnAPhone(t *testing.T) {
+	ts, s := newTestServer(t)
+	c := &http.Client{}
+	long := strings.Repeat("x", 73)
+	if code, body := do(t, c, "POST", ts.URL+"/api/setup", `{"name":"owner","password":"`+long+`"}`, nil); code != 400 || !strings.Contains(body, "72") {
+		t.Fatalf("a password the hash cannot take is refused with the reason: %d %s", code, body)
+	}
+	(&Server{S: s}).SeedAdmin("owner", long, false)
+	if s.CountUsers() != 0 {
+		t.Fatal("no account may exist whose password was cut")
+	}
+	// the keyboard added a space behind the name: the account was made, and then the answer was an error
+	if code, body := do(t, c, "POST", ts.URL+"/api/setup", `{"name":"owner ","password":"first-password-1"}`, nil); code != 200 || !strings.Contains(body, `"owner"`) {
+		t.Fatalf("setup: %d %s", code, body)
+	}
+	if code, _ := do(t, c, "POST", ts.URL+"/api/login", `{"name":"owner","password":"first-password-1"}`, nil); code != 200 {
+		t.Fatalf("login = %d", code)
+	}
+}
+
+func TestADatabaseThatDoesNotAnswerSignsNobodyOut(t *testing.T) {
+	ts, srv := healthServer(t, fakeProv{}, false, false)
+	admin := adminClient(t, ts.URL)
+	srv.S.Close()
+	if code, b := do(t, admin, "GET", ts.URL+"/api/me", "", nil); code != 500 {
+		t.Fatalf("a 401 makes the phone forget what it keeps and ask for the password: %d %s", code, b)
+	}
+	if _, b := do(t, admin, "GET", ts.URL+"/api/setup", "", nil); !strings.Contains(b, `"needsSetup":false`) {
+		t.Fatalf("and it must not look like a new installation, where anyone may make the administrator: %s", b)
+	}
+}

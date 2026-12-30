@@ -81,7 +81,11 @@ func New(cfg *config.Config, version string) (*Fleet, error) {
 			log.Printf("several cars: could not clear the old copy of the accounts: %v", err)
 		}
 	}
-	if cars, _ := f.Core.ListCars(); len(cars) == 0 {
+	cars, err := f.Core.ListCars()
+	if err != nil { // not knowing the cars is no reason to add one
+		return nil, fmt.Errorf("the list of cars: %w", err)
+	}
+	if len(cars) == 0 {
 		if _, err := f.Core.AddCar("My car", "", 0); err != nil {
 			return nil, err
 		}

@@ -26,7 +26,7 @@ func sameI(a, b *int64) bool {
 // sameTrip compares what detection decides. The category and notes are the owner's or the rules', so they are not compared, and a
 // distance the owner corrected is not compared either.
 func sameTrip(o, n *store.Trip) bool {
-	if o.StartTS != n.StartTS || !sameI(o.EndTS, n.EndTS) || o.Open != n.Open {
+	if !sameStart(o, n) || !sameI(o.EndTS, n.EndTS) || o.Open != n.Open {
 		return false
 	}
 	if o.DistanceSrc == "" && math.Abs(o.DistanceKm-n.DistanceKm) > 1e-6 {
@@ -35,6 +35,13 @@ func sameTrip(o, n *store.Trip) bool {
 	return sameF(o.StartLat, n.StartLat) && sameF(o.StartLon, n.StartLon) && sameF(o.EndLat, n.EndLat) && sameF(o.EndLon, n.EndLon) &&
 		sameF(o.StartOdo, n.StartOdo) && sameF(o.EndOdo, n.EndOdo) && sameF(o.StartSoC, n.StartSoC) && sameF(o.EndSoC, n.EndSoC) &&
 		sameF(o.StartKwh, n.StartKwh) && sameF(o.EndKwh, n.EndKwh) && math.Abs(o.MaxSpeedKph-n.MaxSpeedKph) < 1e-6
+}
+
+// sameStart also accepts a start that is only worked out a little earlier: a drive noticed late used to begin at the reading that first
+// showed it. That alone is no reason to replace a trip.
+func sameStart(o, n *store.Trip) bool {
+	early := o.StartTS - n.StartTS
+	return early == 0 || early > 0 && early <= 15*60 && o.StartOdo != nil && sameF(o.StartOdo, n.StartOdo)
 }
 
 // sameCharge compares what detection decides from the stored readings. What the owner typed (kind, cost, the charger's kWh) is not

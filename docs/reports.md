@@ -18,7 +18,7 @@ Whichever report, you choose each time:
 
 **Efficiency** is shown the way you chose on the report page, which starts as the unit set on the device: distance per kWh (miles per kWh, or kWh per 100 km), watt-hours per mile (or km), or distance per percent of battery.
 
-**Energy cost** is the energy the trip used times what a kWh actually cost you over the days chosen: the cost of the charging sessions in them divided by the energy they added (receipts you entered count), or your home price if none of them has a cost. **Cost per mile** is that divided by the distance. **MPGe** is miles per gallon-equivalent (33.7 kWh to a gallon).
+**Energy cost** is the energy the trip used times what a kWh actually cost you over the days chosen: the cost of the charging sessions in them divided by the energy they added (receipts you entered count), or your usual price when nothing was charged in those days. **Cost per mile** is that divided by the distance. **MPGe** is miles per gallon-equivalent (33.7 kWh to a gallon).
 
 **Value** is the distance times the mileage rate for the trip's category: the category's own rate, or for Work the general mileage rate under More, Settings. A category with no rate shows 0.
 

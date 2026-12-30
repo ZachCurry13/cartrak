@@ -69,6 +69,7 @@ type Server struct {
 	PlacesURL    string                                                         // Google Places text search; empty uses the real one (tests point it at a fake)
 	NWSURL       string                                                         // the National Weather Service; empty uses the real one (tests point it at a fake)
 	wx           wxCache                                                        // weather warnings by area, kept ten minutes
+	fcKept       forecastCache                                                  // the forecast by area and day, kept a quarter of an hour
 	AFDCURL      string                                                         // Electrify America list service; empty uses the real one (tests point it at a fake)
 	ZoneAt       func(lat, lon float64, fallback *time.Location) *time.Location // the time zone of a point; nil looks it up (tests pin it)
 	GeoGap       time.Duration                                                  // spacing of city lookups; 0 uses the service default (tests shorten it)

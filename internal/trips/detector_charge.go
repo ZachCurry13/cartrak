@@ -45,7 +45,7 @@ func (d *Detector) charge(st *ford.State) error {
 		open.PeakKw = *st.ChargeKw
 	}
 	open.Open = charging(st)
-	if dt := now - d.lastReading; d.lastReading > 0 && st.ChargeKw != nil && dt > 0 && dt <= maxPowerGap {
+	if dt := now - d.last.ts; d.last.ts > 0 && st.ChargeKw != nil && dt > 0 && dt <= maxPowerGap {
 		kwh := (d.lastKw + *st.ChargeKw) / 2 * float64(dt) / 3600 // the power between two readings, as a straight line
 		sum := kwh
 		if open.PowerKwh != nil {
@@ -163,7 +163,7 @@ func (d *Detector) resumable(st *ford.State) *store.Charge {
 	if prev.Open || prev.EndTS == nil || now-*prev.EndTS > resumeWithin || now < *prev.EndTS {
 		return nil
 	}
-	if d.lastReading < *prev.EndTS {
+	if d.last.ts < *prev.EndTS {
 		return nil // not watched
 	}
 	if d.lastDisconnect >= *prev.EndTS { // unplugged in between: only a quick replug with the battery not lower counts

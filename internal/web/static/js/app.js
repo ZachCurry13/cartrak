@@ -104,7 +104,7 @@ async function render() {
   const turn = ++asked, left = () => turn !== asked; // left: another page was opened while this one was still waiting
   if (stopRefresh) { stopRefresh(); stopRefresh = null; }
   const [name, ...args] = (location.hash.replace(/^#\/?/, '') || '').split('/');
-  let tab = ['', 'trips', 'live', 'charging', 'health', 'data'].includes(name) ? name : name === 'stats' ? 'charging' : name === 'fields' ? 'data' : name === 'trip' || name === 'history' || name === 'day' || name === 'journey' || name === 'review' ? 'trips' : 'settings';
+  let tab = ['', 'trips', 'live', 'charging', 'health', 'data'].includes(name) ? name : name === 'stats' || name === 'charge-log' ? 'charging' : name === 'fields' ? 'data' : name === 'trip' || name === 'history' || name === 'day' || name === 'journey' || name === 'review' ? 'trips' : 'settings';
   // A page that belongs to no tab (Plan a trip, say) keeps the tab the person was on, unless they came from the More sheet.
   if (tab === 'settings' && name !== 'settings' && lastTab !== null && lastTab !== 'settings' && Date.now() - moreAt > 2000) tab = lastTab;
   lastTab = tab;
@@ -161,7 +161,7 @@ async function showLogin() {
   session.me = null;
   tabs.hidden = true;
   const s = await api('/api/setup', { noAuthRedirect: true }).catch(() => ({}));
-  view.replaceChildren(loginPage(s.needsSetup, () => { location.hash = '#/'; render(); }));
+  view.replaceChildren(loginPage(s.needsSetup, render)); // then the page that was asked for: a notification may have opened it
 }
 
 async function syncLabel() {
@@ -177,7 +177,7 @@ async function syncLabel() {
     el.title = st.poller.linked ? `CarTrak last checked Ford ${ago(st.poller.lastOk)}. The car sends data when it is awake, so an older time here usually means it is parked and asleep.` : '';
     loadVehicle();
     refreshBell();
-  } catch (e) { /* offline */ }
+  } catch (e) { if (e instanceof AuthError) showLogin(); /* else offline */ }
 }
 
 // The More tab slides a sheet up over the page, as the app on a phone usually does; the whole More page is one row down in it.

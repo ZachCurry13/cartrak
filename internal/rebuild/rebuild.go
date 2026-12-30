@@ -138,7 +138,11 @@ func Compute(s *store.Store, d *trips.Detector, from, to int64, now time.Time) (
 		p.Blockers = append(p.Blockers, "No readings are stored for that time.")
 		return p, nil
 	}
-	nt, nc, err := replay(rows, d)
+	before, err := s.SampleAt(p.From - 1) // a drive noticed late is counted from the reading before it
+	if err != nil {
+		return nil, err
+	}
+	nt, nc, err := replay(before, rows, d)
 	if err != nil {
 		return nil, err
 	}
@@ -147,8 +151,9 @@ func Compute(s *store.Store, d *trips.Detector, from, to int64, now time.Time) (
 	return p, nil
 }
 
-// replay runs the detector over the readings in a scratch database and returns what it recorded.
-func replay(rows []store.ReplayRow, d *trips.Detector) ([]*store.Trip, []*store.Charge, error) {
+// replay runs the detector over the readings in a scratch database and returns what it recorded. before is the last reading ahead of
+// them, or nil.
+func replay(before *store.Sample, rows []store.ReplayRow, d *trips.Detector) ([]*store.Trip, []*store.Charge, error) {
 	dir, err := os.MkdirTemp("", "cartrak-rebuild-")
 	if err != nil {
 		return nil, nil, err
@@ -162,6 +167,9 @@ func replay(rows []store.ReplayRow, d *trips.Detector) ([]*store.Trip, []*store.
 	// A scratch database that is thrown away: waiting for the disk after every write (a NAS disk is slow at it) buys nothing.
 	_, _ = tmp.DB.Exec(`PRAGMA synchronous=OFF`)
 	det := &trips.Detector{S: tmp, TZ: d.TZ, TZFn: d.TZFn, OdoFactor: d.OdoFactor} // no work day rule here: Apply classifies against the real store
+	if before != nil && !trips.Driving(before.State()) {
+		det.Resume(before.State())
+	}
 	for _, r := range rows {
 		st := &ford.State{TS: time.Unix(r.TS, 0), OdometerKm: r.OdometerKm, SoCPct: r.SoC, Lat: r.Lat, Lon: r.Lon, SpeedKph: r.SpeedKph,
 			Ignition: r.Ignition, ChargeState: r.ChargeState, ChargeKw: r.ChargeKw, EnergyKwh: r.EnergyKwh, Plug: r.Plug}

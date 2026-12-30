@@ -50,6 +50,7 @@ func (s *Server) putLayout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b, _ := json.Marshal(l)
-	_ = s.core().SetKV(layoutKey(userFrom(r).ID), string(b))
-	ok(w, l)
+	if saved(w, s.core().SetKV(layoutKey(userFrom(r).ID), string(b))) {
+		ok(w, l)
+	}
 }

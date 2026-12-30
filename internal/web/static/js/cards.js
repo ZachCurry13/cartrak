@@ -1,4 +1,4 @@
-import { h, chip } from './ui.js';
+import { h, chip, ago } from './ui.js';
 
 const norm = (s) => String(s).toLowerCase().replace(/_/g, '');
 
@@ -35,6 +35,16 @@ const doorName = (d) => {
 
 const card = (title, ...kids) => h('section', { class: 'card' }, h('h2', {}, title), ...kids);
 
+// When the car reported its doors and locks, in unix seconds, once that is over ten minutes ago; else 0. It sends them as it is switched
+// off, with the driver getting out, and not that it was closed and locked a minute later. The small reading has the time, the full one the list.
+export function doorsOld(latest) {
+  const at = latest.doorsTs || Math.max(0, ...['doorStatus', 'doorLockStatus'].flatMap((m) => listItems(latest.extra, m)).map((d) => Date.parse(d.updatetime) / 1000 || 0));
+  return at && Date.now() / 1000 - at > 600 ? at : 0;
+}
+
+// The lock state in a word or two: an old "Unlocked" says how old.
+export const lockWord = (latest) => (latest.locked ? 'Locked' : doorsOld(latest) ? `Unlocked ${ago(doorsOld(latest))}` : 'Unlocked');
+
 // Locks, open doors and the hood. Null when the car reported none of these.
 export function doorsCard(latest, extra, pickFn) {
   const open = listItems(extra, 'doorStatus').filter((d) => !['CLOSED', 'INVALID', 'UNKNOWN'].includes(String(d.value).toUpperCase()));
@@ -42,11 +52,12 @@ export function doorsCard(latest, extra, pickFn) {
   const hoodOpen = hood && String(hood).toUpperCase() === 'OPEN';
   const haveDoors = listItems(extra, 'doorStatus').length > 0;
   if (latest.locked == null && !haveDoors && !hood) return null;
-  const rows = [];
-  if (latest.locked != null) rows.push(h('div', {}, chip(latest.locked ? 'ok' : 'bad', latest.locked ? 'Locked' : 'Unlocked')));
+  const rows = [], old = doorsOld(latest), warn = old ? 'work' : 'bad';
+  if (latest.locked != null) rows.push(h('div', {}, chip(latest.locked ? 'ok' : warn, lockWord(latest))));
   if (haveDoors || hood) {
     const names = [...open.map(doorName), ...(hoodOpen ? ['Hood'] : [])];
-    rows.push(names.length ? h('p', {}, chip('bad', 'Open'), ` ${names.join(', ')}`) : h('p', { class: 'muted' }, 'All doors closed.'));
+    rows.push(names.length ? h('p', {}, chip(warn, 'Open'), ` ${names.join(', ')}`) : h('p', { class: 'muted' }, 'All doors closed.'));
+    if (old && (names.length || latest.locked === false)) rows.push(h('p', { class: 'muted' }, `Reported ${ago(old)}. The car reports its doors and locks as you get out, and not that you closed and locked it afterward.`));
   }
   rows.push(h('p', { class: 'muted' }, 'CarTrak can only read the car, not lock it: Ford gives it no way to send a command. To be told when the car is left unlocked, turn on "Car left unlocked" in Notifications.'));
   return card('Doors and locks', ...rows);

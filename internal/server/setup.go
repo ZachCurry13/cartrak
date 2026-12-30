@@ -64,8 +64,9 @@ func (s *Server) hideSetup(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("show") == "1" {
 		v = ""
 	}
-	_ = s.core().SetKV(setupHiddenKey(userFrom(r).ID), v)
-	ok(w, map[string]bool{"hidden": v == "1"})
+	if saved(w, s.core().SetKV(setupHiddenKey(userFrom(r).ID), v)) {
+		ok(w, map[string]bool{"hidden": v == "1"})
+	}
 }
 
 const kvDetectionSeen = "detection_seen"
@@ -86,8 +87,9 @@ func (s *Server) redetectOffer() bool {
 
 // redetectSeen puts the offer away until the next such update. POST /api/repair/seen
 func (s *Server) redetectSeen(w http.ResponseWriter, r *http.Request) {
-	_ = s.S.SetKV(kvDetectionSeen, strconv.Itoa(trips.DetectionVersion))
-	ok(w, "seen")
+	if saved(w, s.S.SetKV(kvDetectionSeen, strconv.Itoa(trips.DetectionVersion))) {
+		ok(w, "seen")
+	}
 }
 
 // skipSetup skips one suggestion for this person, or brings it back with undo=1. POST /api/checklist/skip?key=gas
@@ -107,6 +109,7 @@ func (s *Server) skipSetup(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("undo") != "1" {
 		keep = append(keep, key)
 	}
-	_ = s.core().SetKV(setupSkippedKey(uid), strings.Join(keep, ","))
-	ok(w, map[string]any{"skipped": keep})
+	if saved(w, s.core().SetKV(setupSkippedKey(uid), strings.Join(keep, ","))) {
+		ok(w, map[string]any{"skipped": keep})
+	}
 }

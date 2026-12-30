@@ -195,3 +195,14 @@ func TestTheLeavingTimeDecidesWhichHoursOfForecastAreRead(t *testing.T) {
 		t.Fatalf("a chosen time: %d %s", code, b)
 	}
 }
+
+func TestTodayCanBeChosenUntilMidnightWhereTheCarIs(t *testing.T) {
+	west := time.FixedZone("west", -7*3600)
+	day := func(d int) time.Time { return time.Date(2026, 6, d, 0, 0, 0, 0, west) }
+	evening := time.Date(2026, 6, 13, 21, 0, 0, 0, west) // already tomorrow in UTC, and that refused today
+	for d, want := range map[int]bool{12: false, 13: true, 14: true, 23: true, 24: false} {
+		if withinTen(day(d), evening) != want {
+			t.Errorf("June %d on the evening of June 13: want %v", d, want)
+		}
+	}
+}

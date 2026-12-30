@@ -67,6 +67,9 @@ func recentFuelPrice(fills []fuel.Fill) *float64 {
 
 // withFuel adds the tank levels, fuel burned and cost to the finished trips of a gas or hybrid car.
 func (s *Server) withFuel(out []tripOut) {
+	if !s.vehicleInfo().Engine { // no tank to look up, over months of readings
+		return
+	}
 	var from, to int64
 	for _, o := range out {
 		if o.Open || o.EndTS == nil {
@@ -88,7 +91,7 @@ func (s *Server) withFuel(out []tripOut) {
 	}
 	fills, _ := s.S.ListRefuels()
 	tank, _ := fuel.TankGallons(fills)
-	price := recentFuelPrice(fills)
+	price, currency := recentFuelPrice(fills), s.currency()
 	for i := range out {
 		o := &out[i]
 		if o.Open || o.EndTS == nil {
@@ -113,7 +116,7 @@ func (s *Server) withFuel(out []tripOut) {
 			}
 			if p != nil {
 				c := g * *p
-				o.EstCost, o.Currency = &c, s.currency()
+				o.EstCost, o.Currency = &c, currency
 			}
 		}
 	}

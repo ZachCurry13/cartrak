@@ -2,7 +2,10 @@ package server
 
 import (
 	"context"
+	"errors"
 	"math"
+	"net"
+	"sync"
 	"time"
 
 	"github.com/ZachCurry13/cartrak/internal/insights"
@@ -35,13 +38,51 @@ type legWeather struct {
 	RoughPct float64  `json:"roughPct,omitempty"` // extra energy for a gravel or dirt road to or from a stop, over this leg
 }
 
-// forecast fetches the hours of each cell and day a route touches once, and finds the nearest hour to a place and time. Forecast
-// answers are not kept: the same hour asked about tomorrow is a better forecast.
+// forecast fetches the hours of each cell and day a route touches once, and finds the nearest hour to a place and time.
 type forecast struct {
 	s     *Server
 	ctx   context.Context
 	hours map[string][]weather.Hour
 	tried map[string]bool
+	down  bool // the service did not answer in time: do not wait for it again
+}
+
+// fcKeep is how long a forecast is used again. An open Home page asks every half minute, and the free service limits the questions a
+// day. No longer than this: the same hour asked about later is a better forecast.
+const fcKeep = 15 * time.Minute
+
+type forecastCache struct {
+	mu   sync.Mutex
+	days map[string]keptDay
+}
+
+type keptDay struct {
+	at    time.Time
+	hours []weather.Hour
+}
+
+func (c *forecastCache) get(key string) []weather.Hour {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if d := c.days[key]; time.Since(d.at) < fcKeep {
+		return d.hours
+	}
+	return nil
+}
+
+func (c *forecastCache) put(key string, hs []weather.Hour) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.days == nil || len(c.days) > 500 {
+		c.days = map[string]keptDay{}
+	}
+	c.days[key] = keptDay{time.Now(), hs}
+}
+
+// timedOut says a service did not answer in time, unlike one that answered with a refusal.
+func timedOut(err error) bool {
+	var ne net.Error
+	return errors.As(err, &ne) && ne.Timeout()
 }
 
 func (s *Server) newForecast(ctx context.Context) *forecast {
@@ -54,8 +95,15 @@ func (f *forecast) look(lat, lon float64, ts int64) (weather.Hour, bool) {
 	key := cell + "|" + day.Format("2006-01-02")
 	if !f.tried[key] {
 		f.tried[key] = true
-		if hs, err := f.s.weatherClient().Day(f.ctx, clat, clon, day); err == nil {
-			f.hours[key] = hs
+		client := f.s.weatherClient()
+		kept := client.ForecastURL + "|" + key
+		if f.hours[key] = f.s.fcKept.get(kept); f.hours[key] == nil && !f.down {
+			hs, err := client.Day(f.ctx, clat, clon, day)
+			if err == nil {
+				f.hours[key] = hs
+				f.s.fcKept.put(kept, hs)
+			}
+			f.down = timedOut(err)
 		}
 	}
 	hs := f.hours[key]

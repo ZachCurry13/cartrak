@@ -7,8 +7,8 @@ import { noteRequest } from './reqtimes.js';
 
 export class AuthError extends Error {}
 
-// Screens that read secrets, tokens, people or downloads are never kept on the device.
-const NEVER_KEPT = /^\/api\/(share|shares|reports|debug|export|backup|restore|security|ford|login|logout|setup|users|people|push|devices|admin|connector|ha|remote|tiles|cars\/[^/]+\/(access|backup))(\/|\?|$)/;
+// Screens that read secrets, tokens, people or downloads are never kept on the device, and neither is an address that was searched.
+const NEVER_KEPT = /^\/api\/(named-places\/search|share|shares|reports|debug|export|backup|restore|security|ford|login|logout|setup|users|people|push|devices|admin|connector|ha|remote|tiles|cars\/[^/]+\/(access|backup))(\/|\?|$)/;
 
 // Changes the person made, which say "Saved" (or "Removed") the same way everywhere. Looking things up, signing in and background reports do not.
 const SAVED_POSTS = /^\/api\/(named-places|categories|maintenance|fuel\/fills|time-off|users|cars|reports\/templates|software|devices|push\/prefs|charges|trips\/[^/]+\/(route-choice|distance|extend|close))/;
@@ -38,7 +38,7 @@ export async function api(path, opts = {}) {
     if (!(e instanceof TypeError)) throw e; // fetch() rejects with a TypeError when there is no connection
     if (!keep) throw new Error('You are offline. This needs a connection.');
     const hit = (await loadAnswer(key)) || (wkey && (await loadAnswer(wkey)));
-    if (!hit) throw e;
+    if (!hit) throw new TypeError('You are offline, and this has not been opened on this device before.'); // still a TypeError: offline.js looks for that
     showOffline(hit.t);
     return hit.v;
   }
@@ -56,7 +56,7 @@ export async function api(path, opts = {}) {
     if (hit) { showOffline(hit.t); return hit.v; }
     throw new Error('CarTrak didn’t answer just now. It may be restarting after an update. Try again in a minute.');
   }
-  if (r.status === 401) { forgetOffline(); if (!opts.noAuthRedirect) throw new AuthError('login required'); }
+  if (r.status === 401) { forgetOffline(); if (!opts.noAuthRedirect) throw new AuthError('You are signed out. Reload the page to sign in again.'); }
   const text = await r.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }

@@ -277,3 +277,46 @@ func TestARebuiltTripKnowsTheDaysTripsThatWereLeftAlone(t *testing.T) {
 		}
 	}
 }
+
+// A drive noticed on the move is counted from the reading before it. When the stretch begins with such a drive, that reading lies just
+// ahead of the stretch, and leaving it out made the drive shorter. A stored trip that differs only in its worked-out start stays.
+func TestTheFirstDriveOfAStretchKeepsTheMilesBeforeItWasNoticed(t *testing.T) {
+	s, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	d := &trips.Detector{S: s, TZ: time.UTC}
+	t0 := time.Now().Add(-30 * time.Hour).Truncate(time.Minute)
+	for _, x := range []struct {
+		min      int
+		ign      string
+		odo, kph float64
+	}{{0, "OFF", 1000, 0}, {10, "ON", 1004, 60}, {20, "ON", 1014, 60}, {25, "OFF", 1018, 0}, {40, "OFF", 1018, 0}} {
+		st := &ford.State{TS: t0.Add(time.Duration(x.min) * time.Minute), OdometerKm: f(x.odo), SoCPct: f(70), SpeedKph: f(x.kph), Ignition: x.ign, Lat: f(44), Lon: f(-93), Raw: []byte(`{}`)}
+		if _, err := s.SaveState("t", st); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.Process(st); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, _ := s.ListTrips(store.TripFilter{})
+	if len(got) != 1 || got[0].DistanceKm != 18 {
+		t.Fatalf("one trip of 18 km: %+v", got)
+	}
+	check := func(when string) {
+		p, err := Compute(s, d, t0.Add(9*time.Minute).Unix(), t0.Add(30*time.Minute).Unix(), time.Now())
+		if err != nil || len(p.Blockers) > 0 {
+			t.Fatalf("%v %v", err, p.Blockers)
+		}
+		if p.UnchangedTrips != 1 || len(p.OldTrips)+len(p.NewTrips) != 0 {
+			t.Fatalf("%s: nothing to change, got %d unchanged, %d old, %d new", when, p.UnchangedTrips, len(p.OldTrips), len(p.NewTrips))
+		}
+	}
+	check("as recorded now")
+	if _, err := s.DB.Exec(`UPDATE trips SET start_ts=?`, t0.Add(10*time.Minute).Unix()); err != nil {
+		t.Fatal(err)
+	}
+	check("as recorded before, from the moment it was noticed")
+}

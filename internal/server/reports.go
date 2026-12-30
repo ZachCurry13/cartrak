@@ -116,7 +116,9 @@ func (s *Server) downloadReport(w http.ResponseWriter, r *http.Request) {
 	if c := s.capacityKwh(); c != nil {
 		opt.Capacity = *c
 	}
-	opt.KwhPrice = s.periodKwhPrice(start.Unix(), end.Unix())
+	if p := s.kwhPriceIn(start.Unix(), end.Unix()); p != nil {
+		opt.KwhPrice = *p
+	}
 	picked, err := s.tripsOf(start, end, want)
 	if err != nil {
 		fail(w, 500, "db error")
@@ -144,26 +146,4 @@ func (s *Server) carName() string {
 		}
 	}
 	return s.vehicleInfo().Label
-}
-
-// periodKwhPrice is what a kWh that reached the battery cost over the period: the cost of the charging sessions in it divided by
-// the energy they added, so it follows what you really paid. With no priced session it is the home price, else 0.
-func (s *Server) periodKwhPrice(from, to int64) float64 {
-	var cost, kwh float64
-	if ss, err := s.chargeSessions(0); err == nil {
-		for _, c := range ss {
-			if c.StartTS < from || c.StartTS >= to || c.Cost == nil || c.AddedKwh == nil || *c.AddedKwh <= 0 {
-				continue
-			}
-			cost += *c.Cost
-			kwh += *c.AddedKwh
-		}
-	}
-	if kwh > 0 {
-		return cost / kwh
-	}
-	if p := s.prices().Home; p != nil {
-		return *p
-	}
-	return 0
 }

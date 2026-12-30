@@ -11,7 +11,7 @@ import (
 func TestTheSameOpenDoorReportIsNotRepeatedDaysLater(t *testing.T) {
 	e, r, _ := setup(t)
 	p := "telemetry.metrics.doorStatus"
-	stamp := t0.Add(-5 * time.Minute).UTC().Format(time.RFC3339)
+	stamp := t0.Add(12 * time.Minute).UTC().Format(time.RFC3339) // reported after the car had been parked for a while
 	open := func(s *ford.State) {
 		s.Extra[p+"[0].value"] = "AJAR"
 		s.Extra[p+"[0].vehicleDoor"] = "UNSPECIFIED_FRONT"
@@ -49,19 +49,19 @@ func TestOneUnlockedSpellIsToldOnceUntilTheCarIsLocked(t *testing.T) {
 		}
 	}
 	for i := 0; i < 5; i++ {
-		e.Handle(reading(i*4, unlockedAt(0)))
+		e.Handle(reading(i*4, unlockedAt(i*4)))
 	}
 	r2 := &rec{}
 	e2 := &Engine{S: e.S, N: r2}
 	for i := 0; i < 5; i++ { // restarted; the car woke at 6 pm and still says unlocked
-		e2.Handle(reading(18*60+i*4, unlockedAt(18*60)))
+		e2.Handle(reading(18*60+i*4, unlockedAt(18*60+i*4)))
 	}
 	if r.kinds() != "unlocked" || len(r2.got) != 0 {
 		t.Fatalf("once: %s, then %s", r.kinds(), r2.kinds())
 	}
 	e2.Handle(reading(20*60, func(s *ford.State) { l := true; s.Locked = &l }))
 	for i := 0; i < 5; i++ {
-		e2.Handle(reading(22*60+i*4, unlockedAt(22*60)))
+		e2.Handle(reading(22*60+i*4, unlockedAt(22*60+i*4)))
 	}
 	if r2.kinds() != "unlocked" {
 		t.Fatalf("locked, then left unlocked again, is news: %s", r2.kinds())

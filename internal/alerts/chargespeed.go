@@ -18,6 +18,13 @@ const (
 	kvSlow      = "alert_slow_charge_id"
 )
 
+// onlyWarmed says the session that has just ended left the battery where it was. A car that stays plugged in on a cold night draws
+// power every few hours to keep itself warm, which is no charge to announce as complete.
+func (e *Engine) onlyWarmed() bool {
+	cs, err := e.S.ListCharges(1)
+	return err == nil && len(cs) == 1 && !cs[0].Open && cs[0].StartSoC != nil && cs[0].EndSoC != nil && *cs[0].EndSoC-*cs[0].StartSoC < 1
+}
+
 // fastAvg is the average power of a finished fast session, from the energy that went in over the time it took. ok is false
 // when it is not a fast session or lacks the numbers.
 func fastAvg(c *store.Charge) (kw float64, ok bool) {

@@ -6,7 +6,9 @@ package settings
 
 import (
 	"fmt"
+	"math"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -101,6 +103,9 @@ func Valid(key, val string) error {
 		return fmt.Errorf("too long")
 	}
 	if v, ok := validators[key]; ok {
+		if n, err := strconv.ParseFloat(val, 64); err == nil && (math.IsNaN(n) || math.IsInf(n, 0)) { // passes for a number, and for any limit
+			return fmt.Errorf("%q is not a number", val)
+		}
 		if err := v(val); err != nil {
 			return err
 		}

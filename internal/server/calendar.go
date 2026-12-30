@@ -22,7 +22,10 @@ type calCache struct {
 	err    string
 }
 
-const calKeep = 30 * time.Minute
+const (
+	calKeep  = 30 * time.Minute
+	calRetry = 2 * time.Minute // after a failed read
+)
 
 // calendarEvents is the calendar's events, fetched again when older than calKeep. ok is false when no calendar is set.
 func (s *Server) calendarEvents(ctx context.Context) (ev []calendar.Event, errText string, ok bool) {
@@ -37,8 +40,12 @@ func (s *Server) calendarEvents(ctx context.Context) (ev []calendar.Event, errTe
 		return c.events, c.err, true
 	}
 	text, err := calendar.Fetch(ctx, nil, addr)
+	if ctx.Err() == context.Canceled { // the page was left while it was read
+		return c.events, c.err, true
+	}
 	c.at = time.Now()
 	if err != nil {
+		c.at = c.at.Add(calRetry - calKeep)
 		if c.addr != addr {
 			c.events = nil
 		}

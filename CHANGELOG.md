@@ -1,6 +1,32 @@
 # Changelog
 
-## 0.98.1
+## 0.99.0
+
+### 🧾 Import charging prices from a spreadsheet
+- **Charging, Import a log** (admins): download a sheet of the charges CarTrak recorded for the days you pick, type what each one cost, and upload it. You see what would change before anything is saved. A rate per kWh is used where the price is blank, and a price already entered is kept unless you choose to replace it.
+- A sheet of your own works too, with Date, Arrival time and Price paid ($) columns. Charges CarTrak did not record are listed and skipped.
+
+### 🚗 Drives are recorded more completely
+- Drives from a car that reports the new odometer only once it is off are recorded. Drives are no longer cut in two at a light, and the first miles are not counted twice or dropped.
+- The energy of the first miles of a drive noticed late is now counted, so average distance per kWh goes **down** to the true figure, by 15% or so for some cars. Old trips' energy is corrected once by itself; distances and times are not.
+- Home offers **Fix a day** once, to bring back missing drives from the stored readings, up to 31 days at a time.
+
+### 💵 Cost per mile
+- **Trips** totals follow the kind and dates you pick, with **Work cost per mile** and the like.
+- One price per kWh everywhere, with what is lost while charging included, so a trip page and the Day view read about 10% higher than before.
+
+### 🔔 Fewer false alerts
+- **Left open** and **Car left unlocked** go by the age of the door and lock report itself. A car that does not report closing and locking is no longer alerted about, and Home and Live say how old an "Unlocked" or "Open" is.
+- No bump alert for readings taken while driving or unplugging. **Low 12 V** and **Car stopped reporting** come once per report or silence, weather warnings once a day per kind, and a warm-up on the charger is not "Charging complete".
+- **Trip ended** is also sent for drives only known once they are over.
+
+### 🔧 More fixes
+- Charging times are shown in the zone where the car was plugged in, and Day trips works in the evening.
+- After signing in, the page you asked for opens. An expired sign-in is shown instead of old numbers, and an update or a busy database no longer signs phones out.
+- A failed save says so, the offline message is plain, searched addresses are not kept on the device, and one failing background job no longer stops the app.
+- Home's cards stay in place while they refresh. Weather forecasts are kept a quarter of an hour, and some pages are faster.
+- Live and the fuel planner show the car's fuel range, and the tank never reads above 100%.
+- A network failure is retried sooner, and passwords are 10 to 72 characters, said plainly.
 
 ### 🔎 Plan a trip: company names find their address again
 - A company name typed in the trip planner or the place search now asks Google Places first, when its key is saved, and then OpenStreetMap, which lists few small businesses. A list of places no longer waits for a lookup that is not working once for every line.

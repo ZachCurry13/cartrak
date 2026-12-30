@@ -31,6 +31,23 @@ export function placesLine(t) {
   return p.around ? `Around ${p.to} · ` : p.from || p.to ? `${p.from || '…'} → ${p.to || '…'} · ` : '';
 }
 
+// The cards that ask for their own data. Each keeps its place and its last content until the new one is here: they used to be empty for a
+// moment at every refresh, so the page jumped under the finger twice a minute. A card somebody is using is left alone.
+export function cardSlots() {
+  const slots = {};
+  return (key, cardP, waiting = null) => {
+    const el = slots[key] = slots[key] || h('div', {}, waiting);
+    cardP.then((c) => { if (!el.contains(document.activeElement)) el.replaceChildren(...[c].flat(2).filter(Boolean)); }).catch(() => null);
+    return el;
+  };
+}
+
+// Puts the cards on the page and leaves the ones already there where they are: moving them would close a list that is open.
+export function placeCards(box, cards) {
+  for (const c of [...box.children]) if (!cards.includes(c)) c.remove();
+  cards.forEach((c, i) => { if (box.children[i] !== c) box.insertBefore(c, box.children[i] || null); });
+}
+
 export function card(title, ...kids) { return h('section', { class: 'card' }, h('h2', {}, title), ...kids); }
 
 export function wrappedTeaser() {

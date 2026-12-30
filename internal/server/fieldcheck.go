@@ -41,8 +41,9 @@ func (s *Server) fieldCheckPut(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "bad request")
 		return
 	}
-	_ = s.S.SetKV(kvFieldCheck, string(in.State))
-	ok(w, "saved")
+	if saved(w, s.S.SetKV(kvFieldCheck, string(in.State))) {
+		ok(w, "saved")
+	}
 }
 
 type fieldAnswer struct {

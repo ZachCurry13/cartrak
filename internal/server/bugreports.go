@@ -134,11 +134,11 @@ func (s *Server) keepReports(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "keep reports for 0 (until cleared), 30, 60 or 90 days; clear a fixed one at once (0), after 1 day or after 7")
 		return
 	}
-	if in.Days != nil {
-		_ = s.S.SetKV(reportKeepKey, strconv.Itoa(*in.Days))
+	if in.Days != nil && !saved(w, s.S.SetKV(reportKeepKey, strconv.Itoa(*in.Days))) {
+		return
 	}
-	if in.FixedDays != nil {
-		_ = s.S.SetKV(fixedKeepKey, strconv.Itoa(*in.FixedDays))
+	if in.FixedDays != nil && !saved(w, s.S.SetKV(fixedKeepKey, strconv.Itoa(*in.FixedDays))) {
+		return
 	}
 	s.pruneReports()
 	keep, _ := strconv.Atoi(s.S.GetKV(reportKeepKey))

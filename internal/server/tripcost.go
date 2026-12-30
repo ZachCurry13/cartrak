@@ -26,13 +26,14 @@ func (s *Server) learnedPrices() chargePrices {
 	if err != nil {
 		return chargePrices{}
 	}
+	chargers := s.knownChargers()
 	for _, c := range ss {
 		if c.Open || c.Remote || c.Cost == nil || c.AddedKwh == nil || *c.AddedKwh < 1 || c.Where == "home" {
 			continue
 		}
 		add := func(a *acc) { a.cost, a.kwh, a.n = a.cost+*c.Cost, a.kwh+*c.AddedKwh, a.n+1 }
 		add(&public)
-		switch name := s.chargerAt(c.Lat, c.Lon); {
+		switch name := chargerName(chargers, c.Lat, c.Lon); {
 		case strings.HasPrefix(name, "Supercharger:"):
 			add(&tesla)
 		case strings.HasPrefix(name, "Electrify America:"):

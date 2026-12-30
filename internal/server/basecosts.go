@@ -19,38 +19,17 @@ type tripSoFar struct {
 	CostPerKm *float64 `json:"costPerKm"`
 }
 
-// stretchPrice is what a kWh cost during a stretch, from its priced sessions; otherwise the usual average price.
-func (s *Server) stretchPrice(st store.TimeOff) *float64 {
-	loc := s.defaultLoc()
-	a, e1 := time.ParseInLocation("2006-01-02", st.From, loc)
-	b, e2 := time.ParseInLocation("2006-01-02", st.To, loc)
-	if e1 == nil && e2 == nil {
-		var cost, kwh float64
-		if ss, _, err := s.chargeSessionsEff(0); err == nil {
-			for _, c := range ss {
-				if c.Open || c.Cost == nil || c.WallKwh == nil || c.StartTS < a.Unix() || c.StartTS >= b.AddDate(0, 0, 1).Unix() {
-					continue
-				}
-				cost += *c.Cost
-				kwh += *c.WallKwh
-			}
-		}
-		if kwh > 0 {
-			p := cost / kwh
-			return &p
-		}
-	}
-	return s.avgPricePerKwh()
-}
-
 // dayCosts sets the day's cost per distance from the energy its driving used at what a kWh cost (a charge that fills the battery
 // for several days is not billed to one), and on a trip away returns the whole trip so far worked out the same way.
 func (s *Server) dayCosts(sum *daySummary, day time.Time, used, usedKm float64, bases *baseFinder) *tripSoFar {
-	key := day.Format("2006-01-02")
+	key, loc := day.Format("2006-01-02"), s.defaultLoc()
 	st := s.S.StretchOn(key)
-	price := s.avgPricePerKwh()
+	price := s.kwhPrice(time.Now().Unix())
+	var from, to time.Time
 	if st != nil {
-		price = s.stretchPrice(*st)
+		from, _ = time.ParseInLocation("2006-01-02", st.From, loc)
+		to, _ = time.ParseInLocation("2006-01-02", st.To, loc)
+		price = s.kwhPriceIn(from.Unix(), to.AddDate(0, 0, 1).Unix())
 	}
 	sum.CostPerKm = 0
 	if price != nil && usedKm > 0 {
@@ -60,9 +39,6 @@ func (s *Server) dayCosts(sum *daySummary, day time.Time, used, usedKm float64, 
 	if st == nil || b == nil { // only a trip away, not a mode spent at home
 		return nil
 	}
-	loc := s.defaultLoc()
-	from, _ := time.ParseInLocation("2006-01-02", st.From, loc)
-	to, _ := time.ParseInLocation("2006-01-02", st.To, loc)
 	end := min(to.AddDate(0, 0, 1).Unix(), time.Now().Unix())
 	ts, _ := s.S.ListTrips(store.TripFilter{From: from.Unix(), To: end, All: true})
 	capacity := s.capacityKwh()

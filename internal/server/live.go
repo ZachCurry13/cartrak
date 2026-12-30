@@ -27,6 +27,7 @@ type summary struct {
 	Lon         *float64 `json:"lon"`
 	Locked      *bool    `json:"locked"`
 	FuelPct     *float64 `json:"fuelPct"`
+	FuelRangeKm *float64 `json:"fuelRangeKm"`
 	OilLifePct  *float64 `json:"oilLifePct"`
 	EnergyKwh   *float64 `json:"energyKwh"`   // energy left in the traction battery
 	CapacityKwh *float64 `json:"capacityKwh"` // its estimated capacity
@@ -45,6 +46,7 @@ type summary struct {
 	// Both are nil when no remote start is running. The page counts down from them.
 	RemoteStartSec *float64 `json:"remoteStartSec"`
 	RemoteStartTS  *int64   `json:"remoteStartTs"`
+	DoorsTS        int64    `json:"doorsTs"` // when the car reported its doors and locks, which is often hours before the reading (0 when unknown)
 }
 
 func summarize(x *store.Sample) *summary {
@@ -56,7 +58,13 @@ func summarize(x *store.Sample) *summary {
 	sum := &summary{BatteryTempC: ford.Number(extra, "xevBatteryTemperature"), PackVolts: x.HVVolts, Battery12V: x.Battery12V,
 		MotorVolts: ford.Number(extra, "xevTractionMotorVoltage"), MotorAmps: ford.Number(extra, "xevTractionMotorCurrent"), MotorTempC: motorTemp(extra), PackAmps: ford.Number(extra, "xevBatteryIoCurrent"), CoolantC: ford.Number(extra, "engineCoolantTemp"), TimeToFullMin: ford.Number(extra, "xevBatteryTimeToFullCharge"), ChargerKwh: ford.Number(extra, "xevBatteryChargerEnergyOutput"), TS: x.TS, SoCPct: x.SoCPct, RangeKm: x.RangeKm, SpeedKph: x.SpeedKph, Ignition: x.Ignition,
 		ChargeState: x.ChargeState, Plug: x.Plug, ChargeKw: x.ChargeKw, OutsideC: x.OutsideC,
-		OdometerKm: x.OdometerKm, Lat: x.Lat, Lon: x.Lon, Locked: x.Locked, FuelPct: x.FuelPct, OilLifePct: x.OilLifePct, EnergyKwh: x.EnergyKwh, CapacityKwh: x.CapacityKwh}
+		OdometerKm: x.OdometerKm, Lat: x.Lat, Lon: x.Lon, Locked: x.Locked, FuelPct: x.FuelPct, FuelRangeKm: ford.Number(extra, "fuelRange"), OilLifePct: x.OilLifePct, EnergyKwh: x.EnergyKwh, CapacityKwh: x.CapacityKwh}
+	if full := 100.0; x.FuelPct != nil && *x.FuelPct > full { // a gauge can read a little over right after filling
+		sum.FuelPct = &full
+	}
+	if t, err := time.Parse(time.RFC3339, max(ford.ListReported(extra, "doorStatus"), ford.ListReported(extra, "doorLockStatus"))); err == nil {
+		sum.DoorsTS = t.Unix()
+	}
 	if left := ford.Number(extra, "remoteStartCountdownTimer"); left != nil && *left > 0 {
 		at := x.TS
 		if t, err := time.Parse(time.RFC3339, ford.Text(extra, "remoteStartCountdownTimer.updateTime")); err == nil && t.Unix() <= x.TS+120 {

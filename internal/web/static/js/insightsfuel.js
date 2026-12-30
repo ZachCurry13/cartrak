@@ -1,10 +1,11 @@
-import { h, isMetric } from './ui.js';
+import { h } from './ui.js';
 import { api } from './api.js';
 import { lineChart } from './chart.js';
 import { stackBars } from './charts2.js';
 import { windowPicker } from './insightsmore.js';
 import { volText, priceText, economy, economyFromKmPerGal } from './fuelunits.js';
 import { money } from './format.js';
+import { perDistance } from './savingscard.js';
 
 // Fuel in Insights (#/analytics/fuel), for a gas or hybrid car: what it spent, how far a gallon went, by month.
 
@@ -28,7 +29,7 @@ export function fuel(body) {
         h('div', {}, h('b', {}, volText(t.galBought)), h('span', {}, 'bought')),
         h('div', {}, h('b', {}, t.avgPrice > 0 ? priceText(cur, t.avgPrice) : '—'), h('span', {}, 'average price')),
         h('div', {}, h('b', {}, t.kmPerGal > 0 ? economy(t.kmPerGal, 1) : '—'), h('span', {}, 'fuel economy'))),
-        t.costPerKm > 0 ? h('p', { class: 'muted', style: 'margin-top:8px' }, `About ${money(cur, t.costPerKm * (isMetric() ? 1 : 1.609344))} a ${isMetric() ? 'km' : 'mile'} in fuel.`) : null,
+        t.costPerKm > 0 ? h('p', { class: 'muted', style: 'margin-top:8px' }, `About ${perDistance(cur, t.costPerKm)} in fuel.`) : null,
         d.tankGal ? h('p', { class: 'muted' }, `Tank size: ${volText(d.tankGal)}, worked out from ${d.tankFills} fill-up${d.tankFills === 1 ? '' : 's'}.`) : null,
         h('p', {}, h('a', { href: '#/fuel' }, 'Fuel and fill-ups'))),
       months.some((m) => m.spent > 0) ? card('Spent by month', stackBars(months.map((m) => ({ label: monthShort(m.period), parts: [m.spent],

@@ -423,21 +423,29 @@ func TestASleepingCarsOldOpenDoorIsToldOnce(t *testing.T) {
 	}
 }
 
-func TestAnUnlockedAlertFromAnOldReportSaysWhen(t *testing.T) {
-	e, r, _ := setup(t)
-	old := func(s *ford.State) {
+// lockReport is a car that says it is unlocked, and when it reported its locks; the car itself is reporting other things all along.
+func lockReport(at time.Time) func(*ford.State) {
+	return func(s *ford.State) {
 		f := false
 		s.Locked = &f
 		s.Extra["telemetry.metrics.doorLockStatus[0].value"] = "UNLOCKED"
 		s.Extra["telemetry.metrics.doorLockStatus[0].vehicleDoor"] = "ALL_DOORS"
-		s.Extra["telemetry.metrics.doorLockStatus[0].updateTime"] = t0.Add(-48 * time.Hour).UTC().Format(time.RFC3339)
-		s.Extra["telemetry.metrics.speed.updateTime"] = time.Now().UTC().Format(time.RFC3339) // the car itself is reporting; only the lock report is old
+		s.Extra["telemetry.metrics.doorLockStatus[0].updateTime"] = at.UTC().Format(time.RFC3339)
+		s.Extra["telemetry.metrics.speed.updateTime"] = s.TS.UTC().Format(time.RFC3339)
 	}
+}
+
+func TestAnUnlockedAlertSaysWhenTheCarReportedItAndAnOldReportIsNoNews(t *testing.T) {
+	e, r, _ := setup(t)
 	for i := 0; i < 5; i++ {
-		e.Handle(reading(i*4, old))
+		e.Handle(reading(i*4, lockReport(t0.Add(-48*time.Hour))))
 	}
-	if r.kinds() != "unlocked" || !strings.Contains(r.got[0].Body, "days ago") {
-		t.Fatalf("says the report is old: %s %+v", r.kinds(), r.got)
+	if len(r.got) != 0 {
+		t.Fatalf("two days old, so it may have been locked since: %+v", r.got)
+	}
+	e.Handle(reading(20, lockReport(t0.Add(19*time.Minute))))
+	if r.kinds() != "unlocked" || !strings.Contains(r.got[0].Body, "It reported this ") {
+		t.Fatalf("says when: %s %+v", r.kinds(), r.got)
 	}
 }
 
@@ -516,14 +524,7 @@ func TestLeavingAPlaceIsAnnouncedFromTheOdometerWhenTheCarRepeatsItsOldPosition(
 
 func TestTheSameOldUnlockedReportIsNotAnnouncedAgainAfterARestart(t *testing.T) {
 	e, r, s := setup(t)
-	old := func(s *ford.State) {
-		f := false
-		s.Locked = &f
-		s.Extra["telemetry.metrics.doorLockStatus[0].value"] = "UNLOCKED"
-		s.Extra["telemetry.metrics.doorLockStatus[0].vehicleDoor"] = "ALL_DOORS"
-		s.Extra["telemetry.metrics.doorLockStatus[0].updateTime"] = t0.Add(-48 * time.Hour).UTC().Format(time.RFC3339)
-		s.Extra["telemetry.metrics.speed.updateTime"] = time.Now().UTC().Format(time.RFC3339) // the car itself is reporting; only the lock report is old
-	}
+	old := lockReport(t0.Add(12 * time.Minute))
 	for i := 0; i < 5; i++ {
 		e.Handle(reading(i*4, old))
 	}
@@ -543,7 +544,7 @@ func TestTheSameOldUnlockedReportIsNotAnnouncedAgainAfterARestart(t *testing.T) 
 	tr := true
 	e2.Handle(reading(330, func(s *ford.State) { s.Locked = &tr }))
 	for i := 0; i < 5; i++ {
-		e2.Handle(reading(340+i*4, old))
+		e2.Handle(reading(340+i*4, lockReport(t0.Add(352*time.Minute))))
 	}
 	if r2.kinds() != "unlocked" {
 		t.Fatalf("locked in between, so the next one is announced: %s", r2.kinds())

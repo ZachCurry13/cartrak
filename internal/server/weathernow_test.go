@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -70,6 +71,36 @@ func TestHomeWeatherShowsTheNextHoursAndAColdNightComing(t *testing.T) {
 	}
 	if out.Cold == nil || out.Cold.LowC != -9 || out.Cold.TirePsi < 2.3 || out.Cold.TirePsi > 2.4 {
 		t.Fatalf("a drop of 13 C is about 2.3 psi, got %+v", out.Cold)
+	}
+}
+
+func TestTheForecastIsKeptAndARequestThatWasGivenUpIsNot(t *testing.T) {
+	_, srv := healthServer(t, fakeProv{}, false, false)
+	asked, real := 0, fakeWeather(t)
+	wx := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked++
+		real.Config.Handler.ServeHTTP(w, r)
+	}))
+	defer wx.Close()
+	srv.Weather = &weather.Client{ForecastURL: wx.URL, ArchiveURL: wx.URL}
+	for range 3 { // Home asks every half minute
+		if _, found := srv.newForecast(context.Background()).look(45, -93, time.Now().Unix()); !found {
+			t.Fatal("no forecast")
+		}
+	}
+	if asked != 1 {
+		t.Fatalf("asked %d times", asked)
+	}
+	warnings := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{"features":[]}`)) }))
+	defer warnings.Close()
+	srv.NWSURL = warnings.URL
+	left, leave := context.WithCancel(context.Background())
+	leave()
+	if _, err := srv.alertsAt(left, 45, -93); err == nil {
+		t.Fatal("the page was left before there was an answer")
+	}
+	if _, err := srv.alertsAt(context.Background(), 45, -93); err != nil {
+		t.Fatalf("the next page asks for itself: %v", err)
 	}
 }
 

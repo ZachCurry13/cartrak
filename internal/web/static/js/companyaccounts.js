@@ -23,7 +23,7 @@ export function accountList() {
         try {
           const r = await api(`/api/named-places/search?q=${encodeURIComponent(q.value.trim())}`);
           found.replaceChildren(...(r.length ? r.map((m) => h('button', { class: 'sec', type: 'button', style: 'display:block;width:100%;text-align:left;margin:4px 0;white-space:normal', onclick: async () => {
-            await api('/api/company-list/remember', { method: 'POST', body: { ref: a.ref, name: a.name, address: m.address || '', lat: m.lat, lon: m.lon } }).catch(() => {});
+            try { await api('/api/company-list/remember', { method: 'POST', body: { ref: a.ref, name: a.name, address: m.address || '', lat: m.lat, lon: m.lon } }); } catch (e) { found.replaceChildren(h('p', { class: 'muted' }, e.message)); return; }
             load();
           } }, h('b', {}, m.name), h('div', { class: 'muted' }, matchDetail(m)))) : [h('p', { class: 'muted' }, 'Nothing found. Try the town or the address.')]));
         } catch (e) { found.replaceChildren(h('p', { class: 'muted' }, e.message)); }

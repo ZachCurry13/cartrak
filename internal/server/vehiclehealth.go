@@ -87,8 +87,9 @@ func unixOrZero(t time.Time) int64 {
 // long (default 90, at most 365); DELETE resumes them. Admin only.
 func (s *Server) testedBattery(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodDelete {
-		_ = s.S.SetKV(store.KV12VTested, "")
-		ok(w, map[string]any{"until": 0})
+		if saved(w, s.S.SetKV(store.KV12VTested, "")) {
+			ok(w, map[string]any{"until": 0})
+		}
 		return
 	}
 	var in struct {
@@ -102,6 +103,7 @@ func (s *Server) testedBattery(w http.ResponseWriter, r *http.Request) {
 		in.Days = 365
 	}
 	until := time.Now().AddDate(0, 0, in.Days).Unix()
-	_ = s.S.SetKV(store.KV12VTested, strconv.FormatInt(until, 10))
-	ok(w, map[string]any{"until": until})
+	if saved(w, s.S.SetKV(store.KV12VTested, strconv.FormatInt(until, 10))) {
+		ok(w, map[string]any{"until": until})
+	}
 }

@@ -64,7 +64,7 @@ Press **Install**. The first start downloads the image.
 
 ## 3. First run
 1. Open the app (the **Web UI** button, or `http://<your TrueNAS address>:31000`).
-2. Create the admin account (10+ character password).
+2. Create the admin account (password of 10 to 72 characters).
 3. The **Getting started** page appears. Set up a [separate FordPass account](ford-setup.md#recommended-use-a-separate-ford-account-for-cartrak) first, as recommended.
 
 ## 4. Remote access (Cloudflare tunnel)

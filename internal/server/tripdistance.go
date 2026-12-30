@@ -69,7 +69,7 @@ func (s *Server) setTripDistance(w http.ResponseWriter, r *http.Request) {
 			fail(w, 409, "this trip has no odometer readings to go back to")
 			return
 		}
-		km = *t.EndOdo - *t.StartOdo
+		km = s.odoKm(*t.StartOdo, *t.EndOdo)
 	case in.Use == "road" || in.Use == "direct":
 		if !s.routeLookupOn() {
 			fail(w, 409, "switch on the road estimate in More, Settings first")

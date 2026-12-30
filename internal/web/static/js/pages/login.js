@@ -14,7 +14,7 @@ export function loginPage(needsSetup, done) {
     } catch (e) { err.textContent = e.message; }
   } },
   h('h2', {}, needsSetup ? 'Create the admin account' : 'Sign in'),
-  needsSetup && h('p', { class: 'muted' }, 'First run: choose a name and a password of 10+ characters.'),
+  needsSetup && h('p', { class: 'muted' }, 'First run: choose a name and a password of 10 to 72 characters.'),
   h('label', { for: 'u' }, 'Name'), name,
   h('label', { for: 'p' }, 'Password'), pass,
   h('p', {}, h('button', { type: 'submit', style: 'width:100%' }, needsSetup ? 'Create account' : 'Sign in')),

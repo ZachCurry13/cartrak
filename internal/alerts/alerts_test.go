@@ -66,6 +66,34 @@ func TestPlugAndChargeAlertsFollowChangesNotState(t *testing.T) {
 	}
 }
 
+// Plugged in overnight, the car starts and stops charging by itself to keep warm: only the charge that filled the battery is announced.
+func TestAWarmUpFromTheChargerIsNotAFinishedCharge(t *testing.T) {
+	e, r, s := setup(t)
+	session := func(min int, from, to float64) {
+		at := func(m int, soc float64, state string) *ford.State {
+			return reading(m, func(st *ford.State) { st.SoCPct, st.Plug, st.ChargeState = &soc, "CONNECTED", state })
+		}
+		e.Handle(at(min, from, "IN_PROGRESS"))
+		c := &store.Charge{StartTS: t0.Add(time.Duration(min) * time.Minute).Unix(), StartSoC: &from, PeakKw: 7}
+		if err := s.CreateCharge(c); err != nil {
+			t.Fatal(err)
+		}
+		end := c.StartTS + 1200
+		c.EndTS, c.EndSoC, c.Open = &end, &to, false
+		if err := s.UpdateCharge(c); err != nil {
+			t.Fatal(err)
+		}
+		e.Handle(at(min+20, to, "COMPLETED"))
+	}
+	e.Handle(reading(0, func(st *ford.State) { st.Plug = "CONNECTED" }))
+	session(10, 60, 90)
+	session(240, 90, 90)
+	session(480, 90, 90.4)
+	if r.kinds() != "charge_complete" {
+		t.Fatalf("one charge, two warm-ups: %s", r.kinds())
+	}
+}
+
 func TestUnpluggingMidChargeIsNotChargingComplete(t *testing.T) {
 	e, r, _ := setup(t)
 	e.Handle(reading(0, func(s *ford.State) { s.Plug, s.ChargeState = "CONNECTED", "CHARGING" }))
@@ -159,6 +187,42 @@ func TestUnlockedAlertWaitsTenMinutesAndFiresOnce(t *testing.T) {
 	e2.Handle(reading(30, func(s *ford.State) { s.Locked, s.Ignition = &f, "ON" }))
 	if len(r2.got) != 0 {
 		t.Fatalf("an unlocked car that is being driven is fine: %s", r2.kinds())
+	}
+}
+
+// A hybrid that keeps the same odometer until it is switched off: the drive has no length while it is open. And a drive that fits
+// between two readings is recorded finished.
+func TestADriveOnlyKnownOnceItIsOverIsAnnouncedAsEnded(t *testing.T) {
+	e, r, s := setup(t)
+	finish := func(tr *store.Trip, min int, km float64) {
+		end := t0.Add(time.Duration(min) * time.Minute).Unix()
+		tr.EndTS, tr.DistanceKm, tr.Open = &end, km, false
+		if err := s.UpdateTrip(tr); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add := func(min int) *store.Trip {
+		tr := &store.Trip{StartTS: t0.Add(time.Duration(min) * time.Minute).Unix(), Category: "personal", CategorySource: "default"}
+		if err := s.CreateTrip(tr); err != nil {
+			t.Fatal(err)
+		}
+		return tr
+	}
+	finish(add(-60), -30, 5) // over before CarTrak started: no news
+	e.Handle(reading(0, nil))
+	tr := add(1)
+	e.Handle(reading(2, nil))
+	if len(r.got) != 0 {
+		t.Fatalf("nothing to say yet: %s", r.kinds())
+	}
+	finish(tr, 20, 12)
+	e.Handle(reading(21, nil))
+	e.Handle(reading(25, nil))
+	finish(add(30), 38, 6)
+	e.Handle(reading(40, nil))
+	e.Handle(reading(50, nil))
+	if r.kinds() != "trip_end,trip_end" {
+		t.Fatalf("each once: %s", r.kinds())
 	}
 }
 

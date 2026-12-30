@@ -58,16 +58,19 @@ func (s *Server) refreshReasons(days int) <-chan struct{} {
 	}
 	done := make(chan struct{})
 	c.reasonsBusy = done
-	go func() {
-		fresh, err := s.computeReasons(days)
-		c.reasonsMu.Lock()
-		c.reasonsBusy = nil
-		if err == nil {
-			c.reasonsOut, c.reasonsDays, c.reasonsAt = fresh, days, time.Now()
-		}
-		c.reasonsMu.Unlock()
-		close(done)
-	}()
+	go shielded("efficiency reasons", func() {
+		var fresh map[string]any
+		defer func() {
+			c.reasonsMu.Lock()
+			c.reasonsBusy = nil
+			if fresh != nil {
+				c.reasonsOut, c.reasonsDays, c.reasonsAt = fresh, days, time.Now()
+			}
+			c.reasonsMu.Unlock()
+			close(done)
+		}()
+		fresh, _ = s.computeReasons(days)
+	})
 	return done
 }
 

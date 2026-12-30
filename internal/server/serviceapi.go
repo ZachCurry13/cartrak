@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -65,8 +66,11 @@ func (s *Server) serviceHistory(w http.ResponseWriter, r *http.Request) {
 }
 
 // applyDue resets the reminders matching what was done, and creates or changes the ones given a "due again in".
-func (s *Server) applyDue(items []string, due []dueIn, odo *float64, at int64) {
-	ms, _ := s.S.ListMaintenance()
+func (s *Server) applyDue(items []string, due []dueIn, odo *float64, at int64) error {
+	ms, err := s.S.ListMaintenance()
+	if err != nil {
+		return err
+	}
 	find := func(name string) *store.Maintenance {
 		for _, m := range ms {
 			if strings.EqualFold(strings.TrimSpace(m.Name), strings.TrimSpace(name)) {
@@ -90,20 +94,21 @@ func (s *Server) applyDue(items []string, due []dueIn, odo *float64, at int64) {
 			m.EveryKm, m.EveryDays = d.EveryKm, d.EveryDays
 		}
 		markDone(m, odo, at)
-		_ = s.S.SaveMaintenance(m)
+		err = errors.Join(err, s.S.SaveMaintenance(m))
 	}
 	for _, it := range items {
 		if m := find(it); m != nil && !given[strings.ToLower(it)] {
 			markDone(m, odo, at)
-			_ = s.S.SaveMaintenance(m)
+			err = errors.Join(err, s.S.SaveMaintenance(m))
 		}
 		if strings.EqualFold(strings.TrimSpace(it), "New tires") { // new tires start the rotation count over too
 			if m := find("Tire rotation"); m != nil && !given["tire rotation"] {
 				markDone(m, odo, at)
-				_ = s.S.SaveMaintenance(m)
+				err = errors.Join(err, s.S.SaveMaintenance(m))
 			}
 		}
 	}
+	return err
 }
 
 // answerVisit says what happened on a visit CarTrak found: logged with what was done, or dismissed. PATCH /api/service/{id}
@@ -133,7 +138,9 @@ func (s *Server) answerVisit(w http.ResponseWriter, r *http.Request) {
 		if in.OdoKm != nil {
 			v.OdoKm = in.OdoKm
 		}
-		s.applyDue(in.Items, in.Due, v.OdoKm, v.End)
+		if !saved(w, s.applyDue(in.Items, in.Due, v.OdoKm, v.End)) {
+			return
+		}
 	}
 	if err := s.S.SaveVisit(v); err != nil {
 		fail(w, 500, "db error")
@@ -172,7 +179,9 @@ func (s *Server) logVisit(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "db error")
 		return
 	}
-	s.applyDue(in.Items, in.Due, odo, at)
+	if !saved(w, s.applyDue(in.Items, in.Due, odo, at)) {
+		return
+	}
 	ok(w, v)
 }
 

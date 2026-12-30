@@ -71,29 +71,6 @@ func doorName(door, side string) string {
 	return d + " door"
 }
 
-// openStamp is when Ford says the car last reported its doors ("" when unknown). A parked car stops reporting, so a door shown
-// open can be the last thing the car said before it went to sleep.
-func openStamp(f map[string]any) string {
-	latest := ""
-	for _, it := range ford.ListItems(f, "doorStatus") {
-		if at, _ := it["updatetime"].(string); at > latest { // RFC 3339 times sort as text
-			latest = at
-		}
-	}
-	return latest
-}
-
-// lockStamp is when Ford says the car last reported its locks ("" when unknown).
-func lockStamp(f map[string]any) string {
-	latest := ""
-	for _, it := range ford.ListItems(f, "doorLockStatus") {
-		if at, _ := it["updatetime"].(string); at > latest {
-			latest = at
-		}
-	}
-	return latest
-}
-
 // reportedWhen says when the car last reported: a clock time when that was within the last two hours, otherwise how long ago
 // ("at 3:04 pm", "15 hours ago", "3 days ago"). A parked car stops reporting, so an old report is easier to judge as an age.
 func (e *Engine) reportedWhen(stamp string) string {
@@ -114,12 +91,13 @@ func (e *Engine) reportedWhen(stamp string) string {
 // leftOpen warns once when the car is parked with a door, the tailgate, the hood or a window open for ten minutes.
 func (e *Engine) leftOpen(st *ford.State) {
 	things := openThings(st.Extra)
+	stamp := ford.ListReported(st.Extra, "doorStatus")
 	if len(things) == 0 || st.Driving() {
 		e.openFrom, e.openSent, e.openHeld = time.Time{}, false, false
 		if len(things) == 0 && len(ford.ListItems(st.Extra, "doorStatus")) > 0 {
 			// a report of everything closed that is newer than the one alerted about: the next opening is news
 			if _, rest, ok := strings.Cut(e.S.GetKV(kvOpen), "|"); ok {
-				if _, was, _ := strings.Cut(rest, "|"); was == "" || openStamp(st.Extra) == "" || openStamp(st.Extra) > was {
+				if _, was, _ := strings.Cut(rest, "|"); was == "" || stamp == "" || stamp > was {
 					_ = e.S.SetKV(kvOpen, "")
 				}
 			}
@@ -129,10 +107,9 @@ func (e *Engine) leftOpen(st *ford.State) {
 	if e.openFrom.IsZero() {
 		e.openFrom = st.TS
 	}
-	stamp := openStamp(st.Extra)
 	key := strings.Join(things, ",")
 	if !e.openSent && st.TS.Sub(e.openFrom) >= openAfter {
-		if e.carAsleep(st, e.openFrom, "left open", &e.openHeld) {
+		if e.oldReport(st, stamp, e.openFrom, "left open", &e.openHeld) {
 			return
 		}
 		e.openSent = true

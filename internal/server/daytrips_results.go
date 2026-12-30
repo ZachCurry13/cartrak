@@ -81,7 +81,7 @@ func (s *Server) dayTripResults(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		day, _ := time.ParseInLocation("2006-01-02", p.Date, loc)
-		ts, err := s.S.ListTrips(store.TripFilter{From: day.Unix(), To: day.Add(24 * time.Hour).Unix(), All: true})
+		ts, err := s.S.ListTrips(store.TripFilter{From: day.Unix(), To: day.AddDate(0, 0, 1).Unix(), All: true})
 		if err != nil {
 			continue
 		}

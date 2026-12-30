@@ -20,8 +20,8 @@ async function band(days) {
 export function bandRow() {
   const row = h('p', { style: 'margin:10px 0 0' });
   row.hidden = true;
-  band(30).then((b) => {
-    if (b.bandKm == null) return;
+  const show = (b) => {
+    if (!b || b.bandKm == null) return;
     row.replaceChildren(h('span', { class: 'muted' }, `${b.low} to ${b.high}%: `), h('b', {}, dist(b.bandKm, 0)),
       h('span', { class: 'muted' }, b.source === 'trips' ? ` from your last ${b.days} days of driving` : " from the car's own range figure"));
     // The same stretch of battery in today's weather, when that is noticeably different.
@@ -29,7 +29,9 @@ export function bandRow() {
       row.append(h('span', { class: 'muted', style: 'display:block' }, `At today's ${temp(b.outsideC)}: about `, h('b', {}, dist(b.nowBand.bandKm, 0))));
     }
     row.hidden = false;
-  }).catch(() => { /* offline or no data: the line stays hidden */ });
+  };
+  show(cache.data); // the last answer while a new one is fetched, so the page does not jump
+  band(30).then(show).catch(() => { /* offline or no data: the line stays as it is */ });
   return row;
 }
 

@@ -143,7 +143,7 @@ func (s *Server) addMissedTrip(w http.ResponseWriter, r *http.Request) {
 		loc = tzlookup.Location(*in.StartLat, *in.StartLon, loc)
 	}
 	t := &store.Trip{StartTS: in.StartTS, EndTS: &in.EndTS, StartLat: in.StartLat, StartLon: in.StartLon, EndLat: in.EndLat, EndLon: in.EndLon,
-		StartOdo: &in.StartOdo, EndOdo: &in.EndOdo, DistanceKm: in.EndOdo - in.StartOdo, Category: in.Category,
+		StartOdo: &in.StartOdo, EndOdo: &in.EndOdo, DistanceKm: s.odoKm(in.StartOdo, in.EndOdo), Category: in.Category,
 		Notes: "Added from the mileage check", TZ: loc.String()}
 	if line, err := s.S.Timeline(in.StartTS, in.EndTS, 0); err == nil && len(line) > 0 {
 		t.StartSoC, t.EndSoC = line[0].SoC, line[len(line)-1].SoC
@@ -182,9 +182,18 @@ func (s *Server) extendTrip(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, fmt.Sprintf("that does not extend the %s of the trip", in.Edge))
 		return
 	}
-	if err := s.S.SetTripOdometer(id, a, b, b-a); err != nil {
+	km := s.odoKm(a, b)
+	if err := s.S.SetTripOdometer(id, a, b, km); err != nil {
 		fail(w, 500, "db error")
 		return
 	}
-	ok(w, map[string]any{"distanceKm": b - a})
+	ok(w, map[string]any{"distanceKm": km})
+}
+
+// odoKm is the distance between two odometer readings, with the owner's odometer correction, as the trip detector counts it.
+func (s *Server) odoKm(from, to float64) float64 {
+	if s.Cfg == nil {
+		return to - from
+	}
+	return (to - from) * s.Cfg.OdometerFactor()
 }

@@ -7,83 +7,125 @@ import (
 	"github.com/ZachCurry13/cartrak/internal/store"
 )
 
-// lateKmh is the average speed assumed to place a drive nobody saw inside the silence it happened in.
-const lateKmh = 40.0
+// A parked car is asked about every ten minutes, so a drive is often noticed when it is well under way, or only once it is over.
+// Some cars also send speed 0 and an odometer that stands still for a whole drive, and the new odometer only with the ignition
+// off. Such a drive is counted from the reading before it: its miles, its battery level and its energy all come from that one
+// reading, so they belong together.
 
-// A parked car is asked about every ten minutes, so a short hop between two customers can start and end between two readings,
-// with the car never reported moving. The odometer still shows it: the first reading afterwards is further on than the highest
-// one before it. That is a drive, and it is recorded as one, ending at the reading that revealed it.
+const (
+	lateKmh     = 40.0  // the average speed assumed to place the start of a drive that was noticed late
+	fastestKmh  = 200.0 // an odometer that went up faster than this is a wrong reading, not a drive
+	oneDriveSec = 3600  // after a longer silence the car may have been driven more than once
+)
 
-// missedRise is how far the odometer has gone since the highest reading before this one, when that is a drive worth recording: at
-// least a kilometer, at a speed a car can do in the time that passed. Otherwise 0.
-func (d *Detector) missedRise(st *ford.State) float64 {
-	if st.OdometerKm == nil || d.maxOdo == nil || d.lastReading == 0 {
-		return 0
-	}
-	rise, gap := *st.OdometerKm-*d.maxOdo, float64(st.TS.Unix()-d.lastReading)
-	if rise < 1 || gap <= 0 || rise/(gap/3600) > 200 {
-		return 0
-	}
-	return rise
+// mark is what the readings up to one moment said: the highest odometer, the battery level and the energy in it, and the last position.
+type mark struct {
+	ts                      int64
+	odo, soc, kwh, lat, lon *float64
 }
 
-// lateTrip starts the trip for a drive that was only seen at its end. It begins as late as the distance allows (at lateKmh), but
-// never before the reading it follows; the caller finishes and closes it with the reading in hand.
-func (d *Detector) lateTrip(st *ford.State, rise float64) (*store.Trip, error) {
-	now := st.TS.Unix()
-	start := now - int64(rise/lateKmh*3600)
-	if start < d.lastReading {
-		start = d.lastReading
-	}
-	t := &store.Trip{StartTS: start, StartOdo: d.maxOdo, StartSoC: d.lastSoC, StartKwh: d.lastKwh}
-	t.StartLat, t.StartLon = d.S.LastPositionBefore(start)
-	loc := d.zone(t.StartLat, t.StartLon)
-	t.TZ = loc.String()
-	var rid *int64
-	t.Category, rid, t.CategorySource = d.classify(start, t.StartLat, t.StartLon, loc)
-	t.RuleID = rid
-	d.S.LogDecision("trip_late", fmt.Sprintf("the car was first seen %.1f km further on than the highest reading before it, %d min earlier, and no reading showed it moving: a drive between the two was recorded", rise, (now-d.lastReading)/60))
-	return t, d.S.CreateTrip(t)
-}
+// drivable says a car can come that far in that time.
+func drivable(km float64, sec int64) bool { return sec > 0 && km/(float64(sec)/3600) <= fastestKmh }
 
-// leadOdo is the odometer a trip starts from. A parked car is asked about every ten minutes, so the first reading that shows it
-// moving can come after the first stretch of the drive; the odometer at the reading before it is where the drive began. It is
-// used when the rise is a short, believable one, and the car's own reading otherwise.
-func (d *Detector) leadOdo(st *ford.State) *float64 {
-	if st.OdometerKm == nil || d.maxOdo == nil || d.lastReading == 0 {
-		return st.OdometerKm
-	}
-	rise, gap := *st.OdometerKm-*d.maxOdo, float64(st.TS.Unix()-d.lastReading)
-	if rise <= 0 || rise > 10 || gap <= 0 || rise/(gap/3600) > 150 {
-		return st.OdometerKm
-	}
-	return d.maxOdo
-}
-
-// A car with the ignition on can keep sending speed 0 and an odometer that stands still, then a reading kilometers further on:
-// a hybrid drove 14 km that way with no speed ever reported, and only the drive after it was recorded. The rise is a drive, and
-// it began when the ignition went on.
-
-// noteIgnition keeps when the ignition went on and the odometer then (the highest before it).
-func (d *Detector) noteIgnition(st *ford.State) {
-	if !Driving(st) {
-		d.onAt, d.onOdo = 0, nil
-		return
-	}
-	if d.onAt == 0 {
-		d.onAt, d.onOdo = st.TS.Unix(), d.maxOdo
-		if d.onOdo == nil {
-			d.onOdo = st.OdometerKm
+// since is the reading a drive shown by st is counted from, and how far the car has come since then: the reading before st, or,
+// when it cannot have come that far in that time, the last one whose miles are all accounted for. 0 km when there is no such drive.
+func (d *Detector) since(st *ford.State) (mark, float64) {
+	for _, m := range []mark{d.last, d.counted} {
+		if m.odo == nil || st.OdometerKm == nil {
+			continue
+		}
+		if km := *st.OdometerKm - *m.odo; km > 0 && drivable(km, st.TS.Unix()-m.ts) {
+			return m, km
 		}
 	}
+	return d.last, 0
 }
 
-// odoRoseWhileOn says the odometer has gone at least a kilometer since the ignition went on, at a speed a car can do, on a
-// reading after the first one with the ignition on.
-func (d *Detector) odoRoseWhileOn(st *ford.State) bool {
-	if d.onAt == 0 || d.onOdo == nil || st.OdometerKm == nil || st.TS.Unix() <= d.onAt {
-		return false
+// begin records the trip for a drive that this reading shows, or returns nil. A drive shows as a speed, or as an odometer that
+// went up at least a kilometer with no reading that showed the car moving.
+func (d *Detector) begin(st *ford.State) (*store.Trip, error) {
+	now := st.TS.Unix()
+	seen := Driving(st) && moving(st) && d.leftTheSpot(st)
+	from, km := d.since(st)
+	if seen && km > 10 && now-from.ts > oneDriveSec {
+		km = 0 // the mileage check lists these miles, so they can be added as the trips they were
 	}
-	rise, gap := *st.OdometerKm-*d.onOdo, float64(st.TS.Unix()-d.onAt)
-	return rise >= 1 && rise/(gap/3600) <= 200
+	if !seen && km < 1 {
+		return nil, nil
+	}
+	t := &store.Trip{StartTS: now, StartLat: st.Lat, StartLon: st.Lon, StartOdo: st.OdometerKm, StartSoC: st.SoCPct, StartKwh: st.EnergyKwh}
+	if km > 0 {
+		t.StartTS, t.StartOdo = d.beganAt(now, km, from.ts), from.odo
+		t.StartSoC, t.StartKwh = most(from.soc, st.SoCPct), most(from.kwh, st.EnergyKwh)
+	}
+	if km > 0 || st.Lat == nil || st.Lon == nil { // it began where the car was parked, not where it was first seen
+		if t.StartLat, t.StartLon = from.lat, from.lon; from.lat == nil {
+			t.StartLat, t.StartLon = d.S.LastPositionBefore(now)
+		}
+	}
+	loc := d.zone(t.StartLat, t.StartLon)
+	t.TZ = loc.String()
+	t.Category, t.RuleID, t.CategorySource = d.classify(t.StartTS, t.StartLat, t.StartLon, loc)
+	if !seen {
+		d.S.LogDecision("trip_late", fmt.Sprintf("the odometer went %.1f km in %d min and no reading showed the car moving: a drive was recorded from it", km, (now-from.ts)/60))
+	}
+	if err := d.S.CreateTrip(t); err != nil {
+		return nil, err
+	}
+	t.EndLat, t.EndLon, t.EndOdo, t.EndSoC, t.EndKwh = t.StartLat, t.StartLon, t.StartOdo, t.StartSoC, t.StartKwh // as it was just stored
+	return t, nil
+}
+
+// beganAt places the start of a drive that had gone km when it was noticed: as late as that distance allows, but never before the
+// reading it is counted from. A car whose ignition was already on drove no earlier than that, when the time since then is enough.
+func (d *Detector) beganAt(now int64, km float64, from int64) int64 {
+	start := max(from, now-int64(km/lateKmh*3600))
+	if d.onAt > start && drivable(km, now-d.onAt) {
+		return d.onAt
+	}
+	return start
+}
+
+// most is the larger of two readings of the battery: what went in between them (a charge that went on, warming up on the cable) was
+// not used by the drive.
+func most(a, b *float64) *float64 {
+	if a == nil || b != nil && *b > *a {
+		return b
+	}
+	return a
+}
+
+// remember keeps what the next reading is compared with. counted says every mile up to this reading is accounted for: the car is
+// parked, or a trip holds them.
+func (d *Detector) remember(st *ford.State, counted bool) {
+	d.lastOdo = pick(st.OdometerKm, d.lastOdo)
+	m := mark{ts: st.TS.Unix(), odo: most(d.last.odo, st.OdometerKm), soc: st.SoCPct, kwh: st.EnergyKwh, lat: d.last.lat, lon: d.last.lon}
+	if st.Lat != nil && st.Lon != nil {
+		m.lat, m.lon = st.Lat, st.Lon
+	}
+	d.last = m
+	if counted || d.counted.odo == nil {
+		d.counted = m
+	}
+	d.lastKw, d.lastCharging = 0, charging(st)
+	if st.ChargeKw != nil {
+		d.lastKw = *st.ChargeKw
+	}
+	if st.SpeedKph != nil {
+		d.sawSpeed = true
+	}
+	switch {
+	case !Driving(st):
+		d.onAt = 0
+	case d.onAt == 0:
+		d.onAt = m.ts
+	}
+}
+
+// Resume tells a detector that has just started what the car last reported, so a drive that began while CarTrak was restarting is
+// counted from there, like any other.
+func (d *Detector) Resume(st *ford.State) {
+	if !st.Blank() {
+		d.remember(st, true)
+	}
 }

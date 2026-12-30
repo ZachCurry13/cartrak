@@ -14,9 +14,7 @@ export default async function planFuel(root) {
   const [latest, trips, fuel] = await Promise.all([api('/api/latest?summary=1').catch(() => null), api('/api/trips?limit=60').catch(() => null), api('/api/fuel').catch(() => null)]);
   const list = Array.isArray(trips) ? trips : (trips && trips.trips) || [];
   const perTank = median(list.filter((t) => t.kmPerTank > 20 && t.distanceKm >= 16 && !t.distanceSrc).map((t) => t.kmPerTank));
-  const x = (latest && latest.extra) || {};
-  const carRange = Object.entries(x).find(([k]) => /fuelRange$/i.test(k));
-  const fromCar = carRange && latest && latest.fuelPct > 10 ? Number(carRange[1]) / latest.fuelPct : null; // the car's own range figure for one percent
+  const fromCar = latest && latest.fuelRangeKm > 0 && latest.fuelPct > 10 ? latest.fuelRangeKm / latest.fuelPct : null; // the car's own range figure for one percent
   const kmPerPct = perTank ? perTank / 100 : fromCar;
   const unit = isMetric() ? 'km' : 'mi';
   const distance = h('input', { id: 'pd', type: 'number', 'data-unit': 'dist', min: 1, inputmode: 'decimal', placeholder: unit === 'mi' ? '420' : '680' });

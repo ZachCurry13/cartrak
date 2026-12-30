@@ -26,7 +26,7 @@ type Link func() (linked bool, lastOK int64)
 
 const (
 	unlockedAfter = 10 * time.Minute
-	lowVoltage    = 11.8 // volts: same line the Health page calls "act"
+	lowVoltage    = 11.8 // volts: a little above the Health page's red line
 	lowChargePct  = 50.0 // 12 V battery charge percent
 	noReadingsFor = 4 * time.Hour
 	kv12V         = "alert_12v_at"
@@ -58,10 +58,11 @@ type Engine struct {
 	prev                   *ford.State
 	started                bool // the first reading only sets the baseline: nothing is "new" after a restart
 	openTrip               int64
+	toldTrip               int64 // the newest finished trip that needs no announcement any more
 	tireProblem            bool
 	unlockedFrom           time.Time
 	unlockedSent           bool
-	unlockedHeld           bool // the alert is held until the car reports again (logged once per spell)
+	unlockedHeld           bool // the alert is held until the car reports its locks again (logged once per spell)
 	silentSent             bool
 	inside                 map[int64]bool // which named places the car is inside
 	posLat, posLon, posOdo float64        // the last position the car reported, and the odometer when it first reported it
@@ -70,6 +71,7 @@ type Engine struct {
 	lastDrive              time.Time   // the last reading with the ignition on or the car moving, or whose odometer was further on than the one before
 	lastOdo                *float64    // the odometer at the previous reading, to see that the car was driven between two readings
 	restVec                *[3]float64 // the previous parked reading of the motion sensors
+	restAt                 time.Time   // when the car measured it, when it says
 	lowSent                bool
 	lowFuelSent            bool
 	openFrom               time.Time
@@ -115,7 +117,7 @@ func (e *Engine) Handle(st *ford.State) {
 	e.fuelAlerts(st, first)
 	e.unlocked(st)
 	e.leftOpen(st)
-	e.trip(first)
+	e.trip(first, st.TS)
 	e.prev = st
 }
 
@@ -142,6 +144,8 @@ func (e *Engine) plugAndCharge(prev, st *ford.State) {
 		} else if e.stoppedEarly(st) {
 			e.S.LogDecision("charge_stop", fmt.Sprintf("charging stopped at %s, state %s: sent 'stopped early' (lower than your sessions usually end)", soc, st.ChargeState))
 			e.send(push.Alert{Kind: push.ChargeInterrupted, Title: "Charging stopped early", Body: fmt.Sprintf("Charging stopped at %.0f%% while still plugged in, lower than it usually stops. Check the cable and the charger.", *st.SoCPct), URL: "#/charging"})
+		} else if e.onlyWarmed() {
+			e.S.LogDecision("charge_stop", fmt.Sprintf("charging stopped at %s, state %s: nothing sent, the level had not risen (a parked car draws power to keep itself warm)", soc, st.ChargeState))
 		} else {
 			e.S.LogDecision("charge_stop", fmt.Sprintf("charging stopped at %s, state %s: sent 'complete'", soc, st.ChargeState))
 			e.send(push.Alert{Kind: push.ChargeComplete, Title: "Charging complete", Body: strings.TrimSpace(charge(st)), URL: "#/charging"})
@@ -165,23 +169,23 @@ func (e *Engine) tires(st *ford.State, first bool) {
 	e.tireProblem = problem
 }
 
-// battery12V alerts at most once a day, and the time is kept so a restart does not repeat it.
+// battery12V alerts at most once a day, and once for one report: a sleeping car repeats its last one for days. Both are kept, so a
+// restart does not repeat it either.
 func (e *Engine) battery12V(st *ford.State) {
 	if n, err := strconv.ParseInt(e.S.GetKV(store.KV12VTested), 10, 64); err == nil && e.now().Before(time.Unix(n, 0)) {
 		return // the owner had the battery tested and it was fine
 	}
-	soc := ford.Number(st.Extra, "batteryStateOfCharge")
-	if soc != nil && *soc == 0 && st.Battery12V != nil && *st.Battery12V >= lowVoltage {
-		soc = nil // some cars always report 0% beside a healthy voltage: the percent is not reported, not empty
-	}
+	soc := ford.Charge12V(st.Extra, st.Battery12V)
 	low := (st.Battery12V != nil && *st.Battery12V < lowVoltage) || (soc != nil && *soc < lowChargePct)
 	if !low {
 		return
 	}
-	if at, err := strconv.ParseInt(e.S.GetKV(kv12V), 10, 64); err == nil && e.now().Sub(time.Unix(at, 0)) < 24*time.Hour {
+	stamp := max(ford.Updated(st.Extra, "batteryVoltage"), ford.Updated(st.Extra, "batteryStateOfCharge")) // RFC 3339 times sort as text
+	at, told, _ := strings.Cut(e.S.GetKV(kv12V), "|")
+	if n, err := strconv.ParseInt(at, 10, 64); err == nil && (e.now().Sub(time.Unix(n, 0)) < 24*time.Hour || (stamp != "" && stamp == told)) {
 		return
 	}
-	_ = e.S.SetKV(kv12V, strconv.FormatInt(e.now().Unix(), 10))
+	_ = e.S.SetKV(kv12V, strconv.FormatInt(e.now().Unix(), 10)+"|"+stamp)
 	body := "The 12 V battery is low"
 	if st.Battery12V != nil {
 		body += fmt.Sprintf(": %.1f V", *st.Battery12V)
@@ -189,7 +193,7 @@ func (e *Engine) battery12V(st *ford.State) {
 			body += fmt.Sprintf(" (%.0f%%)", *soc)
 		}
 	}
-	if when := e.reportedWhen(ford.Text(st.Extra, "batteryVoltage.updateTime")); when != "" { // the reading can be hours old if the car has gone quiet
+	if when := e.reportedWhen(stamp); when != "" { // the reading can be hours old if the car has gone quiet
 		body += ". The car last reported this " + when
 	}
 	e.send(push.Alert{Kind: push.Low12V, Title: "Low 12 V battery", Body: body + ". The car may not wake if it drops further.", URL: "#/health"})
